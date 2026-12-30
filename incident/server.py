@@ -51,9 +51,17 @@ def make_server(workspace, port=0, *, aws=None, console=False, recovery_aws=None
         raise ValueError("Choose a port between 0 and 65535.")
     if not (STATIC / "index.html").is_file():
         raise ValueError("Build the incident UI with npm ci and npm run build in web/.")
-    files = {"/" + path.relative_to(STATIC).as_posix(): path for path in STATIC.rglob("*")
-             if path.is_file() and path.suffix in TYPES and path.resolve().is_relative_to(STATIC.resolve())}
-    files["/"] = files["/iam-001"] = files["/s3-003"] = files["/trail-001"] = STATIC / "index.html"
+    # Keep the page and its hashed assets from the same build for the server lifetime.
+    # A contributor rebuilding the client must not break a learner's next navigation.
+    files = {}
+    for path in STATIC.rglob("*"):
+        if path.is_file() and path.suffix in TYPES and path.resolve().is_relative_to(STATIC.resolve()):
+            body = path.read_bytes()
+            if demo_id and path == STATIC / "index.html":
+                body = body.replace(b"<html ", f'<html data-demo="{demo_id}" '.encode(), 1)
+            files["/" + path.relative_to(STATIC).as_posix()] = (body, TYPES[path.suffix])
+    for route in ("/", "/iam-001", "/s3-003", "/trail-001"):
+        files[route] = files["/index.html"]
     trail = Trail(workspace, demo=demo)
     recovery = Recovery(workspace, recovery_aws, demo=demo)
     fixed = None if demo else os.environ.get("CDL_CASE_SEED")
@@ -91,11 +99,7 @@ def make_server(workspace, port=0, *, aws=None, console=False, recovery_aws=None
             if self.headers.get("Host") != self.host:
                 return self.respond(403, {"error": "Use the printed local address."})
             if self.path in files:
-                path = files[self.path]
-                body = path.read_bytes()
-                if demo_id and path == STATIC / "index.html":
-                    body = body.replace(b"<html ", f'<html data-demo="{demo_id}" '.encode(), 1)
-                return self.respond(200, body, TYPES[path.suffix])
+                return self.respond(200, *files[self.path])
             if self.path == "/api/trail":
                 try:
                     return self.respond(200, trail.view(trail.state()))

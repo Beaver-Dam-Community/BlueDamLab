@@ -11,14 +11,13 @@ import {
   Download,
   FileText,
   ListFilter,
-  Menu,
   Monitor,
   Printer,
   RotateCcw,
   ScanSearch,
   X,
 } from 'lucide-react'
-import { Brand } from './Brand'
+import { IncidentMenu, useIncidentMenu } from './IncidentMenu'
 import { request } from './model'
 import { isDemo, scopedKey, visitStorage } from './visitStorage'
 import './trail.css'
@@ -512,7 +511,7 @@ export function Trail() {
   const [pending, wait] = useState(false)
   const [busy, lock] = useState(false)
   const [error, fail] = useState('')
-  const [mobile, toggle] = useState(false)
+  const menu = useIncidentMenu()
   const [help, show] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
   const saved = useRef<Shift | null>(null)
@@ -520,8 +519,6 @@ export function Trail() {
   const version = useRef(0)
   const failed = useRef(false)
   const reloading = useRef(false)
-  const menu = useRef<HTMLElement>(null)
-  const trigger = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     request<Shift>('trail')
       .then((data) => {
@@ -546,28 +543,14 @@ export function Trail() {
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [pending, error, !!s])
-  useEffect(() => {
-    if (!mobile) return
-    menu.current?.querySelector('button')?.focus()
-    const escape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        toggle(false)
-        requestAnimationFrame(() => trigger.current?.focus())
-      }
-    }
-    window.addEventListener('keydown', escape)
-    return () => window.removeEventListener('keydown', escape)
-  }, [mobile])
   function go(step: number, next = s) {
-    toggle(false)
     change(step)
-    window.scrollTo(0, 0)
     try {
       if (next) visitStorage().setItem(trailKey(next), String(step))
     } catch {
       /* Optional visit state */
     }
-    requestAnimationFrame(() => document.getElementById('main')?.focus({ preventScroll: true }))
+    menu.goToStep()
   }
   function submit(action: 'save' | 'grade' | 'restart', draft: Draft | null) {
     if (!s || busy || failed.current) return
@@ -598,9 +581,8 @@ export function Trail() {
       })
   }
   function popup(guide: boolean) {
-    toggle(false)
     show(guide)
-    requestAnimationFrame(() => dialog.current?.showModal())
+    menu.showDialog(dialog.current)
   }
   if (!s)
     return (
@@ -621,18 +603,7 @@ export function Trail() {
   const next = ['Review evidence', 'Edit selectors', 'Check coverage', 'Review selectors'][page]
   return (
     <div className="shell ta">
-      <a className="skip" href="#main">
-        Skip to case
-      </a>
-      {mobile && <button className="backdrop" aria-label="Dismiss menu" onClick={() => toggle(false)} />}
-      <aside ref={menu} className={mobile ? 'visible' : ''}>
-        <Brand
-          busy={pending}
-          close={() => {
-            toggle(false)
-            requestAnimationFrame(() => trigger.current?.focus())
-          }}
-        />
+      <IncidentMenu menu={menu} busy={pending}>
         <div className="aside-case">
           <span>Step {page + 1} of 4 · Easy</span>
           <b>TRAIL-001</b>
@@ -671,13 +642,11 @@ export function Trail() {
             <i />
           </div>
         </div>
-      </aside>
-      <div className="workspace" inert={mobile}>
+      </IncidentMenu>
+      <div className="workspace" inert={menu.open}>
         <header>
           <div className="crumb">
-            <button className="mobile" aria-label="Open menu" ref={trigger} onClick={() => toggle(true)}>
-              <Menu />
-            </button>
+            {menu.button}
             <BookOpen />
             <button disabled={busy} onClick={() => go(0)}>
               TRAIL-001

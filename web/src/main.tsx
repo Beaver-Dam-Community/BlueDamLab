@@ -8,7 +8,6 @@ import {
   ClipboardCheck,
   FileText,
   ListFilter,
-  Menu,
   Monitor,
   RotateCcw,
   Save,
@@ -19,7 +18,7 @@ import {
 import { Brief } from './Brief'
 import { Evidence, Findings } from './Evidence'
 import { Debrief, Remedy, download } from './Remedy'
-import { Brand } from './Brand'
+import { IncidentMenu, useIncidentMenu } from './IncidentMenu'
 import { request, running } from './model'
 import type { Data, Attempt, Draft, ConsoleAction } from './model'
 import './style.css'
@@ -46,13 +45,12 @@ function App({ data }: { data: Data }) {
   const [state, setState] = useState(data.state)
   const desk = useVisit(data, file, state)
   const page = desk.visit.page
-  const [mobile, setMobile] = useState(false)
+  const menu = useIncidentMenu()
   const [pending, setPending] = useState(0)
   const [locked, lock] = useState(false)
   const [error, setError] = useState('')
   const [help, setHelp] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
-  const main = useRef<HTMLElement>(null)
   const current = useRef(data.state)
   const queue = useRef(Promise.resolve())
   const failed = useRef(false)
@@ -139,9 +137,7 @@ function App({ data }: { data: Data }) {
   }
   function go(index: number) {
     desk.patch({ page: index, view: 'Overview', ...(index > 0 ? { opened: true } : {}) })
-    setMobile(false)
-    window.scrollTo(0, 0)
-    main.current?.focus({ preventScroll: true })
+    menu.goToStep()
   }
   useEffect(() => {
     if (!pending && !error) return
@@ -189,19 +185,13 @@ function App({ data }: { data: Data }) {
   }
   function popup(info: boolean) {
     setHelp(info)
-    setMobile(false)
-    dialog.current?.showModal()
+    menu.showDialog(dialog.current)
   }
   const Screen = screens[page].component
   return (
     <DeskContext.Provider value={desk}>
       <div className="shell">
-        <a className="skip" href="#main">
-          Skip to case
-        </a>
-        {mobile && <button className="backdrop" aria-label="Dismiss menu" onClick={() => setMobile(false)} />}
-        <aside className={mobile ? 'visible' : ''}>
-          <Brand close={() => setMobile(false)} busy={!!pending || locked} />
+        <IncidentMenu menu={menu} busy={!!pending || locked}>
           <div className="aside-case">
             <span>
               Step {page + 1} of {screens.length} · {desk.visit.support}
@@ -250,13 +240,11 @@ function App({ data }: { data: Data }) {
               <i />
             </div>
           </div>
-        </aside>
-        <div className="workspace">
+        </IncidentMenu>
+        <div className="workspace" inert={menu.open}>
           <header>
             <div className="crumb">
-              <button className="mobile" aria-label="Open menu" onClick={() => setMobile(true)}>
-                <Menu />
-              </button>
+              {menu.button}
               <BookOpen />
               <button disabled={locked} onClick={() => go(0)}>
                 {file.id}
@@ -272,7 +260,7 @@ function App({ data }: { data: Data }) {
               </div>
             </div>
           </header>
-          <main id="main" tabIndex={-1} ref={main} className={page === 0 ? 'first-step' : 'working-step'}>
+          <main id="main" tabIndex={-1} className={page === 0 ? 'first-step' : 'working-step'}>
             <div className="work-column">
               <div className="compact-status">
                 <BriefStatus file={file} state={state} />

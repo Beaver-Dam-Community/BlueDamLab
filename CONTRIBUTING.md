@@ -35,7 +35,7 @@ npx playwright install chromium
 npm test
 ```
 
-Run `npm run check:bundle` to type-check the client and compare a temporary build against every file in `incident/static/`. This leaves the served files untouched. If you changed the client, run `npm run build` to replace the bundle, then repeat the checks. Include the matching assets with the source and lockfile. Restart any running server before testing a new bundle. Keep [dependency notices](web/THIRD_PARTY_NOTICES.txt) in sync. The browser suite creates temporary local workspaces on loopback ports 18772–18775. GitHub Actions checks the shipped bundle and runs all three investigations in Chromium on Ubuntu. Set `CDL_SCREENSHOTS=1` for the test process to generate examples in `dist/`. Review the captures for private details before copying them to [the documentation](docs/screenshots/).
+Run `npm run check:bundle` to type-check the client and compare a temporary build against every file in `incident/static/`. This leaves the served files untouched. If you changed the client, run `npm run build` to replace the bundle, then repeat the checks. Include the matching assets with the source and lockfile. Each server keeps its own copy of the UI in memory so rebuilding does not interrupt another attempt. Restart the local server to test a new bundle. Keep [dependency notices](web/THIRD_PARTY_NOTICES.txt) in sync. The browser suite creates temporary local workspaces on loopback ports 18772–18775. GitHub Actions checks the shipped bundle and runs all three investigations in Chromium on Ubuntu. Set `CDL_SCREENSHOTS=1` for the test process to generate examples in `dist/`. Review the captures for private details before copying them to [the documentation](docs/screenshots/).
 
 ## Propose a new incident
 

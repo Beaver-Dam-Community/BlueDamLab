@@ -985,6 +985,8 @@ dialog .group {
     display: inline-flex;
   }
   .brand button {
+    min-width: 40px;
+    min-height: 40px;
     margin-left: auto;
   }
   .backdrop {
@@ -1001,6 +1003,8 @@ dialog .group {
     display: none;
   }
   .crumb .mobile {
+    min-width: 34px;
+    min-height: 40px;
     margin-right: 6px;
   }
 }

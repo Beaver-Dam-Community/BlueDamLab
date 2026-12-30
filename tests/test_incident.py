@@ -9,6 +9,7 @@ import unittest
 from contextlib import redirect_stdout
 from http.client import HTTPConnection
 from pathlib import Path
+from unittest.mock import patch
 
 import lab
 from verify_iam_aws import OPERATIONS
@@ -177,6 +178,38 @@ class IncidentWorkspace(unittest.TestCase):
         self.assertFalse(view["s3"]["recheck"])
         del iam["console"]
         self.assertEqual(dashboard(iam, s3, True)["iam"]["mode"], "verify")
+
+    def test_browser_rebuild_keeps_the_running_servers_bundle_together(self):
+        static = self.root / "static"
+        static.mkdir()
+        html = static / "index.html"
+        script = static / "before.js"
+        html.write_bytes(b'<html lang="en"><script src="/before.js"></script></html>')
+        script.write_bytes(b'original')
+        with patch("incident.server.STATIC", static):
+            server = make_server(self.root, demo=True)
+        self.addCleanup(server.server_close)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(thread.join)
+        self.addCleanup(server.shutdown)
+        html.write_bytes(b'<html lang="en"><script src="/after.js"></script></html>')
+        script.rename(static / "after.js")
+
+        def fetch(path):
+            conn = HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+            self.addCleanup(conn.close)
+            conn.request("GET", path)
+            response = conn.getresponse()
+            self.assertEqual(response.status, 200)
+            return response.read()
+
+        page = fetch("/")
+        self.assertIn(b"data-demo=", page)
+        self.assertIn(b"/before.js", page)
+        for route in ("/iam-001", "/s3-003", "/trail-001"):
+            self.assertEqual(fetch(route), page)
+        self.assertEqual(fetch("/before.js"), b"original")
 
     def test_local_api(self):
         server = make_server(self.root)

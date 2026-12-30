@@ -9,7 +9,6 @@ import {
   FileSearch,
   ClipboardCheck,
   Layers,
-  Menu,
   Database,
   Monitor,
   RotateCcw,
@@ -21,7 +20,7 @@ import {
   ShieldCheck,
   Copy,
 } from 'lucide-react'
-import { Brand } from './Brand'
+import { IncidentMenu, useIncidentMenu } from './IncidentMenu'
 import { request } from './model'
 import { changedSinceGrade, RecoveryReview, RecoveryLessons, type Inventory } from './RecoveryReview'
 import { ConsoleRecovery, SetupTimer, EndLab, ResumeGuide, useSetupSeconds } from './RecoveryConsole'
@@ -355,7 +354,7 @@ function Debrief({ s, act, ask, start }: { s: Session; act: Act; ask: Confirm; s
 export function Recovery() {
   const [s, set] = useState<Session>()
   const [page, change] = useState(0)
-  const [mobile, toggle] = useState(false)
+  const menu = useIncidentMenu()
   const [error, fail] = useState('')
   const [busy, wait] = useState(false)
   const seconds = useSetupSeconds(s?.env.phase === 'warming' ? s.env.readyAt : undefined)
@@ -393,9 +392,7 @@ export function Recovery() {
   }, [s?.mode, s?.env.phase])
   function go(n: number, next = s) {
     change(n)
-    toggle(false)
-    window.scrollTo(0, 0)
-    document.getElementById('main')?.focus({ preventScroll: true })
+    menu.goToStep()
     try {
       if (next) visitStorage().setItem(key(next), String(n))
     } catch {}
@@ -435,7 +432,6 @@ export function Recovery() {
           observation: action === 'refresh' ? undefined : s.observation,
         })
       fail(e instanceof Error ? e.message : 'Please retry.')
-      window.scrollTo(0, 0)
     } finally {
       wait(false)
     }
@@ -444,7 +440,7 @@ export function Recovery() {
     setFormat('json')
     setExportOnEnd(action === 'end' && !!s?.report && !changedSinceGrade(s))
     prepare({ action, value })
-    dialog.current?.showModal()
+    menu.showDialog(dialog.current)
   }
   const issue = error && (
     <div className="notice" role="alert">
@@ -497,12 +493,7 @@ export function Recovery() {
           : 'Review recovery'
   return (
     <div className="shell rr">
-      <a className="skip" href="#main">
-        Skip to case
-      </a>
-      {mobile && <button className="backdrop" aria-label="Dismiss menu" onClick={() => toggle(false)} />}
-      <aside className={mobile ? 'visible' : ''}>
-        <Brand close={() => toggle(false)} busy={busy} />
+      <IncidentMenu menu={menu} busy={busy}>
         <div className="aside-case">
           <span>Step {page + 1} of 4 · Easy</span>
           <b>S3-003</b>
@@ -548,13 +539,11 @@ export function Recovery() {
             <i />
           </div>
         </div>
-      </aside>
-      <div className="workspace">
+      </IncidentMenu>
+      <div className="workspace" inert={menu.open}>
         <header>
           <div className="crumb">
-            <button className="mobile" aria-label="Open menu" onClick={() => toggle(true)}>
-              <Menu />
-            </button>
+            {menu.button}
             <BookOpen />
             <button onClick={() => go(0)} disabled={busy}>
               S3-003
@@ -727,7 +716,6 @@ export function Recovery() {
                 className="primary"
                 onClick={() => {
                   dialog.current?.close()
-                  toggle(false)
                   act(pending.action, pending.value, pending.action === 'restart' ? 0 : undefined)
                 }}
               >

@@ -18,6 +18,10 @@ On Windows you can use `py -3 lab.py web`. On macOS or Linux, use `python3 lab.p
 
 ![Main branch dashboard showing IAM-001, S3-003 and TRAIL-001](docs/screenshots/dashboard.png)
 
+### Keyboard and mobile navigation
+
+On narrow screens choose **Open menu** to switch steps. Use Tab or Shift+Tab to move within the menu. Escape returns to the menu button. Choosing a step moves focus to the case. On a wider screen the sidebar stays visible. Use **Skip to case** to move past it.
+
 ### Try the recorded case on main
 
 Run `python lab.py demo` from the **main branch** to start the same East-to-West investigation every time. Open the printed address and choose **S3-003**. Download your report before pressing Ctrl+C. The demo uses a temporary folder and leaves your regular attempts alone.

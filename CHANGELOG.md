@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Share keyboard navigation across all three mobile menus. Keep focus inside the open menu, restore it on dismissal and leave the workspace usable after a resize.
+- Keep UI files together for each running server. A rebuild on disk takes effect on the next launch.
+
 - Check the bundled UI against a temporary build and exercise all three incidents in Chromium in GitHub Actions. Contributors can run `npm run check:bundle` in `web/` without replacing the running lab.
 
 - Add [TRAIL-001](docs/trail-001.md), an offline audit investigation with rotating shifts, before-and-after replay, eight checks, saved history and exportable verification logs. Recalculate an exported grade with `python lab.py review`. Use `web --classic trail-001` for the original worksheet.
