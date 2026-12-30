@@ -1,3 +1,4 @@
+import { isDemo, scopedKey, visitStorage } from './visitStorage'
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowRight,
@@ -69,7 +70,7 @@ export type Session = {
   history: { checked: string; score: number; points?: Record<string, number> }[]
 }
 const steps = ['Briefing', 'Evidence', 'Recovery', 'Debrief']
-export const recoveryKey = (mode: string, attempt: number) => 's3-003/' + mode + '/' + attempt
+export const recoveryKey = (mode: string, attempt: number) => scopedKey('s3-003/' + mode + '/' + attempt)
 const icons = [Files, FileSearch, Layers, ClipboardCheck]
 const stamp = (x: string) => x.slice(0, 19).replace('T', ' ') + ' UTC'
 export type Act = (action: string, value?: string, target?: number) => Promise<void>
@@ -371,7 +372,7 @@ export function Recovery() {
         set(data)
         resume(data.mode === 'aws' && ['ready', 'warming'].includes(data.env.phase))
         try {
-          const p = Number(localStorage.getItem(key(data)))
+          const p = Number(visitStorage().getItem(key(data)))
           if ([1, 2, 3].includes(p)) change(p)
         } catch {}
       })
@@ -396,7 +397,7 @@ export function Recovery() {
     window.scrollTo(0, 0)
     document.getElementById('main')?.focus({ preventScroll: true })
     try {
-      if (next) localStorage.setItem(key(next), String(n))
+      if (next) visitStorage().setItem(key(next), String(n))
     } catch {}
   }
   const act: Act = async (action, value = '', target) => {
@@ -539,7 +540,7 @@ export function Recovery() {
           <div className="local">
             <Monitor />
             <div>
-              <b>{live ? 'AWS console' : 'Local practice'}</b>
+              <b>{live ? 'AWS console' : isDemo ? 'Offline demo' : 'Local practice'}</b>
               <small>
                 Attempt {s.attempt} · {s.env.region || 'Offline'}
               </small>
@@ -570,7 +571,7 @@ export function Recovery() {
               'AWS console'
             ) : (
               <>
-                <Check /> Saved locally
+                <Check /> {isDemo ? 'Temporary demo' : 'Saved locally'}
               </>
             )}
           </div>

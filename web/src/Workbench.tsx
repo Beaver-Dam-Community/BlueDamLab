@@ -1,3 +1,4 @@
+import { isDemo, scopedKey, visitStorage } from './visitStorage'
 import { createContext, useContext, useEffect, useState, useRef } from 'react'
 import { Clock3, NotebookPen, Users, X, Radio, ChevronDown } from 'lucide-react'
 import type { Attempt, CaseFile, Data } from './model'
@@ -51,12 +52,12 @@ const empty = (): Visit => ({
   view: 'Overview',
 })
 export const visitKey = (console: boolean, attempt: number, seed: number) =>
-  ['iam001', 'v1', console ? 'console' : 'local', attempt, seed].join('/')
+  scopedKey(['iam001', 'v1', console ? 'console' : 'local', attempt, seed].join('/'))
 const keyFor = (file: CaseFile, state: Attempt) => visitKey(!!state.console, state.attempt, file.seed)
 export function useVisit(data: Data, file: CaseFile, state: Attempt) {
   const [visit, set] = useState<Visit>(() => {
     try {
-      const raw = localStorage.getItem(keyFor(data.case, data.state))
+      const raw = visitStorage().getItem(keyFor(data.case, data.state))
       if (raw) {
         const v = JSON.parse(raw)
         if (
@@ -78,7 +79,7 @@ export function useVisit(data: Data, file: CaseFile, state: Attempt) {
   const reset = () => set(empty())
   useEffect(() => {
     try {
-      localStorage.setItem(keyFor(file, state), JSON.stringify(visit))
+      visitStorage().setItem(keyFor(file, state), JSON.stringify(visit))
     } catch {
       persist(false)
     }
@@ -250,7 +251,9 @@ function Notes({ file, state }: { file: CaseFile; state: Attempt }) {
       </label>
       <small>
         {persistent
-          ? 'Saved in this browser. Excluded from reports.'
+          ? isDemo
+            ? 'Notes stay in this demo tab. Excluded from reports.'
+            : 'Saved in this browser. Excluded from reports.'
           : 'Browser storage unavailable. Notes last until reload.'}
       </small>
     </div>

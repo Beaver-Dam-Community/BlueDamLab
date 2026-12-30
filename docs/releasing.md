@@ -19,7 +19,7 @@ python lab.py --version
 python tools/package_release.py
 ```
 
-The script creates a source ZIP and a matching SHA-256 file in `dist/`. It replaces earlier files of the same name after testing the extracted copy without site packages. No commit, tag, network upload or AWS deployment is performed.
+The script creates a source ZIP and a matching SHA-256 file in `dist/`. It replaces earlier files of the same name after testing the extracted copy without site packages. This includes the temporary demo workspace, score progression and catalog checks. No commit, tag, network upload or AWS deployment is performed.
 
 Verify the digest before unpacking. From `dist/`, use `sha256sum -c BlueDamLab-0.1.0-alpha.zip.sha256` on Linux. In PowerShell compare the output of `Get-FileHash .\BlueDamLab-0.1.0-alpha.zip -Algorithm SHA256` with the digest in the adjacent file.
 

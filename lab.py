@@ -486,6 +486,10 @@ def main(argv=None, *, workspace: Path = ROOT / ".lab") -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     listing = commands.add_parser("list", help="List available scenarios")
     listing.add_argument("--json", action="store_true", help="Print scenario titles and document paths as JSON")
+    demo = commands.add_parser("demo", help="Run an offline demo in a temporary workspace",
+                               description="Try the shipping register case in a fresh, offline workspace. "
+                                           "Stop with Ctrl+C to discard demo progress.")
+    demo.add_argument("--port", type=int, default=0, help="Local port (default: choose an available port)")
     browser = commands.add_parser("web", help="Open the BlueDamLab incident dashboard",
                                   description="Choose an incident in the browser or open iam-001 or s3-003 directly. "
                                               "Practice is offline unless you supply AWS options.")
@@ -577,6 +581,11 @@ def main(argv=None, *, workspace: Path = ROOT / ".lab") -> int:
     comparison.add_argument("--compare-to", type=Path, metavar="FILE", help="Compare with a saved file in the same format")
     args = parser.parse_args(argv)
     try:
+        if args.command == "demo":
+            if args.workspace is not None:
+                raise ValueError("Demo practice always uses a temporary folder. Omit --workspace or use web.")
+            from incident.server import serve_demo
+            return serve_demo(args.port)
         if args.workspace is not None:
             workspace = args.workspace.expanduser().resolve() / ".lab"
         catalog = discover(include_incomplete=args.command == "verify")

@@ -1,3 +1,4 @@
+import { isDemo, visitStorage } from './visitStorage'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, CircleHelp, CircleCheck, Cloud, Monitor, X } from 'lucide-react'
 import { Brand } from './Brand'
@@ -39,9 +40,9 @@ function lastStep(data: Summary, name: keyof Summary) {
     const { iam, s3 } = data
     const page =
       name === 'iam'
-        ? JSON.parse(localStorage.getItem(visitKey(iam.mode === 'aws', iam.attempt, iam.seed)) || 'null')
+        ? JSON.parse(visitStorage().getItem(visitKey(iam.mode === 'aws', iam.attempt, iam.seed)) || 'null')
             ?.page
-        : Number(localStorage.getItem(recoveryKey(s3.mode, s3.attempt)))
+        : Number(visitStorage().getItem(recoveryKey(s3.mode, s3.attempt)))
     if (Number.isInteger(page) && page > 0 && page < cases[name].steps.length) return page
   } catch {
     // A browser may block storage. The server still holds the saved draft.
@@ -189,7 +190,8 @@ export function Dashboard() {
                 </>
               ) : (
                 <>
-                  <Monitor /> Local practice · No AWS account required
+                  <Monitor />
+                  {isDemo ? 'Offline demo · Temporary workspace' : 'Local practice · No AWS account required'}
                 </>
               )}
             </div>
@@ -198,7 +200,9 @@ export function Dashboard() {
               <Incident data={data} name="s3" />
             </div>
             <p className="dashboard-note">
-              Start with either incident. Your progress is saved separately on this device.
+              {isDemo
+                ? 'Start with S3-003. Download your report before stopping the demo. Ctrl+C discards both attempts.'
+                : 'Start with either incident. Your progress is saved separately on this device.'}
             </p>
           </>
         ) : (
@@ -222,8 +226,9 @@ export function Dashboard() {
           <li>Run the checks. The debrief explains each point and lets you retry or download a report.</li>
         </ol>
         <p>
-          Local practice uses fictional records. AWS console labs use real resources. Returning here leaves
-          those resources running.
+          {isDemo
+            ? 'This demo uses fictional records and makes no AWS calls. Run python lab.py web to keep your progress between sessions.'
+            : 'Local practice uses fictional records. AWS console labs use real resources. Returning here leaves those resources running.'}
         </p>
         <div className="group">
           <button className="primary" onClick={() => guide.current?.close()}>

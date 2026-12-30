@@ -177,7 +177,22 @@ test('Investigate, repair in two steps and resume a case', async ({ page }) => {
   await button('Cancel').click()
   await expect(page.getByText('Case resolved')).toBeVisible()
   await button('Restart lab').click()
+  // Hold the new briefing in flight. Navigation must not reopen the old answers.
+  let release!: () => void
+  const gate = new Promise<void>((resolve) => { release = resolve })
+  await page.route('**/api/incident', async (route) => {
+    await gate
+    await route.continue()
+  }, { times: 1 })
+  const loading = page.waitForRequest('**/api/incident')
   await button('Start new attempt').click()
+  await loading
+  try {
+    await expect(button('Findings')).toBeDisabled()
+    await expect(page.locator('.crumb button').last()).toBeDisabled()
+  } finally {
+    release()
+  }
   await button('Findings').click()
   await expect(page.getByRole('combobox')).toHaveValue('')
   await expect(page.locator('.coaching')).toContainText('0/3')

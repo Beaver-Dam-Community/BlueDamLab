@@ -100,8 +100,12 @@ def trail(seed):
     ]
 
 
-def initial(aws, attempt=1):
-    seed = FOLLOW_UP + secrets.randbelow(1_000_000_000)
+def initial(aws, attempt=1, *, demo=False):
+    # The recorded demo has two saves after approval. Use the ordinary generator
+    # and grader, with a repeatable first shift only in the disposable workspace.
+    if demo and aws:
+        raise ValueError("Demo practice is offline only.")
+    seed = FOLLOW_UP + 17 if demo else FOLLOW_UP + secrets.randbelow(1_000_000_000)
     return dict(attempt=attempt, seed=seed, revision=0, choice="", event="", history=[], report=None,
                 env={"phase": "idle" if aws else "local"}, copies=[], removed=[],
                 originals=[] if aws else ["local-" + ref for ref in layout(seed)[0]],
@@ -209,13 +213,13 @@ def public(state, aws):
 
 
 class Recovery:
-    def __init__(self, root, aws=None):
+    def __init__(self, root, aws=None, *, demo=False):
         root.mkdir(parents=True, exist_ok=True)
         self.aws = aws
         self.db = root / ("s3-003.aws.sqlite3" if aws else "s3-003.local.sqlite3")
         with closing(sqlite3.connect(self.db)) as db, db:
             db.execute("CREATE TABLE IF NOT EXISTS runs (id INTEGER PRIMARY KEY, data TEXT NOT NULL)")
-            db.execute("INSERT OR IGNORE INTO runs VALUES (1,?)", (json.dumps(initial(aws)),))
+            db.execute("INSERT OR IGNORE INTO runs VALUES (1,?)", (json.dumps(initial(aws, demo=demo)),))
 
     @staticmethod
     def _read(db):

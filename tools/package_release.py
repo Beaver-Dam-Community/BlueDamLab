@@ -50,8 +50,9 @@ def main():
         root = temp / name
         # No virtual environment dependencies or site packages in the learner path.
         python = [sys.executable, "-E", "-S", "-B"]
-        subprocess.run([*python, "-m", "unittest", "discover", "-s", "tests", "-p", "test_release.py"],
-                       cwd=root, check=True)
+        for suite in ("test_release.py", "test_demo.py"):
+            subprocess.run([*python, "-m", "unittest", "discover", "-s", "tests", "-p", suite],
+                           cwd=root, check=True)
         subprocess.run([*python, "lab.py", "verify"], cwd=root, check=True)
         digest = hashlib.sha256(archive.read_bytes()).hexdigest()
         checksum = temp / (archive.name + ".sha256")

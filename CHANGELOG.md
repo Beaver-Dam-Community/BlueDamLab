@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Keep the IAM workflow on the current step until a restart has finished loading the next shift. Detect concurrent edits during the changeover.
+
+- Run `python lab.py demo` for a repeatable offline S3 investigation with temporary progress. Follow the [five-minute demo](docs/demo.md) through a partial repair, a full recovery and a loss of evidence.
+- Keep demo notes and navigation separate from regular local practice, including when reusing a browser address.
+- Resolve temporary directory aliases in the Windows workspace and concurrent editing tests.
+
 ## v0.1.0-alpha (pre-release)
 
 This is the first BlueDamLab alpha. Start with the [quick start](README.md#quick-start) or read the [release notes and limitations](docs/releases/v0.1.0-alpha.md). Run `python lab.py --version` to identify the checkout.

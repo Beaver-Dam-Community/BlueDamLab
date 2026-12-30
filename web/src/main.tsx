@@ -29,6 +29,7 @@ import './workflow.css'
 import { Recovery } from './Recovery'
 import { DeskContext, useVisit, SideDesk, CaseTools, BriefStatus, Guidance } from './Workbench'
 import { Hints } from './Investigation'
+import { isDemo } from './visitStorage'
 import { Dashboard } from './Dashboard'
 
 const screens = [
@@ -167,7 +168,7 @@ function App({ data }: { data: Data }) {
         if (action !== 'save') {
           if (action === 'restart') {
             const fresh = await request<Data>('incident')
-            if (fresh.state.attempt !== response.attempt)
+            if (fresh.state.attempt !== response.attempt || fresh.state.revision !== response.revision)
               throw new Error('Another tab changed the case. Reload to continue.')
             setFile(fresh.case)
           }
@@ -209,7 +210,12 @@ function App({ data }: { data: Data }) {
           </div>
           <nav aria-label="Incident workflow">
             {screens.map(({ title, icon: Icon }, i) => (
-              <button key={title} aria-current={page === i ? 'step' : undefined} onClick={() => go(i)}>
+              <button
+                key={title}
+                aria-current={page === i ? 'step' : undefined}
+                disabled={locked}
+                onClick={() => go(i)}
+              >
                 <Icon />
                 {title}
                 {i === 1 ? (
@@ -235,7 +241,7 @@ function App({ data }: { data: Data }) {
             <div className="local">
               <Monitor />
               <div>
-                <b>{env ? 'AWS console' : data.awsRegion ? 'AWS verification' : 'Local practice'}</b>
+                <b>{env ? 'AWS console' : data.awsRegion ? 'AWS verification' : isDemo ? 'Offline demo' : 'Local practice'}</b>
                 <small>
                   Attempt {state.attempt} · {data.awsRegion || 'Offline'}
                 </small>
@@ -251,7 +257,9 @@ function App({ data }: { data: Data }) {
                 <Menu />
               </button>
               <BookOpen />
-              <button onClick={() => go(0)}>{file.id}</button>
+              <button disabled={locked} onClick={() => go(0)}>
+                {file.id}
+              </button>
               <ChevronRight />
               <strong>{screens[page].title}</strong>
             </div>
@@ -259,7 +267,7 @@ function App({ data }: { data: Data }) {
               {page !== 0 && <CaseTools file={file} state={state} />}
               <div role="status" className="saved">
                 {error ? <X /> : pending ? <Save /> : <Check />}
-                {error ? 'Unsaved' : pending ? 'Saving…' : 'Saved locally'}
+                {error ? 'Unsaved' : pending ? 'Saving…' : isDemo ? 'Temporary demo' : 'Saved locally'}
               </div>
             </div>
           </header>
@@ -297,7 +305,7 @@ function App({ data }: { data: Data }) {
                 </div>
               )}
               {env && page !== 3 && (
-                <button className="secondary console-banner" onClick={() => go(3)}>
+                <button className="secondary console-banner" disabled={locked} onClick={() => go(3)}>
                   AWS console lab ·{' '}
                   {env.phase === 'idle'
                     ? 'Open setup'
@@ -352,7 +360,7 @@ function App({ data }: { data: Data }) {
                 prevention 10. Resolve the case by earning all 100.
               </p>
               <p>
-                Your draft saves locally.{' '}
+                {isDemo ? 'Stopping the demo discards your draft.' : 'Your draft saves locally.'}{' '}
                 {env
                   ? 'Start the lab in Remediation. Edit only the supplied IAM policies in AWS. Check your changes, then end the lab to remove resources. Closing this window leaves the stack running.'
                   : data.awsRegion
@@ -362,8 +370,10 @@ function App({ data }: { data: Data }) {
             </>
           ) : (
             <p>
-              Your previous attempt stays in the local database. A new attempt opens a fresh shift with blank
-              findings.
+              {isDemo
+                ? 'Download your report before restarting. Stopping the demo removes all demo attempts.'
+                : 'Your previous attempt stays in the local database.'}{' '}
+              A new attempt opens a fresh shift with blank findings.
             </p>
           )}
           <div className="group">

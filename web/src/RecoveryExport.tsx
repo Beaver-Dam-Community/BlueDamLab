@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
+import { scopedKey } from './visitStorage'
 import { Download, FileText } from 'lucide-react'
 import type { Session } from './Recovery'
 import { reportBytes, reportName, type Format } from './recoveryReport'
 
 type Transfer = { name: string; format: Format; requested: number; failed?: boolean }
 export type Export = (s: Session, format: Format, retry?: boolean) => void
-const storageKey = (s: Session) => 's3-003/export/' + reportName(s, 'json')
+const storageKey = (s: Session) => scopedKey('s3-003/export/' + reportName(s, 'json'))
 
 export function useReportExport(s?: Session) {
   const [transfer, setTransfer] = useState<Transfer>()

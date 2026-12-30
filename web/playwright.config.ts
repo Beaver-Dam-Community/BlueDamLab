@@ -11,6 +11,11 @@ export default defineConfig({
   use: { baseURL, viewport: { width: 1440, height: 900 }, trace: 'retain-on-failure' },
   webServer: [
     {
+      command: 'python ../lab.py demo --port 18775',
+      url: 'http://127.0.0.1:18775',
+      timeout: 30000,
+    },
+    {
       env: { CDL_CASE_SEED: '0' },
       command: 'python ../lab.py --workspace "' + join(ws, 'picker') + '" web --port 18774',
       url: 'http://127.0.0.1:18774',

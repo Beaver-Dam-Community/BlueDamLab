@@ -4,11 +4,11 @@
 
 **Can dispatch still read the right file after your repair?** BlueDamLab is a solo AWS defense lab. Investigate a fictional handover, change a policy or restore a file, then check the result from the service user's perspective. Python grades each decision and explains where you lost points.
 
-[Quick start](#quick-start) · [Scoring](docs/grading.md) · [AWS practice](docs/aws-practice.md) · [Architecture](docs/architecture.md) · [v0.1.0-alpha](docs/releases/v0.1.0-alpha.md)
+[Quick start](#quick-start) · [Five-minute demo](docs/demo.md) · [Watch the demo (2:26)](https://github.com/Beaver-Dam-Community/BlueDamLab/releases/download/v0.1.0-alpha/BlueDamLab-S3-003.mp4) · [Scoring](docs/grading.md) · [AWS practice](docs/aws-practice.md) · [Architecture](docs/architecture.md) · [v0.1.0-alpha](docs/releases/v0.1.0-alpha.md)
 
 ## Quick start
 
-Extract the source ZIP or use a checkout. In the folder containing `lab.py`, run the following command with **Python 3.9+ and SQLite**. The browser app is bundled. Local practice needs no cloud credentials, package installation, build step or LLM.
+[Download the alpha ZIP](https://github.com/Beaver-Dam-Community/BlueDamLab/releases/download/v0.1.0-alpha/BlueDamLab-0.1.0-alpha.zip) and extract it, or use a checkout. In the folder containing `lab.py`, run the following command with **Python 3.9+ and SQLite**. The browser app is bundled. Local practice needs no cloud credentials, package installation, build step or LLM.
 
 ```console
 python lab.py web
@@ -17,6 +17,12 @@ python lab.py web
 On Windows you can use `py -3 lab.py web`. On macOS or Linux, use `python3 lab.py web` if needed. Open the `http://127.0.0.1:…/` address printed in the terminal. The dashboard should say **Local practice**.
 
 ![Local incident dashboard showing IAM-001 and S3-003](docs/screenshots/dashboard.png)
+
+### Try the recorded case on main
+
+Run `python lab.py demo` from the **main branch** to start the same East-to-West investigation every time. Open the printed address and choose **S3-003**. Download your report before pressing Ctrl+C. The demo uses a temporary folder and leaves your regular attempts alone.
+
+The original v0.1.0-alpha ZIP supports `python lab.py web` with randomized records. See the [five-minute guide](docs/demo.md) for both paths.
 
 ### Try the first check
 

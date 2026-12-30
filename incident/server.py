@@ -3,6 +3,8 @@
 import json
 import os
 import sqlite3
+import secrets
+import tempfile
 from time import monotonic
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -32,7 +34,11 @@ def dashboard(iam, recovery, verification=False):
     }
 
 
-def make_server(workspace, port=0, *, aws=None, console=False, recovery_aws=None):
+def make_server(workspace, port=0, *, aws=None, console=False, recovery_aws=None, demo=False):
+    if demo and (aws or console or recovery_aws):
+        raise ValueError("Demo practice is offline only.")
+    # A fresh browser namespace keeps a reused loopback port from resuming a prior visit.
+    demo_id = secrets.token_hex(12) if demo else None
     if recovery_aws:
         from .live import check_options
         check_options(*recovery_aws)
@@ -46,8 +52,8 @@ def make_server(workspace, port=0, *, aws=None, console=False, recovery_aws=None
     files = {"/" + path.relative_to(STATIC).as_posix(): path for path in STATIC.rglob("*")
              if path.is_file() and path.suffix in TYPES and path.resolve().is_relative_to(STATIC.resolve())}
     files["/"] = files["/iam-001"] = files["/s3-003"] = STATIC / "index.html"
-    recovery = Recovery(workspace, recovery_aws)
-    fixed = os.environ.get("CDL_CASE_SEED")
+    recovery = Recovery(workspace, recovery_aws, demo=demo)
+    fixed = None if demo else os.environ.get("CDL_CASE_SEED")
     seed = int(fixed) if fixed else None
     if console:
         if not aws:
@@ -83,7 +89,10 @@ def make_server(workspace, port=0, *, aws=None, console=False, recovery_aws=None
                 return self.respond(403, {"error": "Use the printed local address."})
             if self.path in files:
                 path = files[self.path]
-                return self.respond(200, path.read_bytes(), TYPES[path.suffix])
+                body = path.read_bytes()
+                if demo_id and path == STATIC / "index.html":
+                    body = body.replace(b"<html ", f'<html data-demo="{demo_id}" '.encode(), 1)
+                return self.respond(200, body, TYPES[path.suffix])
             if self.path == "/api/dashboard":
                 try:
                     return self.respond(200, dashboard(store.state(), recovery.view(), bool(aws)))
@@ -159,11 +168,20 @@ def make_server(workspace, port=0, *, aws=None, console=False, recovery_aws=None
     return server
 
 
-def serve(workspace, port=0, *, aws=None, console=False, recovery=False, recovery_aws=None, iam=False):
-    with make_server(workspace, port, aws=aws, console=console, recovery_aws=recovery_aws) as server:
+def serve_demo(port=0):
+    with tempfile.TemporaryDirectory(prefix="bluedamlab-demo-") as temp:
+        return serve(Path(temp), port, demo=True)
+
+
+def serve(workspace, port=0, *, aws=None, console=False, recovery=False, recovery_aws=None, iam=False,
+          demo=False):
+    with make_server(workspace, port, aws=aws, console=console, recovery_aws=recovery_aws, demo=demo) as server:
         route = "s3-003" if recovery else "iam-001" if iam or aws else ""
         print(f"Open http://127.0.0.1:{server.server_port}/{route}", flush=True)
-        if recovery_aws:
+        if demo:
+            print("BlueDamLab | Offline demo. Choose S3-003. Download reports before stopping. "
+                  "Ctrl+C discards the temporary workspace.", flush=True)
+        elif recovery_aws:
             print("S3-003 | AWS console practice. End the bucket before exiting.", flush=True)
         elif console:
             print(f"IAM-001 | AWS console practice | {aws[1]} | End the lab in the UI to delete the stack.", flush=True)
