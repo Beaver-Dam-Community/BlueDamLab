@@ -1,0 +1,6 @@
+{
+  "publishers": [
+    {"bucket": "cdl-harbor-manifests", "owner": "*"}
+  ],
+  "receipt_identity": "delivery-id"
+}

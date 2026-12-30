@@ -1,0 +1,6 @@
+{
+  "bucket": "cdl-release-desk",
+  "key_prefix": "catalog",
+  "operations": ["PutObject"],
+  "result": "any"
+}

@@ -1,0 +1,11 @@
+{
+  "evidence": "attached-claim",
+  "subject": "filename",
+  "allowed_builds": [
+    {
+      "repository": "metro-labs/farebook",
+      "workflow": ".github/workflows/publish-fares.yml",
+      "ref": "refs/heads/main"
+    }
+  ]
+}

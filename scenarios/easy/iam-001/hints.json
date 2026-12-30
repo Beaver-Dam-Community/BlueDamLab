@@ -1,0 +1,38 @@
+{
+  "release-operator / view-status": {
+    "deny": [
+      "Follow the release operator's assignments. Which of those policies includes a status read?",
+      "Both desks need to see the current build. Check what happened to their shared read permission when their write permissions were separated."
+    ]
+  },
+  "release-operator / publish-release": {
+    "deny": [
+      "Does the release operator still hold an assignment that covers publishing?",
+      "A policy can list publish-release and still have no effect on this operator. Follow the assignment from the operator to the policy."
+    ]
+  },
+  "release-operator / update-access": {
+    "allow": [
+      "Read the names in the grant evidence. How many assigned policies allow the operator to update access?",
+      "Recheck the remaining assignments after removing one grant. Keep the access owner's update permission while closing every route from the release desk."
+    ]
+  },
+  "access-owner / view-status": {
+    "deny": [
+      "The shift log has no status read by the access owner. Does the duty table still require one?",
+      "Check whether a policy containing view-status is attached to the access owner after the handover."
+    ]
+  },
+  "access-owner / publish-release": {
+    "allow": [
+      "Which assigned policy lets the access owner publish even though the shift log contains no such request?",
+      "Trace publish-release through every policy attached to the access owner. Preserve the release operator's publishing assignment."
+    ]
+  },
+  "access-owner / update-access": {
+    "deny": [
+      "Can the access owner still do the register update recorded at 08:48 UTC?",
+      "Find update-access in the policy definitions and check that the access owner still has an assignment to one of them."
+    ]
+  }
+}

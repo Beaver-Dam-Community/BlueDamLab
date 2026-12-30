@@ -1,0 +1,5 @@
+{
+  "target": "*",
+  "permissions": ["read", "write"],
+  "valid_minutes": 1440
+}

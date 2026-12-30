@@ -1,0 +1,101 @@
+{
+  "Records": [
+    {
+      "eventTime": "2026-09-21T08:10:00Z",
+      "eventSource": "s3.amazonaws.com",
+      "eventName": "PutObject",
+      "eventID": "5602ba11-4b05-4e22-a113-000000000001",
+      "requestParameters": {
+        "bucketName": "cdl-release-desk",
+        "key": "catalog/apples.csv"
+      },
+      "errorCode": "AccessDenied"
+    },
+    {
+      "eventTime": "2026-09-21T08:11:00Z",
+      "eventSource": "s3.amazonaws.com",
+      "eventName": "PutObject",
+      "eventID": "5602ba11-4b05-4e22-a113-000000000002",
+      "requestParameters": {
+        "bucketName": "cdl-release-desk",
+        "key": "catalog/seasonal/pears.csv"
+      },
+      "errorCode": "AccessDenied"
+    },
+    {
+      "eventTime": "2026-09-21T08:12:00Z",
+      "eventSource": "s3.amazonaws.com",
+      "eventName": "DeleteObject",
+      "eventID": "5602ba11-4b05-4e22-a113-000000000003",
+      "requestParameters": {
+        "bucketName": "cdl-release-desk",
+        "key": "catalog/zones.csv"
+      },
+      "errorCode": "AccessDenied"
+    },
+    {
+      "eventTime": "2026-09-21T08:13:00Z",
+      "eventSource": "s3.amazonaws.com",
+      "eventName": "PutObject",
+      "eventID": "5602ba11-4b05-4e22-a113-000000000004",
+      "requestParameters": {
+        "bucketName": "cdl-release-desk",
+        "key": "catalog/apples.csv"
+      }
+    },
+    {
+      "eventTime": "2026-09-21T08:14:00Z",
+      "eventSource": "s3.amazonaws.com",
+      "eventName": "PutObject",
+      "eventID": "5602ba11-4b05-4e22-a113-000000000005",
+      "requestParameters": {
+        "bucketName": "cdl-release-desk",
+        "key": "catalog/apples.csv"
+      },
+      "errorCode": "InternalError"
+    },
+    {
+      "eventTime": "2026-09-21T08:15:00Z",
+      "eventSource": "s3.amazonaws.com",
+      "eventName": "GetObject",
+      "eventID": "5602ba11-4b05-4e22-a113-000000000006",
+      "requestParameters": {
+        "bucketName": "cdl-release-desk",
+        "key": "catalog/apples.csv"
+      },
+      "errorCode": "AccessDenied"
+    },
+    {
+      "eventTime": "2026-09-21T08:16:00Z",
+      "eventSource": "s3.amazonaws.com",
+      "eventName": "PutObject",
+      "eventID": "5602ba11-4b05-4e22-a113-000000000007",
+      "requestParameters": {
+        "bucketName": "cdl-release-desk",
+        "key": "catalog-archive/apples.csv"
+      },
+      "errorCode": "AccessDenied"
+    },
+    {
+      "eventTime": "2026-09-21T08:17:00Z",
+      "eventSource": "s3.amazonaws.com",
+      "eventName": "PutObject",
+      "eventID": "5602ba11-4b05-4e22-a113-000000000008",
+      "requestParameters": {
+        "bucketName": "cdl-quality-desk",
+        "key": "catalog/apples.csv"
+      },
+      "errorCode": "AccessDenied"
+    },
+    {
+      "eventTime": "2026-09-21T08:18:00Z",
+      "eventSource": "s3.amazonaws.com",
+      "eventName": "DeleteObject",
+      "eventID": "5602ba11-4b05-4e22-a113-000000000009",
+      "requestParameters": {
+        "bucketName": "cdl-release-desk",
+        "key": "catalog/retired.csv"
+      }
+    }
+  ]
+}

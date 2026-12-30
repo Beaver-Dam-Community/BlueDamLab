@@ -1,0 +1,6 @@
+{
+  "versioning": "unversioned",
+  "publisher_actions": ["s3:PutObject", "s3:DeleteObject", "s3:DeleteObjectVersion"],
+  "restore_version": "r41",
+  "marker_recovery": "repeat-delete"
+}

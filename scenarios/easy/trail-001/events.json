@@ -1,0 +1,37 @@
+{
+  "trail-change": {
+    "eventID": "ledger-201",
+    "eventCategory": "Management",
+    "eventName": "CreateTrail",
+    "readOnly": false,
+    "resourceARN": "arn:aws:cloudtrail:us-east-2:111122223333:trail/claims-review"
+  },
+  "claim-read": {
+    "eventID": "ledger-202",
+    "eventCategory": "Data",
+    "eventName": "GetObject",
+    "readOnly": true,
+    "resourceARN": "arn:aws:s3:::cdl-claims-desk/claims/2026/payment.csv"
+  },
+  "claim-write": {
+    "eventID": "ledger-203",
+    "eventCategory": "Data",
+    "eventName": "PutObject",
+    "readOnly": false,
+    "resourceARN": "arn:aws:s3:::cdl-claims-desk/claims/incoming/adjustment.csv"
+  },
+  "archive-read": {
+    "eventID": "ledger-204",
+    "eventCategory": "Data",
+    "eventName": "GetObject",
+    "readOnly": true,
+    "resourceARN": "arn:aws:s3:::cdl-claims-desk/claims-archive/index.csv"
+  },
+  "other-write": {
+    "eventID": "ledger-205",
+    "eventCategory": "Data",
+    "eventName": "PutObject",
+    "readOnly": false,
+    "resourceARN": "arn:aws:s3:::cdl-claims-sandbox/claims/incoming/trial.csv"
+  }
+}

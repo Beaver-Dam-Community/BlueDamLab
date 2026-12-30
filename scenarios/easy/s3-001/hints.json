@@ -1,0 +1,20 @@
+{
+  "Staff read the restricted report": {
+    "allow": [
+      "Which staff read rule matched restricted/monthly.txt?",
+      "Compare that rule's folder with the folder containing the notice. Which files should a staff read cover?"
+    ]
+  },
+  "Staff read the notice": {
+    "deny": [
+      "Which file still needs to be readable by staff?",
+      "Read the evidence for notices/service.txt. A default denial means no allow matched. An explicit denial points to a rule that took precedence."
+    ]
+  },
+  "Batch writes the nightly output": {
+    "deny": [
+      "Which role publishes the nightly file, and which action does publishing require?",
+      "Look at the batch rules for output/nightly.csv. A read rule cannot authorize this write."
+    ]
+  }
+}

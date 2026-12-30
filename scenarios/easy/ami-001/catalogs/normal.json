@@ -1,0 +1,6 @@
+[
+  {"label": "community-4", "product": "ledger-linux", "owner": "community", "release": 4},
+  {"label": "ledger-2", "product": "ledger-linux", "owner": "platform-team", "release": 2},
+  {"label": "ledger-1", "product": "ledger-linux", "owner": "platform-team", "release": 1},
+  {"label": "other-5", "product": "analytics-linux", "owner": "platform-team", "release": 5}
+]

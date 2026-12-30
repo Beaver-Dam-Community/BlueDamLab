@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="BlueDamLab beaver">
+  <rect width="64" height="64" rx="17" fill="#102e31"/>
+  <g fill="#79cdff">
+    <circle cx="14" cy="17" r="8"/>
+    <circle cx="50" cy="17" r="8"/>
+    <path d="M32 10C16 10 8 22 7 36c0 9 9 15 20 16l5-4 5 4c11-1 20-7 20-16C56 22 48 10 32 10Z"/>
+  </g>
+  <g fill="#102e31">
+    <path d="M13 39c2-4 8-8 13-9l6 3 6-3c5 1 11 5 13 9-1 7-9 10-13 7l-6-4-6 4c-4 3-12 0-13-7Z"/>
+    <circle cx="21" cy="25" r="2.6"/>
+    <circle cx="43" cy="25" r="2.6"/>
+    <path d="M23 41h18v13H23z"/>
+  </g>
+  <path fill="#79cdff" d="M25 32q0-2 3-2h8q3 0 3 2c0 3-5 6-7 6s-7-3-7-6Z"/>
+  <path fill="#fff9e9" d="M25 44h6v11h-4q-2 0-2-2Zm8 0h6v9q0 2-2 2h-4Z"/>
+</svg>

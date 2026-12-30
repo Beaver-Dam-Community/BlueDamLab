@@ -1,0 +1,175 @@
+{
+  "Management collection alone": {
+    "settings": {
+      "management_writes": true,
+      "object_activity": [
+        "read",
+        "write"
+      ],
+      "object_arn_prefixes": []
+    },
+    "checks": {
+      "Trail configuration change": "passed",
+      "Read of a claims file": "failed",
+      "Write of a claims file": "failed",
+      "Read from the neighboring archive": "passed",
+      "Write in the sandbox bucket": "passed",
+      "Scope for future object keys": "failed"
+    }
+  },
+  "Claims coverage with a redundant subfolder": {
+    "settings": {
+      "management_writes": true,
+      "object_activity": [
+        "read",
+        "write"
+      ],
+      "object_arn_prefixes": [
+        "arn:aws:s3:::cdl-claims-desk/claims/",
+        "arn:aws:s3:::cdl-claims-desk/claims/incoming/"
+      ]
+    },
+    "checks": {
+      "Trail configuration change": "passed",
+      "Read of a claims file": "passed",
+      "Write of a claims file": "passed",
+      "Read from the neighboring archive": "passed",
+      "Write in the sandbox bucket": "passed",
+      "Scope for future object keys": "passed"
+    }
+  },
+  "Claims folder selected exactly": {
+    "settings": {
+      "management_writes": true,
+      "object_activity": [
+        "read",
+        "write"
+      ],
+      "object_arn_prefixes": [
+        "arn:aws:s3:::cdl-claims-desk/claims/"
+      ]
+    },
+    "checks": {
+      "Trail configuration change": "passed",
+      "Read of a claims file": "passed",
+      "Write of a claims file": "passed",
+      "Read from the neighboring archive": "passed",
+      "Write in the sandbox bucket": "passed",
+      "Scope for future object keys": "passed"
+    }
+  },
+  "Object writes missing": {
+    "settings": {
+      "management_writes": true,
+      "object_activity": [
+        "read"
+      ],
+      "object_arn_prefixes": [
+        "arn:aws:s3:::cdl-claims-desk/claims/"
+      ]
+    },
+    "checks": {
+      "Trail configuration change": "passed",
+      "Read of a claims file": "passed",
+      "Write of a claims file": "failed",
+      "Read from the neighboring archive": "passed",
+      "Write in the sandbox bucket": "passed",
+      "Scope for future object keys": "passed"
+    }
+  },
+  "Ending slash omitted": {
+    "settings": {
+      "management_writes": true,
+      "object_activity": [
+        "read",
+        "write"
+      ],
+      "object_arn_prefixes": [
+        "arn:aws:s3:::cdl-claims-desk/claims"
+      ]
+    },
+    "checks": {
+      "Trail configuration change": "passed",
+      "Read of a claims file": "passed",
+      "Write of a claims file": "passed",
+      "Read from the neighboring archive": "failed",
+      "Write in the sandbox bucket": "passed",
+      "Scope for future object keys": "failed"
+    }
+  },
+  "Individual sample files only": {
+    "settings": {
+      "management_writes": true,
+      "object_activity": [
+        "read",
+        "write"
+      ],
+      "object_arn_prefixes": [
+        "arn:aws:s3:::cdl-claims-desk/claims/2026/payment.csv",
+        "arn:aws:s3:::cdl-claims-desk/claims/incoming/adjustment.csv"
+      ]
+    },
+    "checks": {
+      "Trail configuration change": "passed",
+      "Read of a claims file": "passed",
+      "Write of a claims file": "passed",
+      "Read from the neighboring archive": "passed",
+      "Write in the sandbox bucket": "passed",
+      "Scope for future object keys": "failed"
+    }
+  },
+  "Additional unobserved location": {
+    "settings": {
+      "management_writes": true,
+      "object_activity": [
+        "read",
+        "write"
+      ],
+      "object_arn_prefixes": [
+        "arn:aws:s3:::cdl-claims-desk/claims/",
+        "arn:aws:s3:::cdl-other/"
+      ]
+    },
+    "checks": {
+      "Trail configuration change": "passed",
+      "Read of a claims file": "passed",
+      "Write of a claims file": "passed",
+      "Read from the neighboring archive": "passed",
+      "Write in the sandbox bucket": "passed",
+      "Scope for future object keys": "failed"
+    }
+  },
+  "Management collection disabled": {
+    "settings": {
+      "management_writes": false,
+      "object_activity": [
+        "read",
+        "write"
+      ],
+      "object_arn_prefixes": [
+        "arn:aws:s3:::cdl-claims-desk/claims/"
+      ]
+    },
+    "checks": {
+      "Trail configuration change": "failed",
+      "Read of a claims file": "passed",
+      "Write of a claims file": "passed",
+      "Read from the neighboring archive": "passed",
+      "Write in the sandbox bucket": "passed",
+      "Scope for future object keys": "passed"
+    }
+  },
+  "Wildcard rejected": {
+    "settings": {
+      "management_writes": true,
+      "object_activity": [
+        "read",
+        "write"
+      ],
+      "object_arn_prefixes": [
+        "arn:aws:s3:::cdl-claims-desk/claims/*"
+      ]
+    },
+    "error_contains": "without wildcards"
+  }
+}

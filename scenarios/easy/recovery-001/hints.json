@@ -1,0 +1,32 @@
+{
+  "Publisher updates the current catalog": {
+    "old bytes remain": [
+      "Which version did the reader open after the attempted update?",
+      "If the reader still opens v1, look for the publisher action that creates v2."
+    ]
+  },
+  "Publisher permanently deletes a known historical version": {
+    "deleted": [
+      "The request named v1 directly. Did its bytes survive that request?",
+      "Compare the publisher's permission to remove a particular version with the permission it needs to publish a new one."
+    ]
+  },
+  "Recover yesterday's bytes as a new current version": {
+    "recovery failed": [
+      "Did the copy run? Compare the current readback with both lines of the closing receipt.",
+      "Keep the earlier versions through the overwrite, then select the revision with notebook 8 and folder 3."
+    ]
+  },
+  "Publisher removes the current catalog": {
+    "hidden": [
+      "Can an ordinary reader still see the catalog immediately after the publisher's request?",
+      "Check the publisher action for deleting without a version ID. Keeping older bytes can still leave the current catalog hidden."
+    ]
+  },
+  "Recover the last visible catalog after an accidental removal": {
+    "recovery failed": [
+      "Compare the entries before and after recovery. Did the run lose the bytes, leave a marker on top, or both?",
+      "A retained good revision must exist below the marker. Check what the recovery procedure does to the marker's own version ID."
+    ]
+  }
+}

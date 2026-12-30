@@ -1,0 +1,25 @@
+{
+  "title": "Edit sign-in requirements",
+  "introduction": "Set the proof an analyst must present and the methods the nightly import can use.",
+  "fields": {
+    "analyst_requirement": {
+      "label": "What must the analyst present at sign-in?",
+      "type": "single",
+      "choices": {
+        "password": "A verified password",
+        "enrolled-factor": "A verified password and a registered factor",
+        "any-completed-challenge": "A verified password and proof from any completed challenge",
+        "completed-challenge": "A verified password and a completed challenge for this sign-in",
+        "disabled": "Disable analyst sign-in"
+      }
+    },
+    "import_methods": {
+      "label": "Which methods can the nightly import use?",
+      "type": "multiple",
+      "choices": {
+        "verified-workload-identity": "Verified workload identity",
+        "password": "Password"
+      }
+    }
+  }
+}

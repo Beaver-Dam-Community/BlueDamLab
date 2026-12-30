@@ -1,0 +1,501 @@
+{
+  "Records": [
+    {
+      "eventVersion": "1.10",
+      "eventID": "827d01d9-2f0c-54cb-8d8d-9aa7445443a2",
+      "eventTime": "2026-11-18T07:21:04Z",
+      "eventSource": "s3.amazonaws.com",
+      "eventName": "GetObject",
+      "awsRegion": "ap-northeast-2",
+      "eventCategory": "Data",
+      "eventType": "AwsApiCall",
+      "readOnly": true,
+      "managementEvent": false,
+      "userIdentity": {
+        "type": "AssumedRole",
+        "arn": "arn:aws:sts::000000000000:assumed-role/audit-reader/audit-am",
+        "sessionContext": {
+          "sessionIssuer": {
+            "type": "Role",
+            "userName": "audit-reader",
+            "arn": "arn:aws:iam::000000000000:role/audit-reader"
+          }
+        }
+      },
+      "sourceIPAddress": "192.0.2.24",
+      "requestParameters": {
+        "bucketName": "cdl-fictional-release-desk",
+        "key": "status.json"
+      },
+      "responseElements": null
+    },
+    {
+      "eventVersion": "1.10",
+      "eventID": "93233cc3-a88a-5995-a0ac-f7fad424529b",
+      "eventTime": "2026-11-18T07:27:13Z",
+      "eventSource": "iam.amazonaws.com",
+      "eventName": "ListAttachedRolePolicies",
+      "awsRegion": "us-east-1",
+      "eventCategory": "Management",
+      "eventType": "AwsApiCall",
+      "readOnly": true,
+      "managementEvent": true,
+      "userIdentity": {
+        "type": "AssumedRole",
+        "arn": "arn:aws:sts::000000000000:assumed-role/duty-admin/shift-am",
+        "sessionContext": {
+          "sessionIssuer": {
+            "type": "Role",
+            "userName": "duty-admin",
+            "arn": "arn:aws:iam::000000000000:role/duty-admin"
+          }
+        }
+      },
+      "sourceIPAddress": "192.0.2.23",
+      "requestParameters": {
+        "roleName": "access-owner"
+      },
+      "responseElements": null
+    },
+    {
+      "eventVersion": "1.10",
+      "eventID": "cc64c280-3df2-5419-9b7a-db46f147177b",
+      "eventTime": "2026-11-18T07:30:14Z",
+      "eventSource": "iam.amazonaws.com",
+      "eventName": "CreatePolicyVersion",
+      "awsRegion": "us-east-1",
+      "eventCategory": "Management",
+      "eventType": "AwsApiCall",
+      "readOnly": false,
+      "managementEvent": true,
+      "userIdentity": {
+        "type": "AssumedRole",
+        "arn": "arn:aws:sts::000000000000:assumed-role/duty-admin/shift-am",
+        "sessionContext": {
+          "sessionIssuer": {
+            "type": "Role",
+            "userName": "duty-admin",
+            "arn": "arn:aws:iam::000000000000:role/duty-admin"
+          }
+        }
+      },
+      "sourceIPAddress": "192.0.2.23",
+      "requestParameters": {
+        "policyArn": "arn:aws:iam::000000000000:policy/shift-handover",
+        "setAsDefault": true
+      },
+      "responseElements": {
+        "policyVersion": {
+          "versionId": "v3",
+          "isDefaultVersion": true
+        }
+      }
+    },
+    {
+      "eventVersion": "1.10",
+      "eventID": "81faf186-5afc-52a0-a306-25183aeb9f83",
+      "eventTime": "2026-11-18T07:31:20Z",
+      "eventSource": "iam.amazonaws.com",
+      "eventName": "AttachRolePolicy",
+      "awsRegion": "us-east-1",
+      "eventCategory": "Management",
+      "eventType": "AwsApiCall",
+      "readOnly": false,
+      "managementEvent": true,
+      "userIdentity": {
+        "type": "AssumedRole",
+        "arn": "arn:aws:sts::000000000000:assumed-role/duty-admin/shift-am",
+        "sessionContext": {
+          "sessionIssuer": {
+            "type": "Role",
+            "userName": "duty-admin",
+            "arn": "arn:aws:iam::000000000000:role/duty-admin"
+          }
+        }
+      },
+      "sourceIPAddress": "192.0.2.23",
+      "requestParameters": {
+        "roleName": "release-operator",
+        "policyArn": "arn:aws:iam::000000000000:policy/access-desk"
+      },
+      "responseElements": null
+    },
+    {
+      "eventVersion": "1.10",
+      "eventID": "f5562385-c09c-5119-b287-6a5c4857051e",
+      "eventTime": "2026-11-18T07:42:38Z",
+      "eventSource": "s3.amazonaws.com",
+      "eventName": "PutObject",
+      "awsRegion": "ap-northeast-2",
+      "eventCategory": "Data",
+      "eventType": "AwsApiCall",
+      "readOnly": false,
+      "managementEvent": false,
+      "userIdentity": {
+        "type": "AssumedRole",
+        "arn": "arn:aws:sts::000000000000:assumed-role/release-operator/release-am",
+        "sessionContext": {
+          "sessionIssuer": {
+            "type": "Role",
+            "userName": "release-operator",
+            "arn": "arn:aws:iam::000000000000:role/release-operator"
+          }
+        }
+      },
+      "sourceIPAddress": "192.0.2.21",
+      "requestParameters": {
+        "bucketName": "cdl-fictional-release-desk",
+        "key": "register.json"
+      },
+      "responseElements": null
+    },
+    {
+      "eventVersion": "1.10",
+      "eventID": "5039a401-9763-5a53-a5d7-f212813b66c0",
+      "eventTime": "2026-11-18T07:54:27Z",
+      "eventSource": "s3.amazonaws.com",
+      "eventName": "PutObject",
+      "awsRegion": "ap-northeast-2",
+      "eventCategory": "Data",
+      "eventType": "AwsApiCall",
+      "readOnly": false,
+      "managementEvent": false,
+      "userIdentity": {
+        "type": "AssumedRole",
+        "arn": "arn:aws:sts::000000000000:assumed-role/access-owner/access-am",
+        "sessionContext": {
+          "sessionIssuer": {
+            "type": "Role",
+            "userName": "access-owner",
+            "arn": "arn:aws:iam::000000000000:role/access-owner"
+          }
+        }
+      },
+      "sourceIPAddress": "192.0.2.22",
+      "requestParameters": {
+        "bucketName": "cdl-fictional-release-desk",
+        "key": "release.json"
+      },
+      "responseElements": null
+    },
+    {
+      "eventVersion": "1.10",
+      "eventID": "f9940204-80b5-5968-894b-1f75ae41953d",
+      "eventTime": "2026-11-18T08:13:59Z",
+      "eventSource": "iam.amazonaws.com",
+      "eventName": "GetPolicy",
+      "awsRegion": "us-east-1",
+      "eventCategory": "Management",
+      "eventType": "AwsApiCall",
+      "readOnly": true,
+      "managementEvent": true,
+      "userIdentity": {
+        "type": "AssumedRole",
+        "arn": "arn:aws:sts::000000000000:assumed-role/duty-admin/shift-am",
+        "sessionContext": {
+          "sessionIssuer": {
+            "type": "Role",
+            "userName": "duty-admin",
+            "arn": "arn:aws:iam::000000000000:role/duty-admin"
+          }
+        }
+      },
+      "sourceIPAddress": "192.0.2.23",
+      "requestParameters": {
+        "policyArn": "arn:aws:iam::000000000000:policy/release-desk"
+      },
+      "responseElements": null
+    },
+    {
+      "eventVersion": "1.10",
+      "eventID": "08ec0e8c-61d0-5c30-923c-43d3839718e0",
+      "eventTime": "2026-11-18T08:29:50Z",
+      "eventSource": "s3.amazonaws.com",
+      "eventName": "GetObject",
+      "awsRegion": "ap-northeast-2",
+      "eventCategory": "Data",
+      "eventType": "AwsApiCall",
+      "readOnly": true,
+      "managementEvent": false,
+      "userIdentity": {
+        "type": "AssumedRole",
+        "arn": "arn:aws:sts::000000000000:assumed-role/access-owner/access-am",
+        "sessionContext": {
+          "sessionIssuer": {
+            "type": "Role",
+            "userName": "access-owner",
+            "arn": "arn:aws:iam::000000000000:role/access-owner"
+          }
+        }
+      },
+      "sourceIPAddress": "192.0.2.22",
+      "requestParameters": {
+        "bucketName": "cdl-fictional-release-desk",
+        "key": "status.json"
+      },
+      "responseElements": null
+    },
+    {
+      "eventVersion": "1.10",
+      "eventID": "3de6508e-1243-54ca-baa2-4598fca19f9f",
+      "eventTime": "2026-11-18T08:31:20Z",
+      "eventSource": "iam.amazonaws.com",
+      "eventName": "ListAttachedRolePolicies",
+      "awsRegion": "us-east-1",
+      "eventCategory": "Management",
+      "eventType": "AwsApiCall",
+      "readOnly": true,
+      "managementEvent": true,
+      "userIdentity": {
+        "type": "AssumedRole",
+        "arn": "arn:aws:sts::000000000000:assumed-role/duty-admin/shift-am",
+        "sessionContext": {
+          "sessionIssuer": {
+            "type": "Role",
+            "userName": "duty-admin",
+            "arn": "arn:aws:iam::000000000000:role/duty-admin"
+          }
+        }
+      },
+      "sourceIPAddress": "192.0.2.23",
+      "requestParameters": {
+        "roleName": "release-operator"
+      },
+      "responseElements": null
+    },
+    {
+      "eventVersion": "1.10",
+      "eventID": "8cf34872-a665-54fe-8161-5eaf534693e3",
+      "eventTime": "2026-11-18T08:36:09Z",
+      "eventSource": "s3.amazonaws.com",
+      "eventName": "GetObject",
+      "awsRegion": "ap-northeast-2",
+      "eventCategory": "Data",
+      "eventType": "AwsApiCall",
+      "readOnly": true,
+      "managementEvent": false,
+      "userIdentity": {
+        "type": "AssumedRole",
+        "arn": "arn:aws:sts::000000000000:assumed-role/audit-reader/audit-am",
+        "sessionContext": {
+          "sessionIssuer": {
+            "type": "Role",
+            "userName": "audit-reader",
+            "arn": "arn:aws:iam::000000000000:role/audit-reader"
+          }
+        }
+      },
+      "sourceIPAddress": "192.0.2.24",
+      "requestParameters": {
+        "bucketName": "cdl-fictional-release-desk",
+        "key": "register.json"
+      },
+      "responseElements": null,
+      "errorCode": "AccessDenied",
+      "errorMessage": "Access Denied"
+    },
+    {
+      "eventVersion": "1.10",
+      "eventID": "e99e0454-57f1-5b55-aeda-bf3d9b829b15",
+      "eventTime": "2026-11-18T08:40:00Z",
+      "eventSource": "s3.amazonaws.com",
+      "eventName": "GetObject",
+      "awsRegion": "ap-northeast-2",
+      "eventCategory": "Data",
+      "eventType": "AwsApiCall",
+      "readOnly": true,
+      "managementEvent": false,
+      "userIdentity": {
+        "type": "AssumedRole",
+        "arn": "arn:aws:sts::000000000000:assumed-role/release-operator/release-am",
+        "sessionContext": {
+          "sessionIssuer": {
+            "type": "Role",
+            "userName": "release-operator",
+            "arn": "arn:aws:iam::000000000000:role/release-operator"
+          }
+        }
+      },
+      "sourceIPAddress": "192.0.2.21",
+      "requestParameters": {
+        "bucketName": "cdl-fictional-release-desk",
+        "key": "status.json"
+      },
+      "responseElements": null
+    },
+    {
+      "eventVersion": "1.10",
+      "eventID": "d768df3c-1fa4-5ca2-94ae-f46e1cda25cc",
+      "eventTime": "2026-11-18T08:42:00Z",
+      "eventSource": "s3.amazonaws.com",
+      "eventName": "PutObject",
+      "awsRegion": "ap-northeast-2",
+      "eventCategory": "Data",
+      "eventType": "AwsApiCall",
+      "readOnly": false,
+      "managementEvent": false,
+      "userIdentity": {
+        "type": "AssumedRole",
+        "arn": "arn:aws:sts::000000000000:assumed-role/release-operator/release-am",
+        "sessionContext": {
+          "sessionIssuer": {
+            "type": "Role",
+            "userName": "release-operator",
+            "arn": "arn:aws:iam::000000000000:role/release-operator"
+          }
+        }
+      },
+      "sourceIPAddress": "192.0.2.21",
+      "requestParameters": {
+        "bucketName": "cdl-fictional-release-desk",
+        "key": "release.json"
+      },
+      "responseElements": null
+    },
+    {
+      "eventVersion": "1.10",
+      "eventID": "fcdcc560-9d54-5245-a637-c5b8af71d62c",
+      "eventTime": "2026-11-18T08:45:23Z",
+      "eventSource": "s3.amazonaws.com",
+      "eventName": "GetObject",
+      "awsRegion": "ap-northeast-2",
+      "eventCategory": "Data",
+      "eventType": "AwsApiCall",
+      "readOnly": true,
+      "managementEvent": false,
+      "userIdentity": {
+        "type": "AssumedRole",
+        "arn": "arn:aws:sts::000000000000:assumed-role/audit-reader/audit-am",
+        "sessionContext": {
+          "sessionIssuer": {
+            "type": "Role",
+            "userName": "audit-reader",
+            "arn": "arn:aws:iam::000000000000:role/audit-reader"
+          }
+        }
+      },
+      "sourceIPAddress": "192.0.2.24",
+      "requestParameters": {
+        "bucketName": "cdl-fictional-release-desk",
+        "key": "status.json"
+      },
+      "responseElements": null
+    },
+    {
+      "eventVersion": "1.10",
+      "eventID": "e6cdb7e0-c1c1-524b-8e38-6e3d997570f5",
+      "eventTime": "2026-11-18T08:48:00Z",
+      "eventSource": "s3.amazonaws.com",
+      "eventName": "PutObject",
+      "awsRegion": "ap-northeast-2",
+      "eventCategory": "Data",
+      "eventType": "AwsApiCall",
+      "readOnly": false,
+      "managementEvent": false,
+      "userIdentity": {
+        "type": "AssumedRole",
+        "arn": "arn:aws:sts::000000000000:assumed-role/access-owner/access-am",
+        "sessionContext": {
+          "sessionIssuer": {
+            "type": "Role",
+            "userName": "access-owner",
+            "arn": "arn:aws:iam::000000000000:role/access-owner"
+          }
+        }
+      },
+      "sourceIPAddress": "192.0.2.22",
+      "requestParameters": {
+        "bucketName": "cdl-fictional-release-desk",
+        "key": "register.json"
+      },
+      "responseElements": null
+    },
+    {
+      "eventVersion": "1.10",
+      "eventID": "9301282a-049d-5489-a8ef-ff51cf8d8183",
+      "eventTime": "2026-11-18T08:49:03Z",
+      "eventSource": "iam.amazonaws.com",
+      "eventName": "GetPolicyVersion",
+      "awsRegion": "us-east-1",
+      "eventCategory": "Management",
+      "eventType": "AwsApiCall",
+      "readOnly": true,
+      "managementEvent": true,
+      "userIdentity": {
+        "type": "AssumedRole",
+        "arn": "arn:aws:sts::000000000000:assumed-role/audit-reader/audit-am",
+        "sessionContext": {
+          "sessionIssuer": {
+            "type": "Role",
+            "userName": "audit-reader",
+            "arn": "arn:aws:iam::000000000000:role/audit-reader"
+          }
+        }
+      },
+      "sourceIPAddress": "192.0.2.24",
+      "requestParameters": {
+        "policyArn": "arn:aws:iam::000000000000:policy/shift-handover",
+        "versionId": "v3"
+      },
+      "responseElements": null
+    },
+    {
+      "eventVersion": "1.10",
+      "eventID": "314a1b7d-ea37-5887-ac77-86bc5c4f763f",
+      "eventTime": "2026-11-18T08:51:00Z",
+      "eventSource": "s3.amazonaws.com",
+      "eventName": "PutObject",
+      "awsRegion": "ap-northeast-2",
+      "eventCategory": "Data",
+      "eventType": "AwsApiCall",
+      "readOnly": false,
+      "managementEvent": false,
+      "userIdentity": {
+        "type": "AssumedRole",
+        "arn": "arn:aws:sts::000000000000:assumed-role/release-operator/release-am",
+        "sessionContext": {
+          "sessionIssuer": {
+            "type": "Role",
+            "userName": "release-operator",
+            "arn": "arn:aws:iam::000000000000:role/release-operator"
+          }
+        }
+      },
+      "sourceIPAddress": "192.0.2.21",
+      "requestParameters": {
+        "bucketName": "cdl-fictional-release-desk",
+        "key": "register.json"
+      },
+      "responseElements": null
+    },
+    {
+      "eventVersion": "1.10",
+      "eventID": "15380c62-5ac6-53d0-acc2-1a48ac12787e",
+      "eventTime": "2026-11-18T08:53:11Z",
+      "eventSource": "s3.amazonaws.com",
+      "eventName": "GetObject",
+      "awsRegion": "ap-northeast-2",
+      "eventCategory": "Data",
+      "eventType": "AwsApiCall",
+      "readOnly": true,
+      "managementEvent": false,
+      "userIdentity": {
+        "type": "AssumedRole",
+        "arn": "arn:aws:sts::000000000000:assumed-role/audit-reader/audit-am",
+        "sessionContext": {
+          "sessionIssuer": {
+            "type": "Role",
+            "userName": "audit-reader",
+            "arn": "arn:aws:iam::000000000000:role/audit-reader"
+          }
+        }
+      },
+      "sourceIPAddress": "192.0.2.24",
+      "requestParameters": {
+        "bucketName": "cdl-fictional-release-desk",
+        "key": "status.json"
+      },
+      "responseElements": null
+    }
+  ]
+}

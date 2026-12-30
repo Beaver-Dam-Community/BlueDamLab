@@ -1,0 +1,49 @@
+name: Local scenario tests
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            python: "3.9"
+          - os: windows-latest
+            python: "3.15"
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.12.2"
+          terraform_wrapper: false
+      - name: Run local tests
+        run: python -m unittest discover -s tests -v
+      - name: Check the offline source archive
+        run: python tools/package_release.py
+      - name: Test local IAM policy rendering
+        working-directory: scenarios/easy/s3-001/terraform
+        run: terraform test -no-color
+      - name: Test local ingress rule rendering
+        working-directory: scenarios/easy/network-001/terraform
+        run: terraform test -no-color
+      - name: Check the storage fixture with a mock AWS provider
+        if: runner.os == 'Linux'
+        working-directory: scenarios/easy/s3-001/environment
+        env:
+          AWS_EC2_METADATA_DISABLED: "true"
+          CHECKPOINT_DISABLE: "1"
+        run: |
+          terraform init -backend=false -input=false -lockfile=readonly -no-color
+          terraform validate -no-color
+          terraform test -no-color

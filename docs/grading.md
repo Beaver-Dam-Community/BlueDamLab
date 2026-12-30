@@ -1,0 +1,49 @@
+# How BlueDamLab grades a repair
+
+**100 points resolves an incident.** The same Python checks score Easy, Medium and Hard IAM attempts. Hints, time and notes never affect the score. The lab uses synthetic incident records and deterministic rules. No LLM receives the evidence or decides the result.
+
+## IAM-001
+
+Two desks each need one read and one write. Each must also be unable to perform the other desk's write. The handover log can be silent about a duty that still needs testing.
+
+| Category | Points | What earns credit |
+| --- | ---: | --- |
+| Diagnosis | 20 | Identify the unexpected request (10), trace every original grant (5) and cite the supporting IAM changes (5). Each part builds on the preceding one. |
+| Containment | 35 | Block the recorded desk’s cross-desk write (20) and the other desk’s cross-desk write (15). |
+| Service continuity | 25 | Preserve the two status reads (5 each), release publication (8) and register update (7). |
+| Policy hygiene | 10 | Keep the two writes out of the same policy, including detached policies. |
+| Prevention | 10 | Choose a handover check covering required and prohibited operations. |
+
+**Why a restrictive fix can score 75.** In the [reference test](../tests/test_incident.py), the learner correctly identifies the incident, separates the policies and chooses a complete handover check. Removing every assignment now prevents both unwanted writes but also breaks all four required operations. The learner loses all 25 service points. In another attempt a second policy still grants one unintended write, costing 20 points. Open **Access checks** to find which assignment survived.
+
+![IAM change view showing removed grants and before and after decisions for six duties](screenshots/iam-changes.png)
+
+[The IAM grader](../incident/iam.py) evaluates the original evidence independently of the repair. Local practice models additive permissions for these training objects. It does not model arbitrary IAM conditions, resource policies or organization controls. [Console practice](iam-console.md) checks the deployed grants and runs six S3 operations. [Temporary verification](iam-live.md) compares original and saved policies in a separate stack.
+
+## S3-003
+
+Each check earns its full value or zero. The example assumes correct findings, intact evidence and an unchanged status file throughout. The middle column shows a learner making a new version from the wrong source. The learner then copies the approved version.
+
+| Check | Before repair | Wrong copy | Approved copy |
+| --- | ---: | ---: | ---: |
+| First incorrect save after approval | 10 | 10 | 10 |
+| Approved recovery source selected | 10 | 10 | 10 |
+| Current bytes exactly match the receipt | 0 | 0 | 30 |
+| Current version has a new ID | 0 | 10 | 10 |
+| Original IDs and bytes intact, versioning enabled, no delete markers | 20 | 20 | 20 |
+| Status file unchanged with one version | 10 | 10 | 10 |
+| Ordinary dispatch read returns approved bytes | 0 | 0 | 10 |
+| **Total** | **50** | **60** | **100** |
+
+**Why a new version earns only 10 points.** The version ID proves a new copy exists. Its contents and the response to a reader are separate checks. Selecting the right source in Evidence cannot change the file in Recovery. Losing an original later costs 20 points even if dispatch still gets the right file.
+
+[The S3 grader](../incident/recovery.py) compares exact bytes, including formatting. It cannot distinguish a copy from an identical re-upload. Local practice simulates a normal read. In AWS the [reader role](s3-003.md#optional-live-setup) fetches the current object without a version ID. A refresh previews the inventory without a reader test or a new grade.
+
+## Reading a result
+
+- **Local** means simulated outcomes. **AWS** means a check of the selected training environment. The [recorded AWS walkthrough](overview.md) and the local screenshots describe separate attempts.
+- A score describes one snapshot. Run the checks again after editing in the console. If the server cannot complete an inspection, resolve the reported issue before relying on a saved result.
+- Recalculate a downloaded IAM JSON report with `python lab.py review iam-001-report.json`. The command uses the exported draft and the local grader. It cannot attest to an earlier AWS state.
+- S3 exports include a grade snapshot. A combined report can also include confirmed cleanup. Keep exports private because they can identify training resources. A passing grade alone never confirms cleanup.
+
+[Home](../README.md) · [IAM practice](iam-001.md) · [S3 practice](s3-003.md)

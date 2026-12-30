@@ -1,0 +1,63 @@
+{
+  "Either approved publisher can provide the latest image": {
+    "settings": {
+      "product": "ledger-linux",
+      "allowed_owners": ["platform-team", "recovery-team"],
+      "on_tie": "hold"
+    },
+    "checks": {
+      "New external image alongside an approved image": "passed",
+      "Deploy the recovery team's approved image": "passed",
+      "No approved image available": "passed",
+      "Hold equally recent approved images for review": "passed",
+      "Publisher allowlist": "passed"
+    }
+  },
+  "Trusting only the platform team misses the recovery release": {
+    "settings": {
+      "product": "ledger-linux",
+      "allowed_owners": ["platform-team"]
+    },
+    "checks": {
+      "New external image alongside an approved image": "passed",
+      "Deploy the recovery team's approved image": "failed",
+      "No approved image available": "passed",
+      "Hold equally recent approved images for review": "failed",
+      "Publisher allowlist": "passed"
+    }
+  },
+  "An idle third publisher makes the allowlist too broad": {
+    "settings": {
+      "product": "ledger-linux",
+      "allowed_owners": ["platform-team", "recovery-team", "preview-team"]
+    },
+    "checks": {
+      "New external image alongside an approved image": "passed",
+      "Deploy the recovery team's approved image": "passed",
+      "No approved image available": "passed",
+      "Hold equally recent approved images for review": "passed",
+      "Publisher allowlist": "failed"
+    }
+  },
+  "A first-listed tie breaker selects a release without review": {
+    "settings": {
+      "product": "ledger-linux",
+      "allowed_owners": ["platform-team", "recovery-team"],
+      "on_tie": "first-listed"
+    },
+    "checks": {
+      "New external image alongside an approved image": "passed",
+      "Deploy the recovery team's approved image": "passed",
+      "No approved image available": "passed",
+      "Hold equally recent approved images for review": "failed",
+      "Publisher allowlist": "passed"
+    }
+  },
+  "A publisher name must be inside a list": {
+    "settings": {
+      "product": "ledger-linux",
+      "allowed_owners": "platform-team"
+    },
+    "error_contains": "allowed_owners"
+  }
+}

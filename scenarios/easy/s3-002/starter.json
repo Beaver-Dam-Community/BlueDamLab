@@ -1,0 +1,8 @@
+{
+  "staff": [
+    {"effect": "allow", "action": "read", "folder": "notices"}
+  ],
+  "batch": [
+    {"effect": "allow", "action": "write", "folder": "output"}
+  ]
+}

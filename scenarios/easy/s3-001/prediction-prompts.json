@@ -1,0 +1,23 @@
+{
+  "Staff read the restricted report": {
+    "question": "With this policy, can a staff member read restricted/monthly.txt?",
+    "choices": [
+      "allow",
+      "deny"
+    ]
+  },
+  "Staff read the notice": {
+    "question": "Can the same staff member open notices/service.txt?",
+    "choices": [
+      "allow",
+      "deny"
+    ]
+  },
+  "Batch writes the nightly output": {
+    "question": "Can the batch publish a fresh output/nightly.csv?",
+    "choices": [
+      "allow",
+      "deny"
+    ]
+  }
+}

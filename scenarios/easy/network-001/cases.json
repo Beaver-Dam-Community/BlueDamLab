@@ -1,0 +1,90 @@
+{
+  "The complete VPN can administer the public storefront": {
+    "settings": {
+      "inbound": [
+        {"port": 443, "source": "0.0.0.0/0"},
+        {"port": 22, "source": "10.24.8.0/24"}
+      ]
+    },
+    "checks": {
+      "Storefront reachable across IPv4": "passed",
+      "All VPN operators can use SSH": "passed",
+      "SSH access outside the VPN": "passed",
+      "Other TCP ports": "passed"
+    }
+  },
+  "Two adjoining ranges can collectively cover the VPN": {
+    "settings": {
+      "inbound": [
+        {"port": 443, "source": "0.0.0.0/0"},
+        {"port": 22, "source": "10.24.8.0/25"},
+        {"port": 22, "source": "10.24.8.128/25"}
+      ]
+    },
+    "checks": {
+      "Storefront reachable across IPv4": "passed",
+      "All VPN operators can use SSH": "passed",
+      "SSH access outside the VPN": "passed",
+      "Other TCP ports": "passed"
+    }
+  },
+  "Covering only the first half of the VPN locks out some operators": {
+    "settings": {
+      "inbound": [
+        {"port": 443, "source": "0.0.0.0/0"},
+        {"port": 22, "source": "10.24.8.0/25"}
+      ]
+    },
+    "checks": {
+      "Storefront reachable across IPv4": "passed",
+      "All VPN operators can use SSH": "failed",
+      "SSH access outside the VPN": "passed",
+      "Other TCP ports": "passed"
+    }
+  },
+  "The source must use the network address for its prefix": {
+    "settings": {
+      "inbound": [
+        {"port": 443, "source": "0.0.0.0/0"},
+        {"port": 22, "source": "10.24.8.1/24"}
+      ]
+    },
+    "error_contains": "IPv4 network address"
+  },
+  "Both attached groups jointly cover the storefront and VPN": {
+    "settings": {
+      "SecurityGroups": [
+        {"GroupId": "sg-000000000000000a1", "IpPermissions": [{"IpProtocol": "tcp", "FromPort": 443, "ToPort": 443, "IpRanges": [{"CidrIp": "0.0.0.0/0"}]}, {"IpProtocol": "tcp", "FromPort": 22, "ToPort": 22, "IpRanges": [{"CidrIp": "10.24.8.0/25"}]}]},
+        {"GroupId": "sg-000000000000000a2", "IpPermissions": [{"IpProtocol": "tcp", "FromPort": 22, "ToPort": 22, "IpRanges": [{"CidrIp": "10.24.8.128/25"}]}]}
+      ]
+    },
+    "checks": {
+      "Storefront reachable across IPv4": "passed",
+      "All VPN operators can use SSH": "passed",
+      "SSH access outside the VPN": "passed",
+      "Other TCP ports": "passed"
+    }
+  },
+  "An inherited service range still grants outside access": {
+    "settings": {
+      "SecurityGroups": [
+        {"GroupId": "sg-000000000000000a1", "IpPermissions": [{"IpProtocol": "tcp", "FromPort": 443, "ToPort": 443, "IpRanges": [{"CidrIp": "0.0.0.0/0"}]}, {"IpProtocol": "tcp", "FromPort": 22, "ToPort": 22, "IpRanges": [{"CidrIp": "10.24.8.0/24"}]}]},
+        {"GroupId": "sg-000000000000000a2", "IpPermissions": [{"IpProtocol": "tcp", "FromPort": 22, "ToPort": 24, "IpRanges": [{"CidrIp": "192.0.2.0/28"}]}]}
+      ]
+    },
+    "checks": {
+      "Storefront reachable across IPv4": "passed",
+      "All VPN operators can use SSH": "passed",
+      "SSH access outside the VPN": "failed",
+      "Other TCP ports": "failed"
+    }
+  },
+  "A partial attachment inventory cannot prove access is closed": {
+    "settings": {
+      "SecurityGroups": [
+        {"GroupId": "sg-000000000000000a1", "IpPermissions": [{"IpProtocol": "tcp", "FromPort": 443, "ToPort": 443, "IpRanges": [{"CidrIp": "0.0.0.0/0"}]}, {"IpProtocol": "tcp", "FromPort": 22, "ToPort": 22, "IpRanges": [{"CidrIp": "10.24.8.0/24"}]}]}
+      ]
+    },
+    "error_contains": "both attached groups"
+  }
+}

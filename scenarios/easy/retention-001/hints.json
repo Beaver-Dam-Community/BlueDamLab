@@ -1,0 +1,62 @@
+{
+  "Keep investigation evidence": {
+    "some eligible": [
+      "Two keys in this family have different outcomes. Read the evidence key and find the enabled rule that reaches it.",
+      "Follow both bucket-wide rules and rules inside evidence/. An investigation subfolder needs the same protection as the rest."
+    ],
+    "all eligible": [
+      "Read the evidence key and find the enabled rule that reaches it.",
+      "Follow both bucket-wide rules and rules inside evidence/. An investigation subfolder needs the same protection as the rest."
+    ]
+  },
+  "Keep temporary exports through day 6": {
+    "some eligible": [
+      "Two keys in this family have different outcomes. Which temporary key becomes eligible first?",
+      "Compare its earliest enabled deadline with day 6. A shorter nested schedule also applies to that key."
+    ],
+    "all eligible": [
+      "Which temporary key becomes eligible first?",
+      "Compare its earliest enabled deadline with day 6. A shorter nested schedule also applies to that key."
+    ]
+  },
+  "Queue every temporary export on day 7": {
+    "all retained": [
+      "Which keys remain outside the day-7 cleanup?",
+      "Trace the filter back to exports/tmp/. A filter for one batch or one filename leaves other batches waiting."
+    ],
+    "some eligible": [
+      "Two keys in this family have different outcomes. Which keys remain outside the day-7 cleanup?",
+      "Trace the filter back to exports/tmp/. A filter for one batch or one filename leaves other batches waiting."
+    ]
+  },
+  "Keep receipts through day 29": {
+    "some eligible": [
+      "Two keys in this family have different outcomes. Which receipt reaches a deadline while the review window is still open?",
+      "Compare enabled filters above and inside receipts/. A broad short schedule wins even if a receipt rule says 30 days."
+    ],
+    "all eligible": [
+      "Which receipt reaches a deadline while the review window is still open?",
+      "Compare enabled filters above and inside receipts/. A broad short schedule wins even if a receipt rule says 30 days."
+    ]
+  },
+  "Queue every receipt on day 30": {
+    "all retained": [
+      "Do pending and settled receipts have the same coverage?",
+      "Follow a receipt outside the scheduled subfolder. It also needs a matching rule due by day 30."
+    ],
+    "some eligible": [
+      "Two keys in this family have different outcomes. Do pending and settled receipts have the same coverage?",
+      "Follow a receipt outside the scheduled subfolder. It also needs a matching rule due by day 30."
+    ]
+  },
+  "Keep signed exports": {
+    "some eligible": [
+      "Two keys in this family have different outcomes. Which filter from the export job can also reach a signed file?",
+      "Compare the prefixes exports/, exports/tmp/ and exports/final/. Only the temporary family needs cleanup."
+    ],
+    "all eligible": [
+      "Which filter from the export job can also reach a signed file?",
+      "Compare the prefixes exports/, exports/tmp/ and exports/final/. Only the temporary family needs cleanup."
+    ]
+  }
+}

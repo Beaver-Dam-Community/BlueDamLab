@@ -1,0 +1,43 @@
+{
+  "title": "Edit catalog recovery settings",
+  "introduction": "The closing receipt lists a notebook at 8 and a folder at 3. Recover both prices and keep the original revisions for review.",
+  "fields": {
+    "versioning": {
+      "label": "What should an overwrite retain?",
+      "type": "single",
+      "choices": {
+        "unversioned": "Only the current catalog",
+        "enabled": "The new revision and earlier versions"
+      }
+    },
+    "publisher_actions": {
+      "label": "Which actions may the publishing job take?",
+      "type": "multiple",
+      "choices": {
+        "s3:PutObject": "Publish a catalog revision",
+        "s3:DeleteObject": "Remove the current catalog without a version ID",
+        "s3:DeleteObjectVersion": "Delete a particular version by ID"
+      }
+    },
+    "marker_recovery": {
+      "label": "What should the operator do after accidental removal?",
+      "type": "single",
+      "default": "remove-marker",
+      "choices": {
+        "repeat-delete": "Repeat the removal without specifying a version",
+        "remove-marker": "Remove the current delete marker by its version ID"
+      }
+    },
+    "restore_version": {
+      "label": "Which revision should the operator copy forward after the overwrite?",
+      "type": "single",
+      "default": "unselected",
+      "choices": {
+        "unselected": "Leave the current revision in place",
+        "r41": "r41 \u00b7 Yesterday 07:15 UTC \u00b7 Notebook 8, folder 2",
+        "r18": "r18 \u00b7 Yesterday 16:20 UTC \u00b7 Notebook 8, folder 3",
+        "r53": "r53 \u00b7 Today 07:15 UTC \u00b7 Notebook 80, folder 3"
+      }
+    }
+  }
+}

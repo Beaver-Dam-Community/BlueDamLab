@@ -1,0 +1,11 @@
+{
+  "policies": {
+    "status-board": ["view-status"],
+    "release-desk": ["publish-release"],
+    "access-desk": ["update-access"]
+  },
+  "assignments": {
+    "release-operator": ["status-board"],
+    "access-owner": ["status-board", "access-desk"]
+  }
+}

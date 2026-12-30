@@ -1,0 +1,6 @@
+{
+  "current": "line,weekday_cents\nriver,240\nhill,310\n",
+  "rollback": "line,weekday_cents\nriver,220\nhill,310\n",
+  "altered": "line,weekday_cents\nriver,240\nhill,301\n",
+  "trial": "line,weekday_cents\nriver,250\nhill,350\n"
+}

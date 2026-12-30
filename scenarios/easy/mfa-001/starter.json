@@ -1,0 +1,4 @@
+{
+  "analyst_requirement": "enrolled-factor",
+  "import_methods": ["verified-workload-identity", "password"]
+}

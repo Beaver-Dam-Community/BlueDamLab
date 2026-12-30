@@ -1,0 +1,115 @@
+{
+  "id": "IAM-001",
+  "ticket": "INC-1042",
+  "title": "The Forgotten Permission",
+  "date": "2026-11-18",
+  "reported": "08:54 UTC",
+  "team": "Release operations",
+  "brief": "At 08:54, the access team flagged a second save to the register. The 09:00 release is on hold. Reconstruct the shift, identify any work outside the approved handover and restore the two desks without stopping publication.",
+  "handover": {
+    "id": "CHG-718",
+    "window": "07:30 – 08:30 UTC",
+    "note": "Cross-coverage was approved for one hour. Closure of the ticket records the end of approval. Verify the actual permissions separately.",
+    "start": "07:30:00",
+    "end": "08:30:00"
+  },
+  "operations": {
+    "view-status": {
+      "label": "Read status",
+      "action": "GetObject",
+      "key": "status.json"
+    },
+    "publish-release": {
+      "label": "Publish release",
+      "action": "PutObject",
+      "key": "release.json"
+    },
+    "update-access": {
+      "label": "Update register",
+      "action": "PutObject",
+      "key": "register.json"
+    }
+  },
+  "roles": {
+    "release-operator": "Release operator",
+    "access-owner": "Access owner"
+  },
+  "bucket": "cdl-fictional-release-desk",
+  "guardrails": [
+    {
+      "id": "replay",
+      "label": "Test only the operations seen in the shift log."
+    },
+    {
+      "id": "matrix",
+      "label": "Recheck every permitted and forbidden duty for both desks after each handover."
+    },
+    {
+      "id": "count",
+      "label": "Check that both desks have the same number of attached policies."
+    }
+  ],
+  "company": "Northline Dispatch",
+  "release": "REL-204",
+  "deadline": "09:00 UTC",
+  "severity": "SEV 2",
+  "messages": [
+    {
+      "time": "07:26",
+      "by": "Maya Chen · Shift lead",
+      "ref": "CHG-718",
+      "body": "Approved cross-coverage from 07:30 until 08:30 UTC while we recover the queue. Either desk may cover the other during that hour."
+    },
+    {
+      "time": "08:30",
+      "by": "Noah Reed · Operations",
+      "ref": "CHG-718",
+      "body": "Both desks are staffed again. I closed the handover ticket. I have no receipt for the permissions rollback."
+    },
+    {
+      "time": "08:54",
+      "by": "Lena Park · Access owner",
+      "ref": "INC-1042",
+      "body": "I saved the approved roster at 08:48. The register has a newer modification time. We have no second change request."
+    },
+    {
+      "time": "08:56",
+      "by": "Amir Shah · Release lead",
+      "ref": "REL-204",
+      "body": "Keep the shipment on hold until the duty roster is verified and the three services are available."
+    }
+  ],
+  "coaching": [
+    {
+      "title": "Bound the investigation",
+      "text": "Use the ticket to separate approved cover from ordinary duties. Look for a successful write after both desks returned. Compare the object key with the duty roster."
+    },
+    {
+      "title": "Correlate the records",
+      "text": "Filter to the period after handback. Compare successful object versions with the roster and the last approved save. Check the issuing role and the IAM change receipts."
+    },
+    {
+      "title": "Trace overlapping grants",
+      "text": "Trace every route from the selected role to the same object. Check the default policy version and extra attachments. One remaining path is enough to allow the request. Check the opposite direction too."
+    }
+  ],
+  "recordIds": {
+    "827d01d9-2f0c-54cb-8d8d-9aa7445443a2": "CT-01",
+    "93233cc3-a88a-5995-a0ac-f7fad424529b": "CM-01",
+    "cc64c280-3df2-5419-9b7a-db46f147177b": "CM-02",
+    "81faf186-5afc-52a0-a306-25183aeb9f83": "CM-03",
+    "f5562385-c09c-5119-b287-6a5c4857051e": "CT-02",
+    "5039a401-9763-5a53-a5d7-f212813b66c0": "CT-03",
+    "f9940204-80b5-5968-894b-1f75ae41953d": "CM-04",
+    "08ec0e8c-61d0-5c30-923c-43d3839718e0": "CT-04",
+    "3de6508e-1243-54ca-baa2-4598fca19f9f": "CM-05",
+    "8cf34872-a665-54fe-8161-5eaf534693e3": "CT-05",
+    "e99e0454-57f1-5b55-aeda-bf3d9b829b15": "EV-001",
+    "d768df3c-1fa4-5ca2-94ae-f46e1cda25cc": "EV-002",
+    "fcdcc560-9d54-5245-a637-c5b8af71d62c": "CT-06",
+    "e6cdb7e0-c1c1-524b-8e38-6e3d997570f5": "EV-003",
+    "9301282a-049d-5489-a8ef-ff51cf8d8183": "CM-06",
+    "314a1b7d-ea37-5887-ac77-86bc5c4f763f": "EV-004",
+    "15380c62-5ac6-53d0-acc2-1a48ac12787e": "CT-07"
+  }
+}

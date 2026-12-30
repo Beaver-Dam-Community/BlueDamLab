@@ -1,0 +1,13 @@
+{
+  "StringEquals": {
+    "token.actions.githubusercontent.com:aud": [
+      "sts.amazonaws.com",
+      "test-service"
+    ],
+    "token.actions.githubusercontent.com:sub": [
+      "repo:orchard@4100/shipping@7300:ref:refs/heads/main",
+      "repo:orchard@4100/shipping@7300:ref:refs/heads/experiment",
+      "repo:orchard@4100/shipping-tools@7390:ref:refs/heads/main"
+    ]
+  }
+}

@@ -1,0 +1,200 @@
+{
+  "Clean grants and regional blocking preserve the partner restore": {
+    "settings": {
+      "region_blocks": {
+        "us-east-1": "block-new-sharing",
+        "us-west-2": "block-all-sharing"
+      },
+      "create_volume_permissions": {
+        "catalog-east": [],
+        "catalog-west": [
+          {"UserId": "222233334444"}
+        ],
+        "ledger-east": []
+      }
+    },
+    "checks": {
+      "Current public restores": "passed",
+      "New public grants in both regions": "passed",
+      "Public restores after a regional mode change": "passed",
+      "Recovery partner restores the western catalog": "passed",
+      "Recovery partner cannot restore other snapshots": "passed",
+      "Named grants match the recovery agreement": "passed"
+    }
+  },
+  "Blocking all public sharing can hide a retained public grant": {
+    "settings": {
+      "region_blocks": {
+        "us-east-1": "block-all-sharing",
+        "us-west-2": "block-all-sharing"
+      },
+      "create_volume_permissions": {
+        "catalog-east": [
+          {"Group": "all"}
+        ],
+        "catalog-west": [
+          {"UserId": "222233334444"}
+        ],
+        "ledger-east": []
+      }
+    },
+    "checks": {
+      "Current public restores": "passed",
+      "New public grants in both regions": "passed",
+      "Public restores after a regional mode change": "failed",
+      "Recovery partner restores the western catalog": "passed",
+      "Recovery partner cannot restore other snapshots": "passed",
+      "Named grants match the recovery agreement": "passed"
+    }
+  },
+  "Removing every grant breaks the approved recovery drill": {
+    "settings": {
+      "region_blocks": {
+        "us-east-1": "block-all-sharing",
+        "us-west-2": "block-new-sharing"
+      },
+      "create_volume_permissions": {
+        "catalog-east": [],
+        "catalog-west": [],
+        "ledger-east": []
+      }
+    },
+    "checks": {
+      "Current public restores": "passed",
+      "New public grants in both regions": "passed",
+      "Public restores after a regional mode change": "passed",
+      "Recovery partner restores the western catalog": "failed",
+      "Recovery partner cannot restore other snapshots": "passed",
+      "Named grants match the recovery agreement": "passed"
+    }
+  },
+  "A second named account can still receive private access": {
+    "settings": {
+      "region_blocks": {
+        "us-east-1": "block-all-sharing",
+        "us-west-2": "block-all-sharing"
+      },
+      "create_volume_permissions": {
+        "catalog-east": [],
+        "catalog-west": [
+          {"UserId": "222233334444"},
+          {"UserId": "333344445555"}
+        ],
+        "ledger-east": []
+      }
+    },
+    "checks": {
+      "Current public restores": "passed",
+      "New public grants in both regions": "passed",
+      "Public restores after a regional mode change": "passed",
+      "Recovery partner restores the western catalog": "passed",
+      "Recovery partner cannot restore other snapshots": "passed",
+      "Named grants match the recovery agreement": "failed"
+    }
+  },
+  "A regional gap accepts new sharing with currently clean snapshots": {
+    "settings": {
+      "region_blocks": {
+        "us-east-1": "block-new-sharing",
+        "us-west-2": "unblocked"
+      },
+      "create_volume_permissions": {
+        "catalog-east": [],
+        "catalog-west": [
+          {"UserId": "222233334444"}
+        ],
+        "ledger-east": []
+      }
+    },
+    "checks": {
+      "Current public restores": "passed",
+      "New public grants in both regions": "failed",
+      "Public restores after a regional mode change": "passed",
+      "Recovery partner restores the western catalog": "passed",
+      "Recovery partner cannot restore other snapshots": "passed",
+      "Named grants match the recovery agreement": "passed"
+    }
+  },
+  "The recovery account has a private grant on the ledger": {
+    "settings": {
+      "region_blocks": {
+        "us-east-1": "block-all-sharing",
+        "us-west-2": "block-all-sharing"
+      },
+      "create_volume_permissions": {
+        "catalog-east": [],
+        "catalog-west": [
+          {"UserId": "222233334444"}
+        ],
+        "ledger-east": [
+          {"UserId": "222233334444"}
+        ]
+      }
+    },
+    "checks": {
+      "Current public restores": "passed",
+      "New public grants in both regions": "passed",
+      "Public restores after a regional mode change": "passed",
+      "Recovery partner restores the western catalog": "passed",
+      "Recovery partner cannot restore other snapshots": "failed",
+      "Named grants match the recovery agreement": "failed"
+    }
+  },
+  "A public grant can mask a missing private restore permission": {
+    "settings": {
+      "region_blocks": {
+        "us-east-1": "block-new-sharing",
+        "us-west-2": "block-new-sharing"
+      },
+      "create_volume_permissions": {
+        "catalog-east": [],
+        "catalog-west": [
+          {"Group": "all"}
+        ],
+        "ledger-east": []
+      }
+    },
+    "checks": {
+      "Current public restores": "failed",
+      "New public grants in both regions": "passed",
+      "Public restores after a regional mode change": "failed",
+      "Recovery partner restores the western catalog": "passed",
+      "Recovery partner cannot restore other snapshots": "passed",
+      "Named grants match the recovery agreement": "passed"
+    }
+  },
+  "Partial snapshot inventory cannot demonstrate denied access": {
+    "settings": {
+      "region_blocks": {
+        "us-east-1": "block-all-sharing",
+        "us-west-2": "block-new-sharing"
+      },
+      "create_volume_permissions": {
+        "catalog-east": [],
+        "catalog-west": [
+          {"UserId": "222233334444"}
+        ]
+      }
+    },
+    "error_contains": "all three snapshots"
+  },
+  "A combined public and named permission is ambiguous": {
+    "settings": {
+      "region_blocks": {
+        "us-east-1": "block-all-sharing",
+        "us-west-2": "block-all-sharing"
+      },
+      "create_volume_permissions": {
+        "catalog-east": [],
+        "catalog-west": [
+          {
+            "Group": "all",
+            "UserId": "222233334444"
+          }
+        ],
+        "ledger-east": []
+      }
+    },
+    "error_contains": "twelve-digit UserId"
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "Each role combines a common read policy with its own write policy": {
+    "settings": {
+      "policies": {
+        "status": ["view-status"],
+        "publish": ["publish-release"],
+        "access": ["update-access"]
+      },
+      "assignments": {
+        "release-operator": ["status", "publish"],
+        "access-owner": ["status", "access"]
+      }
+    },
+    "checks": {
+      "release-operator / view-status": "passed",
+      "release-operator / publish-release": "passed",
+      "release-operator / update-access": "passed",
+      "access-owner / view-status": "passed",
+      "access-owner / publish-release": "passed",
+      "access-owner / update-access": "passed"
+    }
+  },
+  "Removing the common policy also removes both status reads": {
+    "settings": {
+      "policies": {
+        "publish": ["publish-release"],
+        "access": ["update-access"]
+      },
+      "assignments": {
+        "release-operator": ["publish"],
+        "access-owner": ["access"]
+      }
+    },
+    "checks": {
+      "release-operator / view-status": "failed",
+      "release-operator / publish-release": "passed",
+      "release-operator / update-access": "passed",
+      "access-owner / view-status": "failed",
+      "access-owner / publish-release": "passed",
+      "access-owner / update-access": "passed"
+    }
+  },
+  "A shared write grant survives removal of a dedicated policy": {
+    "settings": {
+      "policies": {
+        "handover": ["view-status", "update-access"],
+        "publish": ["publish-release"]
+      },
+      "assignments": {
+        "release-operator": ["handover", "publish"],
+        "access-owner": ["handover"]
+      }
+    },
+    "checks": {
+      "release-operator / view-status": "passed",
+      "release-operator / publish-release": "passed",
+      "release-operator / update-access": "failed",
+      "access-owner / view-status": "passed",
+      "access-owner / publish-release": "passed",
+      "access-owner / update-access": "passed"
+    }
+  },
+  "An assignment needs a policy that exists": {
+    "settings": {
+      "policies": {
+        "status": ["view-status"]
+      },
+      "assignments": {
+        "release-operator": ["status", "missing-policy"],
+        "access-owner": ["status"]
+      }
+    },
+    "error_contains": "must name a policy"
+  }
+}

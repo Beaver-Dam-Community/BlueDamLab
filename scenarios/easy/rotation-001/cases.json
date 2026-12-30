@@ -1,0 +1,100 @@
+{
+  "Starter publishes immediately": {
+    "settings": {
+      "promote_when": "created",
+      "retire_previous": "keep",
+      "worker_refresh": "never"
+    },
+    "checks": {
+      "A new worker uses the ready candidate": "passed",
+      "The ready candidate is tested before promotion": "failed",
+      "A running worker refreshes its cached version": "failed",
+      "The retired version can no longer read": "failed",
+      "An unregistered candidate leaves the service available": "failed",
+      "A candidate for the wrong ledger leaves the service available": "failed"
+    }
+  },
+  "Verify, promote and refresh": {
+    "settings": {
+      "promote_when": "expected-read",
+      "retire_previous": "after-promotion",
+      "worker_refresh": "on-denial"
+    },
+    "checks": {
+      "A new worker uses the ready candidate": "passed",
+      "The ready candidate is tested before promotion": "passed",
+      "A running worker refreshes its cached version": "passed",
+      "The retired version can no longer read": "passed",
+      "An unregistered candidate leaves the service available": "passed",
+      "A candidate for the wrong ledger leaves the service available": "passed"
+    }
+  },
+  "A readable neighboring ledger": {
+    "settings": {
+      "promote_when": "any-read",
+      "retire_previous": "after-promotion",
+      "worker_refresh": "on-denial"
+    },
+    "checks": {
+      "A new worker uses the ready candidate": "passed",
+      "The ready candidate is tested before promotion": "passed",
+      "A running worker refreshes its cached version": "passed",
+      "The retired version can no longer read": "passed",
+      "An unregistered candidate leaves the service available": "passed",
+      "A candidate for the wrong ledger leaves the service available": "failed"
+    }
+  },
+  "Early retirement interrupts a failed rehearsal": {
+    "settings": {
+      "promote_when": "expected-read",
+      "retire_previous": "before-check",
+      "worker_refresh": "on-denial"
+    },
+    "checks": {
+      "A new worker uses the ready candidate": "passed",
+      "The ready candidate is tested before promotion": "passed",
+      "A running worker refreshes its cached version": "passed",
+      "The retired version can no longer read": "passed",
+      "An unregistered candidate leaves the service available": "failed",
+      "A candidate for the wrong ledger leaves the service available": "failed"
+    }
+  },
+  "Previous binding remains usable": {
+    "settings": {
+      "promote_when": "expected-read",
+      "retire_previous": "keep",
+      "worker_refresh": "on-denial"
+    },
+    "checks": {
+      "A new worker uses the ready candidate": "passed",
+      "The ready candidate is tested before promotion": "passed",
+      "A running worker refreshes its cached version": "failed",
+      "The retired version can no longer read": "failed",
+      "An unregistered candidate leaves the service available": "passed",
+      "A candidate for the wrong ledger leaves the service available": "passed"
+    }
+  },
+  "Cached workers cannot recover": {
+    "settings": {
+      "promote_when": "expected-read",
+      "retire_previous": "after-promotion",
+      "worker_refresh": "never"
+    },
+    "checks": {
+      "A new worker uses the ready candidate": "passed",
+      "The ready candidate is tested before promotion": "passed",
+      "A running worker refreshes its cached version": "failed",
+      "The retired version can no longer read": "passed",
+      "An unregistered candidate leaves the service available": "passed",
+      "A candidate for the wrong ledger leaves the service available": "passed"
+    }
+  },
+  "Unknown promotion gate": {
+    "settings": {
+      "promote_when": "scheduled",
+      "retire_previous": "keep",
+      "worker_refresh": "never"
+    },
+    "error_contains": "promote_when"
+  }
+}

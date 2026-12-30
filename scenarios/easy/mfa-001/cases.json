@@ -1,0 +1,50 @@
+{
+  "Proof checked for this sign-in": {
+    "settings": {"analyst_requirement": "completed-challenge", "import_methods": ["verified-workload-identity"]},
+    "checks": {
+      "Analyst completes the challenge": "passed",
+      "Enrolled analyst presents only a password": "passed",
+      "Unenrolled analyst presents only a password": "passed",
+      "Import uses the verified workload identity": "passed",
+      "Import presents only a password": "passed",
+      "Only a previous sign-in has a completed challenge": "passed"
+    }
+  },
+  "Enrollment alone leaves an enrolled account exposed": {
+    "settings": {"analyst_requirement": "enrolled-factor", "import_methods": ["verified-workload-identity"]},
+    "checks": {
+      "Analyst completes the challenge": "passed",
+      "Enrolled analyst presents only a password": "failed",
+      "Unenrolled analyst presents only a password": "passed",
+      "Import uses the verified workload identity": "passed",
+      "Import presents only a password": "passed",
+      "Only a previous sign-in has a completed challenge": "failed"
+    }
+  },
+  "Closing both sign-in routes interrupts the work": {
+    "settings": {"analyst_requirement": "disabled", "import_methods": []},
+    "checks": {
+      "Analyst completes the challenge": "failed",
+      "Enrolled analyst presents only a password": "passed",
+      "Unenrolled analyst presents only a password": "passed",
+      "Import uses the verified workload identity": "failed",
+      "Import presents only a password": "passed",
+      "Only a previous sign-in has a completed challenge": "passed"
+    }
+  },
+  "A historical completion does not prove this sign-in": {
+    "settings": {"analyst_requirement": "any-completed-challenge", "import_methods": ["verified-workload-identity"]},
+    "checks": {
+      "Analyst completes the challenge": "passed",
+      "Enrolled analyst presents only a password": "passed",
+      "Unenrolled analyst presents only a password": "passed",
+      "Import uses the verified workload identity": "passed",
+      "Import presents only a password": "passed",
+      "Only a previous sign-in has a completed challenge": "failed"
+    }
+  },
+  "Invalid job methods need correction": {
+    "settings": {"analyst_requirement": "completed-challenge", "import_methods": "password"},
+    "error_contains": "import_methods"
+  }
+}

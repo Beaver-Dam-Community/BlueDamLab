@@ -1,0 +1,50 @@
+{
+  "Keep investigation evidence": {
+    "question": "Across their lifetimes, which investigation objects become eligible for expiration?",
+    "choices": [
+      "all retained",
+      "some eligible",
+      "all eligible"
+    ]
+  },
+  "Keep temporary exports through day 6": {
+    "question": "By day 6, which temporary exports are already eligible?",
+    "choices": [
+      "all retained",
+      "some eligible",
+      "all eligible"
+    ]
+  },
+  "Queue every temporary export on day 7": {
+    "question": "On day 7, which temporary exports are eligible?",
+    "choices": [
+      "all retained",
+      "some eligible",
+      "all eligible"
+    ]
+  },
+  "Keep receipts through day 29": {
+    "question": "By day 29, which delivery receipts are already eligible?",
+    "choices": [
+      "all retained",
+      "some eligible",
+      "all eligible"
+    ]
+  },
+  "Queue every receipt on day 30": {
+    "question": "On day 30, which delivery receipts are eligible?",
+    "choices": [
+      "all retained",
+      "some eligible",
+      "all eligible"
+    ]
+  },
+  "Keep signed exports": {
+    "question": "Across their lifetimes, which signed export objects become eligible for expiration?",
+    "choices": [
+      "all retained",
+      "some eligible",
+      "all eligible"
+    ]
+  }
+}

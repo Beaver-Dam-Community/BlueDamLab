@@ -1,0 +1,14 @@
+{
+  "rules": {
+    "temporary": {
+      "enabled": true,
+      "prefix": "exports/tmp/",
+      "days": 7
+    },
+    "receipts": {
+      "enabled": true,
+      "prefix": "receipts/settled/",
+      "days": 30
+    }
+  }
+}

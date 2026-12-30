@@ -1,0 +1,19 @@
+{
+  "rules": {
+    "temporary": {
+      "enabled": true,
+      "prefix": "exports/tmp/",
+      "days": 7
+    },
+    "receipts": {
+      "enabled": true,
+      "prefix": "receipts/",
+      "days": 30
+    },
+    "review-copy": {
+      "enabled": true,
+      "prefix": "evidence/review/",
+      "days": 2
+    }
+  }
+}

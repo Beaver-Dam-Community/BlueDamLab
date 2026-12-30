@@ -1,0 +1,5 @@
+{
+  "product": "ledger-linux",
+  "allowed_owners": ["*"],
+  "on_tie": "first-listed"
+}

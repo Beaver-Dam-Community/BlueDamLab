@@ -1,0 +1,96 @@
+{
+  "Both kinds of denied change reach the on-call queue": {
+    "settings": {
+      "bucket": "cdl-release-desk",
+      "key_prefix": "catalog/",
+      "operations": ["PutObject", "DeleteObject"],
+      "result": "access-denied"
+    },
+    "checks": {
+      "Denied catalog uploads": "passed",
+      "Denied catalog deletions": "passed",
+      "Successful catalog changes": "passed",
+      "Other S3 errors": "passed",
+      "Catalog reads": "passed",
+      "Neighboring keys": "passed",
+      "Other buckets": "passed"
+    }
+  },
+  "No operations silences both actionable alerts": {
+    "settings": {
+      "bucket": "cdl-release-desk",
+      "key_prefix": "catalog/",
+      "operations": [],
+      "result": "access-denied"
+    },
+    "checks": {
+      "Denied catalog uploads": "failed",
+      "Denied catalog deletions": "failed",
+      "Successful catalog changes": "passed",
+      "Other S3 errors": "passed",
+      "Catalog reads": "passed",
+      "Neighboring keys": "passed",
+      "Other buckets": "passed"
+    }
+  },
+  "An incomplete prefix also selects the archive": {
+    "settings": {
+      "bucket": "cdl-release-desk",
+      "key_prefix": "catalog",
+      "operations": ["PutObject", "DeleteObject"],
+      "result": "access-denied"
+    },
+    "checks": {
+      "Denied catalog uploads": "passed",
+      "Denied catalog deletions": "passed",
+      "Successful catalog changes": "passed",
+      "Other S3 errors": "passed",
+      "Catalog reads": "passed",
+      "Neighboring keys": "failed",
+      "Other buckets": "passed"
+    }
+  },
+  "Watching every result pages on normal work and service errors": {
+    "settings": {
+      "bucket": "cdl-release-desk",
+      "key_prefix": "catalog/",
+      "operations": ["PutObject", "DeleteObject"],
+      "result": "any"
+    },
+    "checks": {
+      "Denied catalog uploads": "passed",
+      "Denied catalog deletions": "passed",
+      "Successful catalog changes": "failed",
+      "Other S3 errors": "failed",
+      "Catalog reads": "passed",
+      "Neighboring keys": "passed",
+      "Other buckets": "passed"
+    }
+  },
+  "Monitoring only the seasonal folder misses other required pages": {
+    "settings": {
+      "bucket": "cdl-release-desk",
+      "key_prefix": "catalog/seasonal/",
+      "operations": ["PutObject", "DeleteObject"],
+      "result": "access-denied"
+    },
+    "checks": {
+      "Denied catalog uploads": "failed",
+      "Denied catalog deletions": "failed",
+      "Successful catalog changes": "passed",
+      "Other S3 errors": "passed",
+      "Catalog reads": "passed",
+      "Neighboring keys": "passed",
+      "Other buckets": "passed"
+    }
+  },
+  "An unknown result needs correction": {
+    "settings": {
+      "bucket": "cdl-release-desk",
+      "key_prefix": "catalog/",
+      "operations": ["PutObject", "DeleteObject"],
+      "result": "failed"
+    },
+    "error_contains": "result"
+  }
+}

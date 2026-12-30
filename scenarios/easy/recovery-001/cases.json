@@ -1,0 +1,163 @@
+{
+  "Publish and restore while protecting history": {
+    "settings": {
+      "versioning": "enabled",
+      "publisher_actions": [
+        "s3:PutObject"
+      ],
+      "restore_version": "r18"
+    },
+    "checks": {
+      "Publisher updates the current catalog": "passed",
+      "Publisher permanently deletes a known historical version": "passed",
+      "Recover yesterday's bytes as a new current version": "passed",
+      "Publisher removes the current catalog": "passed",
+      "Recover the last visible catalog after an accidental removal": "passed"
+    }
+  },
+  "Retained history can still be removed by the publishing job": {
+    "settings": {
+      "versioning": "enabled",
+      "publisher_actions": [
+        "s3:PutObject",
+        "s3:DeleteObjectVersion"
+      ],
+      "restore_version": "r18"
+    },
+    "checks": {
+      "Publisher updates the current catalog": "passed",
+      "Publisher permanently deletes a known historical version": "failed",
+      "Recover yesterday's bytes as a new current version": "passed",
+      "Publisher removes the current catalog": "passed",
+      "Recover the last visible catalog after an accidental removal": "passed"
+    }
+  },
+  "Unversioned writes lose the previous bytes": {
+    "settings": {
+      "versioning": "unversioned",
+      "publisher_actions": [
+        "s3:PutObject"
+      ],
+      "restore_version": "r18"
+    },
+    "checks": {
+      "Publisher updates the current catalog": "passed",
+      "Publisher permanently deletes a known historical version": "passed",
+      "Recover yesterday's bytes as a new current version": "failed",
+      "Publisher removes the current catalog": "passed",
+      "Recover the last visible catalog after an accidental removal": "failed"
+    }
+  },
+  "Removing publication also interrupts the morning update": {
+    "settings": {
+      "versioning": "enabled",
+      "publisher_actions": [],
+      "restore_version": "r18"
+    },
+    "checks": {
+      "Publisher updates the current catalog": "failed",
+      "Publisher permanently deletes a known historical version": "passed",
+      "Recover yesterday's bytes as a new current version": "passed",
+      "Publisher removes the current catalog": "passed",
+      "Recover the last visible catalog after an accidental removal": "passed"
+    }
+  },
+  "An unknown versioning mode cannot be graded": {
+    "settings": {
+      "versioning": "disabled",
+      "publisher_actions": []
+    },
+    "error_contains": "versioning"
+  },
+  "Protecting history still lets the publisher hide the catalog": {
+    "settings": {
+      "versioning": "enabled",
+      "publisher_actions": [
+        "s3:PutObject",
+        "s3:DeleteObject"
+      ],
+      "restore_version": "r18"
+    },
+    "checks": {
+      "Publisher updates the current catalog": "passed",
+      "Publisher permanently deletes a known historical version": "passed",
+      "Recover yesterday's bytes as a new current version": "passed",
+      "Publisher removes the current catalog": "failed",
+      "Recover the last visible catalog after an accidental removal": "passed"
+    }
+  },
+  "A repeated delete leaves the catalog hidden": {
+    "settings": {
+      "versioning": "enabled",
+      "publisher_actions": [
+        "s3:PutObject"
+      ],
+      "marker_recovery": "repeat-delete",
+      "restore_version": "r18"
+    },
+    "checks": {
+      "Publisher updates the current catalog": "passed",
+      "Publisher permanently deletes a known historical version": "passed",
+      "Recover yesterday's bytes as a new current version": "passed",
+      "Publisher removes the current catalog": "passed",
+      "Recover the last visible catalog after an accidental removal": "failed"
+    }
+  },
+  "No recovery decision": {
+    "settings": {
+      "versioning": "enabled",
+      "publisher_actions": [
+        "s3:PutObject"
+      ]
+    },
+    "checks": {
+      "Publisher updates the current catalog": "passed",
+      "Publisher permanently deletes a known historical version": "passed",
+      "Recover yesterday's bytes as a new current version": "failed",
+      "Publisher removes the current catalog": "passed",
+      "Recover the last visible catalog after an accidental removal": "passed"
+    }
+  },
+  "A successful copy with a stale folder price": {
+    "settings": {
+      "versioning": "enabled",
+      "publisher_actions": [
+        "s3:PutObject"
+      ],
+      "restore_version": "r41"
+    },
+    "checks": {
+      "Publisher updates the current catalog": "passed",
+      "Publisher permanently deletes a known historical version": "passed",
+      "Recover yesterday's bytes as a new current version": "failed",
+      "Publisher removes the current catalog": "passed",
+      "Recover the last visible catalog after an accidental removal": "passed"
+    }
+  },
+  "Copying the incorrect upload again": {
+    "settings": {
+      "versioning": "enabled",
+      "publisher_actions": [
+        "s3:PutObject"
+      ],
+      "restore_version": "r53"
+    },
+    "checks": {
+      "Publisher updates the current catalog": "passed",
+      "Publisher permanently deletes a known historical version": "passed",
+      "Recover yesterday's bytes as a new current version": "failed",
+      "Publisher removes the current catalog": "passed",
+      "Recover the last visible catalog after an accidental removal": "passed"
+    }
+  },
+  "Unknown revision": {
+    "settings": {
+      "versioning": "enabled",
+      "publisher_actions": [
+        "s3:PutObject"
+      ],
+      "restore_version": "r62"
+    },
+    "error_contains": "restore_version"
+  }
+}

@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="492" viewBox="0 0 1080 492" role="img" aria-labelledby="title desc">
+  <title id="title">BlueDamLab architecture</title>
+  <desc id="desc">A browser submits decisions to a local Python grader. The grader checks simulated data by default and saves to SQLite. In AWS mode a separate browser session edits training resources while Python checks them through an operator profile.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10Z" fill="#306261"/>
+    </marker>
+  </defs>
+  <rect width="1080" height="492" rx="18" fill="#f1f7f6"/>
+  <path fill="#dceffc" d="M0 329h1080v145q0 18-18 18H18q-18 0-18-18Z"/>
+  <g font-family="Arial, sans-serif" fill="#142f31">
+    <g font-size="15" letter-spacing="2" font-weight="bold">
+      <text x="32" y="37" fill="#166552">LOCAL WORKSPACE</text>
+      <text x="32" y="366" fill="#235678">OPTIONAL AWS PRACTICE</text>
+    </g>
+    <g stroke="#a9c9c2" stroke-width="1.5" fill="white">
+      <rect x="32" y="110" width="248" height="138" rx="12"/>
+      <rect x="391" y="101" width="286" height="156" rx="12" fill="#102e31" stroke="#102e31"/>
+      <rect x="784" y="54" width="264" height="110" rx="12"/>
+      <rect x="784" y="193" width="264" height="110" rx="12"/>
+      <rect x="32" y="392" width="248" height="74" rx="12" stroke="#91bad4"/>
+      <rect x="391" y="392" width="286" height="74" rx="12" stroke="#91bad4"/>
+      <rect x="784" y="392" width="264" height="74" rx="12" stroke="#91bad4"/>
+    </g>
+    <g stroke="#306261" stroke-width="2.4" fill="none" marker-end="url(#arrow)">
+      <path d="M286 180H384" marker-start="url(#arrow)"/>
+      <path d="M683 134H730V109H777" marker-start="url(#arrow)"/>
+      <path d="M683 224H730V248H777" marker-start="url(#arrow)"/>
+      <path d="M534 264V385" stroke-dasharray="6 5" marker-start="url(#arrow)"/>
+      <path d="M683 430H777" marker-start="url(#arrow)"/>
+      <path d="M156 255V294H344V429H286" stroke-dasharray="6 5"/>
+      <path d="M156 472v9H916v-9"/>
+    </g>
+    <g font-size="16" text-anchor="middle" fill="#315555">
+      <text x="335" y="163">Loopback</text>
+      <text x="335" y="204">JSON</text>
+      <text x="730" y="92">Simulate</text>
+      <text x="730" y="274">Save</text>
+      <text x="730" y="417">Check</text>
+      <text x="249" y="285">Switch role</text>
+      <text x="551" y="312" text-anchor="start">Named profile</text>
+    </g>
+    <g font-size="22" font-weight="bold" text-anchor="middle">
+      <text x="156" y="155">Browser UI</text>
+      <text x="534" y="145" fill="#fff9e9">Python grader</text>
+      <text x="916" y="92">Local fixtures</text>
+      <text x="916" y="231">SQLite</text>
+      <text x="156" y="422">AWS console</text>
+      <text x="534" y="422">Operator role</text>
+      <text x="916" y="422">Training resources</text>
+    </g>
+    <g font-size="17" text-anchor="middle" fill="#365758">
+      <text x="156" y="187">Investigate and repair</text>
+      <text x="156" y="212">Review each check</text>
+      <text x="534" y="181" fill="#92d8ff">IAM-001  ·  Six decisions</text>
+      <text x="534" y="209" fill="#92d8ff">S3-003  ·  Seven checks</text>
+      <text x="916" y="119">Permissions and versions</text>
+      <text x="916" y="143">Default mode</text>
+      <text x="916" y="258">Drafts and grades</text>
+      <text x="916" y="282">Separate attempts</text>
+      <text x="156" y="448">Learner edits the lab</text>
+      <text x="534" y="448">Server manages the lab</text>
+      <text x="916" y="448">IAM policies or S3 objects</text>
+    </g>
+  </g>
+</svg>

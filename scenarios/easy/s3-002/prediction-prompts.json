@@ -1,0 +1,22 @@
+{
+  "Staff read the restricted report": {
+    "question": "What happens when staff read the restricted report?",
+    "choices": ["allow", "deny"]
+  },
+  "Staff read the notice": {
+    "question": "What happens when staff read the service notice?",
+    "choices": ["allow", "deny"]
+  },
+  "Batch writes the nightly output": {
+    "question": "What happens when the batch writes a fresh nightly file?",
+    "choices": ["allow", "deny"]
+  },
+  "Batch reads back its new output": {
+    "question": "What happens when the batch tries to read the file it just wrote?",
+    "choices": ["allow", "deny", "not published"]
+  },
+  "Batch reads the restricted report": {
+    "question": "What happens when the same batch role reads the restricted report?",
+    "choices": ["allow", "deny"]
+  }
+}

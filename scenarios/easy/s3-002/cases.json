@@ -1,0 +1,279 @@
+{
+  "First exercise solution needs readback": {
+    "settings": {
+      "staff": [
+        {
+          "effect": "allow",
+          "action": "read",
+          "folder": "notices"
+        }
+      ],
+      "batch": [
+        {
+          "effect": "allow",
+          "action": "write",
+          "folder": "output"
+        }
+      ]
+    },
+    "checks": {
+      "Staff read the restricted report": "passed",
+      "Staff read the notice": "passed",
+      "Batch writes the nightly output": "passed",
+      "Batch reads back its new output": "failed",
+      "Batch reads the restricted report": "passed"
+    }
+  },
+  "Wildcard read exposes the report": {
+    "settings": {
+      "staff": [
+        {
+          "effect": "allow",
+          "action": "read",
+          "folder": "notices"
+        }
+      ],
+      "batch": [
+        {
+          "effect": "allow",
+          "action": "write",
+          "folder": "output"
+        },
+        {
+          "effect": "allow",
+          "action": "read",
+          "folder": "*"
+        }
+      ]
+    },
+    "checks": {
+      "Staff read the restricted report": "passed",
+      "Staff read the notice": "passed",
+      "Batch writes the nightly output": "passed",
+      "Batch reads back its new output": "passed",
+      "Batch reads the restricted report": "failed"
+    }
+  },
+  "Read back only the output": {
+    "settings": {
+      "staff": [
+        {
+          "effect": "allow",
+          "action": "read",
+          "folder": "notices"
+        }
+      ],
+      "batch": [
+        {
+          "effect": "allow",
+          "action": "write",
+          "folder": "output"
+        },
+        {
+          "effect": "allow",
+          "action": "read",
+          "folder": "output"
+        }
+      ]
+    },
+    "checks": {
+      "Staff read the restricted report": "passed",
+      "Staff read the notice": "passed",
+      "Batch writes the nightly output": "passed",
+      "Batch reads back its new output": "passed",
+      "Batch reads the restricted report": "passed"
+    }
+  },
+  "A deny overrides the broad batch read": {
+    "settings": {
+      "staff": [
+        {
+          "effect": "allow",
+          "action": "read",
+          "folder": "notices"
+        }
+      ],
+      "batch": [
+        {
+          "effect": "allow",
+          "action": "write",
+          "folder": "output"
+        },
+        {
+          "effect": "allow",
+          "action": "read",
+          "folder": "*"
+        },
+        {
+          "effect": "deny",
+          "action": "read",
+          "folder": "restricted"
+        }
+      ]
+    },
+    "checks": {
+      "Staff read the restricted report": "passed",
+      "Staff read the notice": "passed",
+      "Batch writes the nightly output": "passed",
+      "Batch reads back its new output": "passed",
+      "Batch reads the restricted report": "passed"
+    }
+  },
+  "No write leaves no fresh output": {
+    "settings": {
+      "staff": [
+        {
+          "effect": "allow",
+          "action": "read",
+          "folder": "notices"
+        }
+      ],
+      "batch": [
+        {
+          "effect": "allow",
+          "action": "read",
+          "folder": "output"
+        }
+      ]
+    },
+    "checks": {
+      "Staff read the restricted report": "passed",
+      "Staff read the notice": "passed",
+      "Batch writes the nightly output": "failed",
+      "Batch reads back its new output": "failed",
+      "Batch reads the restricted report": "passed"
+    }
+  },
+  "Write denied even with a matching allow": {
+    "settings": {
+      "staff": [
+        {
+          "effect": "allow",
+          "action": "read",
+          "folder": "notices"
+        }
+      ],
+      "batch": [
+        {
+          "effect": "allow",
+          "action": "write",
+          "folder": "output"
+        },
+        {
+          "effect": "allow",
+          "action": "read",
+          "folder": "output"
+        },
+        {
+          "effect": "deny",
+          "action": "write",
+          "folder": "output"
+        }
+      ]
+    },
+    "checks": {
+      "Staff read the restricted report": "passed",
+      "Staff read the notice": "passed",
+      "Batch writes the nightly output": "failed",
+      "Batch reads back its new output": "failed",
+      "Batch reads the restricted report": "passed"
+    }
+  },
+  "An explicit read deny blocks verification": {
+    "settings": {
+      "staff": [
+        {
+          "effect": "allow",
+          "action": "read",
+          "folder": "notices"
+        }
+      ],
+      "batch": [
+        {
+          "effect": "allow",
+          "action": "write",
+          "folder": "output"
+        },
+        {
+          "effect": "allow",
+          "action": "read",
+          "folder": "output"
+        },
+        {
+          "effect": "deny",
+          "action": "read",
+          "folder": "output"
+        }
+      ]
+    },
+    "checks": {
+      "Staff read the restricted report": "passed",
+      "Staff read the notice": "passed",
+      "Batch writes the nightly output": "passed",
+      "Batch reads back its new output": "failed",
+      "Batch reads the restricted report": "passed"
+    }
+  },
+  "All roles disabled": {
+    "settings": {
+      "staff": [],
+      "batch": []
+    },
+    "checks": {
+      "Staff read the restricted report": "passed",
+      "Staff read the notice": "failed",
+      "Batch writes the nightly output": "failed",
+      "Batch reads back its new output": "failed",
+      "Batch reads the restricted report": "passed"
+    }
+  },
+  "Staff read access is too broad": {
+    "settings": {
+      "staff": [
+        {
+          "effect": "allow",
+          "action": "read",
+          "folder": "*"
+        }
+      ],
+      "batch": [
+        {
+          "effect": "allow",
+          "action": "write",
+          "folder": "output"
+        },
+        {
+          "effect": "allow",
+          "action": "read",
+          "folder": "output"
+        }
+      ]
+    },
+    "checks": {
+      "Staff read the restricted report": "failed",
+      "Staff read the notice": "passed",
+      "Batch writes the nightly output": "passed",
+      "Batch reads back its new output": "passed",
+      "Batch reads the restricted report": "passed"
+    }
+  },
+  "Unknown action": {
+    "settings": {
+      "staff": [
+        {
+          "effect": "allow",
+          "action": "read",
+          "folder": "notices"
+        }
+      ],
+      "batch": [
+        {
+          "effect": "allow",
+          "action": "list",
+          "folder": "output"
+        }
+      ]
+    },
+    "error_contains": "choose one of read, write"
+  }
+}

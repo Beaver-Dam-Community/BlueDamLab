@@ -1,0 +1,22 @@
+{
+  "approved-main": {
+    "aud": "sts.amazonaws.com",
+    "sub": "repo:orchard@4100/shipping@7300:ref:refs/heads/main"
+  },
+  "experiment-branch": {
+    "aud": "sts.amazonaws.com",
+    "sub": "repo:orchard@4100/shipping@7300:ref:refs/heads/experiment"
+  },
+  "neighbor-main": {
+    "aud": "sts.amazonaws.com",
+    "sub": "repo:orchard@4100/shipping-tools@7390:ref:refs/heads/main"
+  },
+  "test-audience": {
+    "aud": "test-service",
+    "sub": "repo:orchard@4100/shipping@7300:ref:refs/heads/main"
+  },
+  "reused-name": {
+    "aud": "sts.amazonaws.com",
+    "sub": "repo:orchard@4100/shipping@8306:ref:refs/heads/main"
+  }
+}

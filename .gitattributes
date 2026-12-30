@@ -1,0 +1,4 @@
+incident/static/** -text linguist-generated=true
+incident/static/**/*.woff2 binary
+web/** text eol=lf
+*.png binary

@@ -1,0 +1,351 @@
+{
+  "Daily exports and receipts follow separate schedules": {
+    "settings": {
+      "rules": {
+        "temporary": {
+          "enabled": true,
+          "prefix": "exports/tmp/",
+          "days": 7
+        },
+        "receipts": {
+          "enabled": true,
+          "prefix": "receipts/",
+          "days": 30
+        }
+      }
+    },
+    "checks": {
+      "Keep investigation evidence": "passed",
+      "Keep temporary exports through day 6": "passed",
+      "Queue every temporary export on day 7": "passed",
+      "Keep receipts through day 29": "passed",
+      "Queue every receipt on day 30": "passed",
+      "Keep signed exports": "passed"
+    }
+  },
+  "A disabled cleanup remains in the file": {
+    "settings": {
+      "rules": {
+        "seasonal-cleanup": {
+          "enabled": false,
+          "prefix": "",
+          "days": 1
+        },
+        "temporary": {
+          "enabled": true,
+          "prefix": "exports/tmp/",
+          "days": 7
+        },
+        "receipts": {
+          "enabled": true,
+          "prefix": "receipts/",
+          "days": 30
+        }
+      }
+    },
+    "checks": {
+      "Keep investigation evidence": "passed",
+      "Keep temporary exports through day 6": "passed",
+      "Queue every temporary export on day 7": "passed",
+      "Keep receipts through day 29": "passed",
+      "Queue every receipt on day 30": "passed",
+      "Keep signed exports": "passed"
+    }
+  },
+  "An enabled bucket-wide deadline also reaches the signed files": {
+    "settings": {
+      "rules": {
+        "seasonal-cleanup": {
+          "enabled": true,
+          "prefix": "",
+          "days": 14
+        },
+        "temporary": {
+          "enabled": true,
+          "prefix": "exports/tmp/",
+          "days": 7
+        },
+        "receipts": {
+          "enabled": true,
+          "prefix": "receipts/",
+          "days": 30
+        }
+      }
+    },
+    "checks": {
+      "Keep investigation evidence": "failed",
+      "Keep temporary exports through day 6": "passed",
+      "Queue every temporary export on day 7": "passed",
+      "Keep receipts through day 29": "failed",
+      "Queue every receipt on day 30": "passed",
+      "Keep signed exports": "failed"
+    }
+  },
+  "Turning off every job leaves both backlogs": {
+    "settings": {
+      "rules": {}
+    },
+    "checks": {
+      "Keep investigation evidence": "passed",
+      "Keep temporary exports through day 6": "passed",
+      "Queue every temporary export on day 7": "failed",
+      "Keep receipts through day 29": "passed",
+      "Queue every receipt on day 30": "failed",
+      "Keep signed exports": "passed"
+    }
+  },
+  "A review copy becomes eligible before the investigation closes": {
+    "settings": {
+      "rules": {
+        "temporary": {
+          "enabled": true,
+          "prefix": "exports/tmp/",
+          "days": 7
+        },
+        "receipts": {
+          "enabled": true,
+          "prefix": "receipts/",
+          "days": 30
+        },
+        "review-copy": {
+          "enabled": true,
+          "prefix": "evidence/review/",
+          "days": 2
+        }
+      }
+    },
+    "checks": {
+      "Keep investigation evidence": "failed",
+      "Keep temporary exports through day 6": "passed",
+      "Queue every temporary export on day 7": "passed",
+      "Keep receipts through day 29": "passed",
+      "Queue every receipt on day 30": "passed",
+      "Keep signed exports": "passed"
+    }
+  },
+  "Only settled receipts are queued": {
+    "settings": {
+      "rules": {
+        "temporary": {
+          "enabled": true,
+          "prefix": "exports/tmp/",
+          "days": 7
+        },
+        "receipts": {
+          "enabled": true,
+          "prefix": "receipts/settled/",
+          "days": 30
+        }
+      }
+    },
+    "checks": {
+      "Keep investigation evidence": "passed",
+      "Keep temporary exports through day 6": "passed",
+      "Queue every temporary export on day 7": "passed",
+      "Keep receipts through day 29": "passed",
+      "Queue every receipt on day 30": "failed",
+      "Keep signed exports": "passed"
+    }
+  },
+  "Both jobs run a day early": {
+    "settings": {
+      "rules": {
+        "temporary": {
+          "enabled": true,
+          "prefix": "exports/tmp/",
+          "days": 6
+        },
+        "receipts": {
+          "enabled": true,
+          "prefix": "receipts/",
+          "days": 29
+        }
+      }
+    },
+    "checks": {
+      "Keep investigation evidence": "passed",
+      "Keep temporary exports through day 6": "failed",
+      "Queue every temporary export on day 7": "passed",
+      "Keep receipts through day 29": "failed",
+      "Queue every receipt on day 30": "passed",
+      "Keep signed exports": "passed"
+    }
+  },
+  "Both jobs miss their deadline by a day": {
+    "settings": {
+      "rules": {
+        "temporary": {
+          "enabled": true,
+          "prefix": "exports/tmp/",
+          "days": 8
+        },
+        "receipts": {
+          "enabled": true,
+          "prefix": "receipts/",
+          "days": 31
+        }
+      }
+    },
+    "checks": {
+      "Keep investigation evidence": "passed",
+      "Keep temporary exports through day 6": "passed",
+      "Queue every temporary export on day 7": "failed",
+      "Keep receipts through day 29": "passed",
+      "Queue every receipt on day 30": "failed",
+      "Keep signed exports": "passed"
+    }
+  },
+  "The export rule also reaches signed copies": {
+    "settings": {
+      "rules": {
+        "exports": {
+          "enabled": true,
+          "prefix": "exports/",
+          "days": 7
+        },
+        "receipts": {
+          "enabled": true,
+          "prefix": "receipts/",
+          "days": 30
+        }
+      }
+    },
+    "checks": {
+      "Keep investigation evidence": "passed",
+      "Keep temporary exports through day 6": "passed",
+      "Queue every temporary export on day 7": "passed",
+      "Keep receipts through day 29": "passed",
+      "Queue every receipt on day 30": "passed",
+      "Keep signed exports": "failed"
+    }
+  },
+  "A narrow fast job wins on the matching temporary keys": {
+    "settings": {
+      "rules": {
+        "temporary": {
+          "enabled": true,
+          "prefix": "exports/tmp/",
+          "days": 7
+        },
+        "receipts": {
+          "enabled": true,
+          "prefix": "receipts/",
+          "days": 30
+        },
+        "overnight": {
+          "enabled": true,
+          "prefix": "exports/tmp/overnight",
+          "days": 1
+        }
+      }
+    },
+    "checks": {
+      "Keep investigation evidence": "passed",
+      "Keep temporary exports through day 6": "failed",
+      "Queue every temporary export on day 7": "passed",
+      "Keep receipts through day 29": "passed",
+      "Queue every receipt on day 30": "passed",
+      "Keep signed exports": "passed"
+    }
+  },
+  "Rules for the example files leave their neighboring files untouched": {
+    "settings": {
+      "rules": {
+        "one": {
+          "enabled": true,
+          "prefix": "exports/tmp/pack-17.csv",
+          "days": 7
+        },
+        "two": {
+          "enabled": true,
+          "prefix": "receipts/run-17.json",
+          "days": 30
+        }
+      }
+    },
+    "checks": {
+      "Keep investigation evidence": "passed",
+      "Keep temporary exports through day 6": "passed",
+      "Queue every temporary export on day 7": "failed",
+      "Keep receipts through day 29": "passed",
+      "Queue every receipt on day 30": "failed",
+      "Keep signed exports": "passed"
+    }
+  },
+  "An unrelated housekeeping rule has its own schedule": {
+    "settings": {
+      "rules": {
+        "temporary": {
+          "enabled": true,
+          "prefix": "exports/tmp/",
+          "days": 7
+        },
+        "receipts": {
+          "enabled": true,
+          "prefix": "receipts/",
+          "days": 30
+        },
+        "unrelated": {
+          "enabled": true,
+          "prefix": "exports/tmp-old/",
+          "days": 2
+        }
+      }
+    },
+    "checks": {
+      "Keep investigation evidence": "passed",
+      "Keep temporary exports through day 6": "passed",
+      "Queue every temporary export on day 7": "passed",
+      "Keep receipts through day 29": "passed",
+      "Queue every receipt on day 30": "passed",
+      "Keep signed exports": "passed"
+    }
+  },
+  "A day count must be positive": {
+    "settings": {
+      "rules": {
+        "temporary": {
+          "enabled": true,
+          "prefix": "exports/tmp/",
+          "days": 0
+        }
+      }
+    },
+    "error_contains": "positive whole number"
+  },
+  "A boolean is not a day count": {
+    "settings": {
+      "rules": {
+        "temporary": {
+          "enabled": true,
+          "prefix": "exports/tmp/",
+          "days": true
+        }
+      }
+    },
+    "error_contains": "positive whole number"
+  },
+  "A disabled entry still needs a valid rule": {
+    "settings": {
+      "rules": {
+        "temporary": {
+          "enabled": false,
+          "prefix": "exports/tmp/"
+        }
+      }
+    },
+    "error_contains": "enabled flag, a prefix and a day count"
+  },
+  "The enabled flag must be a boolean": {
+    "settings": {
+      "rules": {
+        "temporary": {
+          "enabled": "yes",
+          "prefix": "exports/tmp/",
+          "days": 7
+        }
+      }
+    },
+    "error_contains": "boolean enabled flag"
+  }
+}

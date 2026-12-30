@@ -1,0 +1,19 @@
+{
+  "rules": {
+    "seasonal-cleanup": {
+      "enabled": true,
+      "prefix": "",
+      "days": 14
+    },
+    "temporary": {
+      "enabled": true,
+      "prefix": "exports/tmp/",
+      "days": 7
+    },
+    "receipts": {
+      "enabled": true,
+      "prefix": "receipts/settled/",
+      "days": 30
+    }
+  }
+}

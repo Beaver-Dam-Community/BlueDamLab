@@ -1,0 +1,14 @@
+{
+  "Finance retains access": {
+    "settings": {"readers": ["finance"]},
+    "checks": {"Guest download": "passed", "Monthly finance download": "passed"}
+  },
+  "Removing all readers breaks the monthly export": {
+    "settings": {"readers": []},
+    "checks": {"Guest download": "passed", "Monthly finance download": "failed"}
+  },
+  "A misspelled group cannot be graded": {
+    "settings": {"readers": ["finace"]},
+    "error_contains": "readers"
+  }
+}

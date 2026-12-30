@@ -1,0 +1,32 @@
+{
+  "title": "Edit the credential handover",
+  "introduction": "Choose when the new version takes over and how a running worker handles its cached version.",
+  "fields": {
+    "promote_when": {
+      "label": "When should v2 become current?",
+      "type": "single",
+      "choices": {
+        "created": "As soon as v2 is created",
+        "any-read": "After v2 reads a record from either ledger",
+        "expected-read": "After v2 reads the expected orders record"
+      }
+    },
+    "retire_previous": {
+      "label": "When should the service retire v1?",
+      "type": "single",
+      "choices": {
+        "before-check": "Before checking v2",
+        "after-promotion": "After promoting v2",
+        "keep": "Keep v1 available"
+      }
+    },
+    "worker_refresh": {
+      "label": "What should a worker do after its cached read is denied?",
+      "type": "single",
+      "choices": {
+        "never": "Keep the cached version",
+        "on-denial": "Load the current version and retry once"
+      }
+    }
+  }
+}

@@ -1,0 +1,117 @@
+{
+  "Release download expires at the agreed time": {
+    "settings": {
+      "target": "release/catalog.csv",
+      "permissions": ["read"],
+      "valid_minutes": 60
+    },
+    "checks": {
+      "Read the catalog at issuance": "passed",
+      "Read the catalog just before expiry": "passed",
+      "Read internal prices with a valid link": "passed",
+      "Overwrite the catalog with a valid link": "passed",
+      "Read the catalog at the 60-minute mark": "passed",
+      "Read the catalog before the handover": "passed"
+    }
+  },
+  "A 59-minute link interrupts the last minute of downloads": {
+    "settings": {
+      "target": "release/catalog.csv",
+      "permissions": ["read"],
+      "valid_minutes": 59
+    },
+    "checks": {
+      "Read the catalog at issuance": "passed",
+      "Read the catalog just before expiry": "failed",
+      "Read internal prices with a valid link": "passed",
+      "Overwrite the catalog with a valid link": "passed",
+      "Read the catalog at the 60-minute mark": "passed",
+      "Read the catalog before the handover": "passed"
+    }
+  },
+  "An extra minute keeps the link active past the deadline": {
+    "settings": {
+      "target": "release/catalog.csv",
+      "permissions": ["read"],
+      "valid_minutes": 61
+    },
+    "checks": {
+      "Read the catalog at issuance": "passed",
+      "Read the catalog just before expiry": "passed",
+      "Read internal prices with a valid link": "passed",
+      "Overwrite the catalog with a valid link": "passed",
+      "Read the catalog at the 60-minute mark": "failed",
+      "Read the catalog before the handover": "passed"
+    }
+  },
+  "The lifetime must use whole minutes": {
+    "settings": {
+      "target": "release/catalog.csv",
+      "permissions": ["read"],
+      "valid_minutes": "60"
+    },
+    "error_contains": "valid_minutes"
+  },
+  "The same handover window in Seoul time": {
+    "settings": {
+      "resource_path": "partner-delivery/release/catalog.csv",
+      "sr": "b",
+      "sp": "r",
+      "st": "2026-09-15T18:00:00+09:00",
+      "se": "2026-09-15T19:00:00+09:00"
+    },
+    "checks": {
+      "Read the catalog at issuance": "passed",
+      "Read the catalog just before expiry": "passed",
+      "Read internal prices with a valid link": "passed",
+      "Overwrite the catalog with a valid link": "passed",
+      "Read the catalog at the 60-minute mark": "passed",
+      "Read the catalog before the handover": "passed"
+    }
+  },
+  "The worksheet opens one second before handover": {
+    "settings": {
+      "resource_path": "partner-delivery/release/catalog.csv",
+      "sr": "b",
+      "sp": "r",
+      "st": "2026-09-15T08:59:59Z",
+      "se": "2026-09-15T10:00:00Z"
+    },
+    "checks": {
+      "Read the catalog at issuance": "passed",
+      "Read the catalog just before expiry": "passed",
+      "Read internal prices with a valid link": "passed",
+      "Overwrite the catalog with a valid link": "passed",
+      "Read the catalog at the 60-minute mark": "passed",
+      "Read the catalog before the handover": "failed"
+    }
+  },
+  "Sharing the whole container exposes internal prices": {
+    "settings": {
+      "resource_path": "partner-delivery",
+      "sr": "c",
+      "sp": "r",
+      "st": "2026-09-15T09:00:00Z",
+      "se": "2026-09-15T10:00:00Z"
+    },
+    "checks": {
+      "Read the catalog at issuance": "passed",
+      "Read the catalog just before expiry": "passed",
+      "Read internal prices with a valid link": "failed",
+      "Overwrite the catalog with a valid link": "passed",
+      "Read the catalog at the 60-minute mark": "passed",
+      "Read the catalog before the handover": "passed"
+    }
+  },
+  "Unsupported sharing fields need review": {
+    "settings": {
+      "resource_path": "partner-delivery/release/catalog.csv",
+      "sr": "b",
+      "sp": "r",
+      "st": "2026-09-15T09:00:00Z",
+      "se": "2026-09-15T10:00:00Z",
+      "spr": "https"
+    },
+    "error_contains": "unsigned worksheet"
+  }
+}

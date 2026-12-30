@@ -1,0 +1,26 @@
+{
+  "release-operator / view-status": {
+    "question": "Can the release operator read which build is running?",
+    "choices": ["allow", "deny"]
+  },
+  "release-operator / publish-release": {
+    "question": "Can the release operator publish an approved build?",
+    "choices": ["allow", "deny"]
+  },
+  "release-operator / update-access": {
+    "question": "Can the release operator change the access register?",
+    "choices": ["allow", "deny"]
+  },
+  "access-owner / view-status": {
+    "question": "Can the access owner read the current release status?",
+    "choices": ["allow", "deny"]
+  },
+  "access-owner / publish-release": {
+    "question": "Can the access owner publish an approved build?",
+    "choices": ["allow", "deny"]
+  },
+  "access-owner / update-access": {
+    "question": "Can the access owner record an approved access change?",
+    "choices": ["allow", "deny"]
+  }
+}

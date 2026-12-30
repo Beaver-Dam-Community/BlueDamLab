@@ -1,0 +1,37 @@
+{
+  "main-104": {
+    "subject_name": "fare-table.csv",
+    "sha256": "0f71bd1bf84770de431e14cdb7dbae15475a1a1987e9abfecd23f957539dc147",
+    "repository": "metro-labs/farebook",
+    "workflow": ".github/workflows/publish-fares.yml",
+    "ref": "refs/heads/main"
+  },
+  "main-103": {
+    "subject_name": "fare-table.csv",
+    "sha256": "d06e3513a885748c414e96fe5c792aba236c868ed723a08f74de2a644e08f28d",
+    "repository": "metro-labs/farebook",
+    "workflow": ".github/workflows/publish-fares.yml",
+    "ref": "refs/heads/main"
+  },
+  "branch-37": {
+    "subject_name": "fare-table.csv",
+    "sha256": "ed6e1c6cb18c45a4f7a9a22bb54e59f43665b41e9173a02b3125333b88af2e48",
+    "repository": "metro-labs/farebook",
+    "workflow": ".github/workflows/publish-fares.yml",
+    "ref": "refs/heads/trial"
+  },
+  "diagnostic-12": {
+    "subject_name": "fare-table.csv",
+    "sha256": "0f71bd1bf84770de431e14cdb7dbae15475a1a1987e9abfecd23f957539dc147",
+    "repository": "metro-labs/farebook",
+    "workflow": ".github/workflows/inspect-fares.yml",
+    "ref": "refs/heads/main"
+  },
+  "other-58": {
+    "subject_name": "fare-table.csv",
+    "sha256": "0f71bd1bf84770de431e14cdb7dbae15475a1a1987e9abfecd23f957539dc147",
+    "repository": "metro-demo/farebook",
+    "workflow": ".github/workflows/publish-fares.yml",
+    "ref": "refs/heads/main"
+  }
+}

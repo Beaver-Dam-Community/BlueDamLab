@@ -1,0 +1,181 @@
+{
+  "Approved versions receive exactly one receipt each": {
+    "settings": {
+      "publishers": [
+        {
+          "bucket": "cdl-harbor-manifests",
+          "owner": "111122223333"
+        }
+      ],
+      "receipt_identity": "object-version"
+    },
+    "checks": {
+      "Intake records the first manifest": "passed",
+      "A newer version of the same key gets a receipt": "passed",
+      "The late duplicate creates no extra receipt": "passed",
+      "The neighboring bucket stays out of the queue": "passed",
+      "A later owner of the bucket name stays out": "passed",
+      "No additional publisher pairs are authorized": "passed"
+    }
+  },
+  "Deduplication by key hides the legitimate update": {
+    "settings": {
+      "publishers": [
+        {
+          "bucket": "cdl-harbor-manifests",
+          "owner": "111122223333"
+        }
+      ],
+      "receipt_identity": "object-key"
+    },
+    "checks": {
+      "Intake records the first manifest": "passed",
+      "A newer version of the same key gets a receipt": "failed",
+      "The late duplicate creates no extra receipt": "passed",
+      "The neighboring bucket stays out of the queue": "passed",
+      "A later owner of the bucket name stays out": "passed",
+      "No additional publisher pairs are authorized": "passed"
+    }
+  },
+  "A delivery ID records the late repeat again": {
+    "settings": {
+      "publishers": [
+        {
+          "bucket": "cdl-harbor-manifests",
+          "owner": "111122223333"
+        }
+      ],
+      "receipt_identity": "delivery-id"
+    },
+    "checks": {
+      "Intake records the first manifest": "passed",
+      "A newer version of the same key gets a receipt": "passed",
+      "The late duplicate creates no extra receipt": "failed",
+      "The neighboring bucket stays out of the queue": "passed",
+      "A later owner of the bucket name stays out": "passed",
+      "No additional publisher pairs are authorized": "passed"
+    }
+  },
+  "Closing the queue loses all legitimate deliveries": {
+    "settings": {
+      "publishers": [],
+      "receipt_identity": "object-version"
+    },
+    "checks": {
+      "Intake records the first manifest": "failed",
+      "A newer version of the same key gets a receipt": "failed",
+      "The late duplicate creates no extra receipt": "failed",
+      "The neighboring bucket stays out of the queue": "passed",
+      "A later owner of the bucket name stays out": "passed",
+      "No additional publisher pairs are authorized": "passed"
+    }
+  },
+  "A source account alone admits a neighboring bucket": {
+    "settings": {
+      "publishers": [
+        {
+          "bucket": "*",
+          "owner": "111122223333"
+        }
+      ],
+      "receipt_identity": "object-version"
+    },
+    "checks": {
+      "Intake records the first manifest": "passed",
+      "A newer version of the same key gets a receipt": "passed",
+      "The late duplicate creates no extra receipt": "passed",
+      "The neighboring bucket stays out of the queue": "failed",
+      "A later owner of the bucket name stays out": "passed",
+      "No additional publisher pairs are authorized": "failed"
+    }
+  },
+  "A bucket name alone admits a later owner": {
+    "settings": {
+      "publishers": [
+        {
+          "bucket": "cdl-harbor-manifests",
+          "owner": "*"
+        }
+      ],
+      "receipt_identity": "object-version"
+    },
+    "checks": {
+      "Intake records the first manifest": "passed",
+      "A newer version of the same key gets a receipt": "passed",
+      "The late duplicate creates no extra receipt": "passed",
+      "The neighboring bucket stays out of the queue": "passed",
+      "A later owner of the bucket name stays out": "failed",
+      "No additional publisher pairs are authorized": "failed"
+    }
+  },
+  "Separate wildcard rules admit either matching source": {
+    "settings": {
+      "publishers": [
+        {
+          "bucket": "cdl-harbor-manifests",
+          "owner": "*"
+        },
+        {
+          "bucket": "*",
+          "owner": "111122223333"
+        }
+      ],
+      "receipt_identity": "object-version"
+    },
+    "checks": {
+      "Intake records the first manifest": "passed",
+      "A newer version of the same key gets a receipt": "passed",
+      "The late duplicate creates no extra receipt": "passed",
+      "The neighboring bucket stays out of the queue": "failed",
+      "A later owner of the bucket name stays out": "failed",
+      "No additional publisher pairs are authorized": "failed"
+    }
+  },
+  "An unrecorded extra publisher survives the sample deliveries": {
+    "settings": {
+      "publishers": [
+        {
+          "bucket": "cdl-harbor-manifests",
+          "owner": "111122223333"
+        },
+        {
+          "bucket": "cdl-outbound-ledgers",
+          "owner": "777788889999"
+        }
+      ],
+      "receipt_identity": "object-version"
+    },
+    "checks": {
+      "Intake records the first manifest": "passed",
+      "A newer version of the same key gets a receipt": "passed",
+      "The late duplicate creates no extra receipt": "passed",
+      "The neighboring bucket stays out of the queue": "passed",
+      "A later owner of the bucket name stays out": "passed",
+      "No additional publisher pairs are authorized": "failed"
+    }
+  },
+  "An owner must be a 12-digit account string": {
+    "settings": {
+      "publishers": [
+        {
+          "bucket": "cdl-harbor-manifests",
+          "owner": 111122223333
+        }
+      ],
+      "receipt_identity": "object-version"
+    },
+    "error_contains": "12-digit owner"
+  },
+  "A partial wildcard is outside this compact rule format": {
+    "settings": {
+      "publishers": [
+        {
+          "bucket": "cdl-*",
+          "owner": "111122223333"
+        }
+      ],
+      "receipt_identity": "object-version"
+    },
+    "error_contains": "literal bucket"
+  }
+}

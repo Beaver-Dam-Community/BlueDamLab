@@ -1,0 +1,4 @@
+{
+  "staff": [{"effect": "allow", "action": "read", "folder": "*", "only_on": "weekdays"}],
+  "batch": []
+}

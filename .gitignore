@@ -1,0 +1,57 @@
+# Local credentials and environment files
+.env
+.env.*
+!.env.example
+!.env.*.example
+.aws/
+credentials
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Terraform local state and sensitive variable values
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+*.tfvars.json
+!*.example.tfvars
+!*.example.tfvars.json
+crash.log
+crash.*.log
+
+# Dependencies, caches and generated files
+.lab/
+*.sqlite3
+*.sqlite3-*
+*.incident.lock
+s3-003.*.lock
+iam-001-report*.json
+iam-001-draft*.json
+iam-001-incident*.md
+s3-003-aws-*.json
+s3-003-aws-*.html
+s3-003-local-*.json
+s3-003-local-*.html
+s3003-roles.json
+iam001-access.json
+BlueDamLab-*.zip
+BlueDamLab-*.zip.sha256
+playwright-report/
+test-results/
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+dist/
+build/
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini

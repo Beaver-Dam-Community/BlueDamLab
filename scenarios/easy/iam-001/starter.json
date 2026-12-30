@@ -1,0 +1,11 @@
+{
+  "policies": {
+    "shift-handover": ["view-status", "publish-release", "update-access"],
+    "release-desk": ["publish-release"],
+    "access-desk": ["update-access"]
+  },
+  "assignments": {
+    "release-operator": ["shift-handover", "release-desk", "access-desk"],
+    "access-owner": ["shift-handover", "access-desk"]
+  }
+}

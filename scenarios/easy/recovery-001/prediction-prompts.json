@@ -1,0 +1,22 @@
+{
+  "Publisher updates the current catalog": {
+    "question": "The publisher submits today's revision. What does the next reader see?",
+    "choices": ["old bytes remain", "new bytes visible"]
+  },
+  "Publisher permanently deletes a known historical version": {
+    "question": "A copy of v1 exists. What happens when the publisher asks to delete that version by ID?",
+    "choices": ["deleted", "denied"]
+  },
+  "Recover yesterday's bytes as a new current version": {
+    "question": "Will the selected copy restore both closing prices as a new revision and preserve all three originals?",
+    "choices": ["restored", "recovery failed"]
+  },
+  "Publisher removes the current catalog": {
+    "question": "The publisher asks to delete the current catalog without a version ID. What does an ordinary reader see afterwards?",
+    "choices": ["catalog visible", "hidden"]
+  },
+  "Recover the last visible catalog after an accidental removal": {
+    "question": "In a separate rehearsal the current catalog was already removed. What happens when the operator follows the configured marker recovery procedure?",
+    "choices": ["recovery failed", "restored"]
+  }
+}

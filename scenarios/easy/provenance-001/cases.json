@@ -1,0 +1,222 @@
+{
+  "The publishing workflow can release and roll back": {
+    "settings": {
+      "evidence": "verified-record",
+      "subject": "sha256",
+      "allowed_builds": [
+        {
+          "repository": "metro-labs/farebook",
+          "workflow": ".github/workflows/publish-fares.yml",
+          "ref": "refs/heads/main"
+        }
+      ]
+    },
+    "checks": {
+      "Current fare release": "passed",
+      "Approved rollback release": "passed",
+      "Changed bytes under the published filename": "passed",
+      "Claim without a verifier record": "passed",
+      "Release from a trial branch": "passed",
+      "Matching bytes from the diagnostic workflow": "passed",
+      "Similarly named repository": "passed",
+      "Other verified build sources": "passed"
+    }
+  },
+  "The filename and attached claim accept two bad releases": {
+    "settings": {
+      "evidence": "attached-claim",
+      "subject": "filename",
+      "allowed_builds": [
+        {
+          "repository": "metro-labs/farebook",
+          "workflow": ".github/workflows/publish-fares.yml",
+          "ref": "refs/heads/main"
+        }
+      ]
+    },
+    "checks": {
+      "Current fare release": "passed",
+      "Approved rollback release": "passed",
+      "Changed bytes under the published filename": "failed",
+      "Claim without a verifier record": "failed",
+      "Release from a trial branch": "passed",
+      "Matching bytes from the diagnostic workflow": "passed",
+      "Similarly named repository": "passed",
+      "Other verified build sources": "passed"
+    }
+  },
+  "A verified record still needs a digest comparison": {
+    "settings": {
+      "evidence": "verified-record",
+      "subject": "filename",
+      "allowed_builds": [
+        {
+          "repository": "metro-labs/farebook",
+          "workflow": ".github/workflows/publish-fares.yml",
+          "ref": "refs/heads/main"
+        }
+      ]
+    },
+    "checks": {
+      "Current fare release": "passed",
+      "Approved rollback release": "passed",
+      "Changed bytes under the published filename": "failed",
+      "Claim without a verifier record": "passed",
+      "Release from a trial branch": "passed",
+      "Matching bytes from the diagnostic workflow": "passed",
+      "Similarly named repository": "passed",
+      "Other verified build sources": "passed"
+    }
+  },
+  "Matching bytes alone cannot authenticate the attached claim": {
+    "settings": {
+      "evidence": "attached-claim",
+      "subject": "sha256",
+      "allowed_builds": [
+        {
+          "repository": "metro-labs/farebook",
+          "workflow": ".github/workflows/publish-fares.yml",
+          "ref": "refs/heads/main"
+        }
+      ]
+    },
+    "checks": {
+      "Current fare release": "passed",
+      "Approved rollback release": "passed",
+      "Changed bytes under the published filename": "passed",
+      "Claim without a verifier record": "failed",
+      "Release from a trial branch": "passed",
+      "Matching bytes from the diagnostic workflow": "passed",
+      "Similarly named repository": "passed",
+      "Other verified build sources": "passed"
+    }
+  },
+  "Closing the release gate also blocks rollback": {
+    "settings": {
+      "evidence": "verified-record",
+      "subject": "sha256",
+      "allowed_builds": []
+    },
+    "checks": {
+      "Current fare release": "failed",
+      "Approved rollback release": "failed",
+      "Changed bytes under the published filename": "passed",
+      "Claim without a verifier record": "passed",
+      "Release from a trial branch": "passed",
+      "Matching bytes from the diagnostic workflow": "passed",
+      "Similarly named repository": "passed",
+      "Other verified build sources": "passed"
+    }
+  },
+  "A workflow wildcard admits diagnostics": {
+    "settings": {
+      "evidence": "verified-record",
+      "subject": "sha256",
+      "allowed_builds": [
+        {
+          "repository": "metro-labs/farebook",
+          "workflow": "*",
+          "ref": "refs/heads/main"
+        }
+      ]
+    },
+    "checks": {
+      "Current fare release": "passed",
+      "Approved rollback release": "passed",
+      "Changed bytes under the published filename": "passed",
+      "Claim without a verifier record": "passed",
+      "Release from a trial branch": "passed",
+      "Matching bytes from the diagnostic workflow": "failed",
+      "Similarly named repository": "passed",
+      "Other verified build sources": "failed"
+    }
+  },
+  "A ref wildcard admits the trial build": {
+    "settings": {
+      "evidence": "verified-record",
+      "subject": "sha256",
+      "allowed_builds": [
+        {
+          "repository": "metro-labs/farebook",
+          "workflow": ".github/workflows/publish-fares.yml",
+          "ref": "*"
+        }
+      ]
+    },
+    "checks": {
+      "Current fare release": "passed",
+      "Approved rollback release": "passed",
+      "Changed bytes under the published filename": "passed",
+      "Claim without a verifier record": "passed",
+      "Release from a trial branch": "failed",
+      "Matching bytes from the diagnostic workflow": "passed",
+      "Similarly named repository": "passed",
+      "Other verified build sources": "failed"
+    }
+  },
+  "A repository wildcard accepts the other publisher": {
+    "settings": {
+      "evidence": "verified-record",
+      "subject": "sha256",
+      "allowed_builds": [
+        {
+          "repository": "*",
+          "workflow": ".github/workflows/publish-fares.yml",
+          "ref": "refs/heads/main"
+        }
+      ]
+    },
+    "checks": {
+      "Current fare release": "passed",
+      "Approved rollback release": "passed",
+      "Changed bytes under the published filename": "passed",
+      "Claim without a verifier record": "passed",
+      "Release from a trial branch": "passed",
+      "Matching bytes from the diagnostic workflow": "passed",
+      "Similarly named repository": "failed",
+      "Other verified build sources": "failed"
+    }
+  },
+  "An extra scheduled workflow could publish a future bundle": {
+    "settings": {
+      "evidence": "verified-record",
+      "subject": "sha256",
+      "allowed_builds": [
+        {
+          "repository": "metro-labs/farebook",
+          "workflow": ".github/workflows/publish-fares.yml",
+          "ref": "refs/heads/main"
+        },
+        {
+          "repository": "metro-labs/farebook",
+          "workflow": ".github/workflows/nightly.yml",
+          "ref": "refs/heads/main"
+        }
+      ]
+    },
+    "checks": {
+      "Current fare release": "passed",
+      "Approved rollback release": "passed",
+      "Changed bytes under the published filename": "passed",
+      "Claim without a verifier record": "passed",
+      "Release from a trial branch": "passed",
+      "Matching bytes from the diagnostic workflow": "passed",
+      "Similarly named repository": "passed",
+      "Other verified build sources": "failed"
+    }
+  },
+  "Use complete literal workflow names": {
+    "settings": {
+      "evidence": "verified-record",
+      "subject": "sha256",
+      "allowed_builds": [
+        {
+          "repository": "metro-labs/farebook",
+          "workflow": ".github/workflows/publish*.yml",
+          "ref": "refs/heads/main"
+        }
+      ]
+    },
+    "error_contains": "literal repository, workflow and ref"
+  }
+}

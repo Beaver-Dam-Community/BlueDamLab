@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="232" viewBox="0 0 1120 232" role="img" aria-labelledby="title desc">
+  <title id="title">BlueDamLab · Cloud Defense Lab</title>
+  <desc id="desc">Practice the fix. Prove the service still works.</desc>
+  <defs>
+    <clipPath id="frame"><rect width="1120" height="232" rx="20"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1120" height="232" fill="#102e31"/>
+    <g fill="none" stroke="#295970" stroke-width="1.8">
+      <path d="M652 245c45-78 -27-166 87-176s92 90 192 66 74-153 221-153" transform="translate(0 -63)"/>
+      <path d="M665 245c45-78 -27-166 87-176s92 90 192 66 74-153 221-153" transform="translate(0 -52)"/>
+      <path d="M678 245c45-78 -27-166 87-176s92 90 192 66 74-153 221-153" transform="translate(0 -41)"/>
+      <path d="M691 245c45-78 -27-166 87-176s92 90 192 66 74-153 221-153" transform="translate(0 -30)"/>
+      <path d="M704 245c45-78 -27-166 87-176s92 90 192 66 74-153 221-153" transform="translate(0 -19)"/>
+      <path d="M717 245c45-78 -27-166 87-176s92 90 192 66 74-153 221-153" transform="translate(0 -8)"/>
+      <path d="M730 245c45-78 -27-166 87-176s92 90 192 66 74-153 221-153" transform="translate(0 3)"/>
+      <path d="M743 245c45-78 -27-166 87-176s92 90 192 66 74-153 221-153" transform="translate(0 14)"/>
+      <path d="M756 245c45-78 -27-166 87-176s92 90 192 66 74-153 221-153" transform="translate(0 25)"/>
+      <path d="M769 245c45-78 -27-166 87-176s92 90 192 66 74-153 221-153" transform="translate(0 36)"/>
+      <path d="M782 245c45-78 -27-166 87-176s92 90 192 66 74-153 221-153" transform="translate(0 47)"/>
+      <path d="M795 245c45-78 -27-166 87-176s92 90 192 66 74-153 221-153" transform="translate(0 58)"/>
+    </g>
+    <path d="M666 247c45-78 -5-166 109-176s92 90 192 66 74-153 221-153" fill="none" stroke="#79cdff" stroke-width="4"/>
+    <circle cx="775" cy="71" r="8" fill="#102e31" stroke="#79cdff" stroke-width="4"/>
+    <circle cx="967" cy="137" r="15" fill="#79cdff"/>
+    <path d="m960 137 5 5 9-10" fill="none" stroke="#102e31" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <g transform="translate(38 46) scale(2.16)">
+      <rect width="64" height="64" rx="17" fill="#102e31"/>
+  <g fill="#79cdff">
+    <circle cx="14" cy="17" r="8"/>
+    <circle cx="50" cy="17" r="8"/>
+    <path d="M32 10C16 10 8 22 7 36c0 9 9 15 20 16l5-4 5 4c11-1 20-7 20-16C56 22 48 10 32 10Z"/>
+  </g>
+  <g fill="#102e31">
+    <path d="M13 39c2-4 8-8 13-9l6 3 6-3c5 1 11 5 13 9-1 7-9 10-13 7l-6-4-6 4c-4 3-12 0-13-7Z"/>
+    <circle cx="21" cy="25" r="2.6"/>
+    <circle cx="43" cy="25" r="2.6"/>
+    <path d="M23 41h18v13H23z"/>
+  </g>
+  <path fill="#79cdff" d="M25 32q0-2 3-2h8q3 0 3 2c0 3-5 6-7 6s-7-3-7-6Z"/>
+  <path fill="#fff9e9" d="M25 44h6v11h-4q-2 0-2-2Zm8 0h6v9q0 2-2 2h-4Z"/>
+    </g>
+    <g font-family="Arial, Helvetica, sans-serif">
+      <text x="199" y="64" fill="#79cdff" font-size="17" font-weight="700" letter-spacing="3">CLOUD DEFENSE LAB</text>
+      <text x="195" y="138" fill="#fff9e9" font-size="74" font-weight="700" letter-spacing="-3">BlueDamLab</text>
+      <text x="199" y="180" fill="#d7ebe6" font-size="22">Practice the fix. Prove the service still works.</text>
+    </g>
+  </g>
+</svg>

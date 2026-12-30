@@ -1,0 +1,4 @@
+{
+  "default": "copy",
+  "fields": {"password": "mask"}
+}

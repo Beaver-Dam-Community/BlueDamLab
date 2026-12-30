@@ -1,0 +1,5 @@
+time_utc,role,action,decision
+08:40:00,release-operator,view-status,allow
+08:42:00,release-operator,publish-release,allow
+08:48:00,access-owner,update-access,allow
+08:51:00,release-operator,update-access,allow

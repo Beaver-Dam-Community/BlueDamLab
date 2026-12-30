@@ -1,0 +1,8 @@
+{
+  "management_writes": true,
+  "object_activity": [
+    "read",
+    "write"
+  ],
+  "object_arn_prefixes": []
+}

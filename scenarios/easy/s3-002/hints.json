@@ -1,0 +1,36 @@
+{
+  "Staff read the restricted report": {
+    "allow": [
+      "The handover changes the batch job. Which staff permission also changed?",
+      "Inspect the matching staff rule for restricted/monthly.txt and compare its folder with the staff notice's folder."
+    ]
+  },
+  "Staff read the notice": {
+    "deny": [
+      "Which existing staff operation should survive the batch change?",
+      "Find notices/service.txt in the evidence. Check whether the staff read was denied by a matching deny or by the absence of an allow."
+    ]
+  },
+  "Batch writes the nightly output": {
+    "deny": [
+      "Can the worker publish a file before it starts verification?",
+      "Inspect the batch write to output/nightly.csv. Read permission alone cannot create a new output."
+    ]
+  },
+  "Batch reads back its new output": {
+    "deny": [
+      "The file was published. Which role has to reopen it?",
+      "Compare the action and folder on the batch write with the read of that same key. Which part of the request is different?"
+    ],
+    "not published": [
+      "Was a fresh file available for the readback?",
+      "Inspect the preceding batch write. Fix the failed publication before interpreting a read permission on a file that was never created."
+    ]
+  },
+  "Batch reads the restricted report": {
+    "allow": [
+      "Which batch rule matched a file outside the output folder?",
+      "Compare the folder matched by the batch read of output/nightly.csv with the folder matched by its read of restricted/monthly.txt."
+    ]
+  }
+}

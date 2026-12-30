@@ -1,0 +1,11 @@
+{
+  "region_blocks": {
+    "us-east-1": "block-new-sharing",
+    "us-west-2": "unblocked"
+  },
+  "create_volume_permissions": {
+    "catalog-east": [{"Group": "all"}],
+    "catalog-west": [{"UserId": "222233334444"}, {"UserId": "333344445555"}],
+    "ledger-east": [{"UserId": "222233334444"}]
+  }
+}

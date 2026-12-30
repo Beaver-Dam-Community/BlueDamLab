@@ -1,0 +1,89 @@
+{
+  "Copy only the support fields": {
+    "settings": {
+      "default": "drop",
+      "fields": {
+        "request_id": "copy",
+        "operation": "copy",
+        "result": "copy"
+      }
+    },
+    "checks": {
+      "Trace both requests independently": "passed",
+      "Keep the operation and result on every record": "passed",
+      "Protect passwords in the log": "passed",
+      "Protect session tokens in the log": "passed",
+      "Protect a newly introduced field": "passed"
+    }
+  },
+  "Mask all other values": {
+    "settings": {
+      "default": "mask",
+      "fields": {
+        "request_id": "copy",
+        "operation": "copy",
+        "result": "copy"
+      }
+    },
+    "checks": {
+      "Trace both requests independently": "passed",
+      "Keep the operation and result on every record": "passed",
+      "Protect passwords in the log": "passed",
+      "Protect session tokens in the log": "passed",
+      "Protect a newly introduced field": "passed"
+    }
+  },
+  "Masking every field breaks the support trace": {
+    "settings": {
+      "default": "mask",
+      "fields": {}
+    },
+    "checks": {
+      "Trace both requests independently": "failed",
+      "Keep the operation and result on every record": "failed",
+      "Protect passwords in the log": "passed",
+      "Protect session tokens in the log": "passed",
+      "Protect a newly introduced field": "passed"
+    }
+  },
+  "Masking known credentials misses new fields": {
+    "settings": {
+      "default": "copy",
+      "fields": {
+        "password": "mask",
+        "session_token": "drop"
+      }
+    },
+    "checks": {
+      "Trace both requests independently": "passed",
+      "Keep the operation and result on every record": "passed",
+      "Protect passwords in the log": "passed",
+      "Protect session tokens in the log": "passed",
+      "Protect a newly introduced field": "failed"
+    }
+  },
+  "Keeping only request IDs loses operation outcomes": {
+    "settings": {
+      "default": "drop",
+      "fields": {
+        "request_id": "copy"
+      }
+    },
+    "checks": {
+      "Trace both requests independently": "passed",
+      "Keep the operation and result on every record": "failed",
+      "Protect passwords in the log": "passed",
+      "Protect session tokens in the log": "passed",
+      "Protect a newly introduced field": "passed"
+    }
+  },
+  "Unknown actions need correction": {
+    "settings": {
+      "default": "mask",
+      "fields": {
+        "request_id": "keep"
+      }
+    },
+    "error_contains": "each field action"
+  }
+}

@@ -1,0 +1,4 @@
+[
+  {"label": "ledger-2", "product": "ledger-linux", "owner": "platform-team", "release": 2},
+  {"label": "recovery-3", "product": "ledger-linux", "owner": "recovery-team", "release": 3}
+]

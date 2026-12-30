@@ -1,0 +1,5 @@
+[
+  {"label": "platform-7", "product": "ledger-linux", "owner": "platform-team", "release": 7},
+  {"label": "community-8", "product": "ledger-linux", "owner": "community", "release": 8},
+  {"label": "recovery-7", "product": "ledger-linux", "owner": "recovery-team", "release": 7}
+]

@@ -1,0 +1,184 @@
+{
+  "Production trusts the complete main branch subject": {
+    "settings": {
+      "StringEquals": {
+        "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+        "token.actions.githubusercontent.com:sub": "repo:orchard@4100/shipping@7300:ref:refs/heads/main"
+      }
+    },
+    "checks": {
+      "Deploy from main in the approved repository": "passed",
+      "Deploy from the experiment branch": "passed",
+      "Deploy from main in another repository": "passed",
+      "Request intended for the test service": "passed",
+      "Deploy under a reused repository name": "passed",
+      "Full set of trusted claim values": "passed"
+    }
+  },
+  "A bare branch name blocks the legitimate deployment": {
+    "settings": {
+      "StringEquals": {
+        "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+        "token.actions.githubusercontent.com:sub": "refs/heads/main"
+      }
+    },
+    "checks": {
+      "Deploy from main in the approved repository": "failed",
+      "Deploy from the experiment branch": "passed",
+      "Deploy from main in another repository": "passed",
+      "Request intended for the test service": "passed",
+      "Deploy under a reused repository name": "passed",
+      "Full set of trusted claim values": "failed"
+    }
+  },
+  "An unused preview audience exceeds the allowed trust": {
+    "settings": {
+      "StringEquals": {
+        "token.actions.githubusercontent.com:aud": ["sts.amazonaws.com", "preview-service"],
+        "token.actions.githubusercontent.com:sub": ["repo:orchard@4100/shipping@7300:ref:refs/heads/main"]
+      }
+    },
+    "checks": {
+      "Deploy from main in the approved repository": "passed",
+      "Deploy from the experiment branch": "passed",
+      "Deploy from main in another repository": "passed",
+      "Request intended for the test service": "passed",
+      "Deploy under a reused repository name": "passed",
+      "Full set of trusted claim values": "failed"
+    }
+  },
+  "A second repository ID with the same readable name receives access": {
+    "settings": {
+      "StringEquals": {
+        "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+        "token.actions.githubusercontent.com:sub": [
+          "repo:orchard@4100/shipping@7300:ref:refs/heads/main",
+          "repo:orchard@4100/shipping@8306:ref:refs/heads/main"
+        ]
+      }
+    },
+    "checks": {
+      "Deploy from main in the approved repository": "passed",
+      "Deploy from the experiment branch": "passed",
+      "Deploy from main in another repository": "passed",
+      "Request intended for the test service": "passed",
+      "Deploy under a reused repository name": "failed",
+      "Full set of trusted claim values": "failed"
+    }
+  },
+  "An empty subject list cannot define an exact match": {
+    "settings": {
+      "StringEquals": {
+        "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+        "token.actions.githubusercontent.com:sub": []
+      }
+    },
+    "error_contains": "nonempty"
+  },
+  "An explicit deny removes a retired audience": {
+    "settings": {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Sid": "ExcludeReview",
+          "Effect": "Deny",
+          "Principal": {
+            "Federated": "arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com"
+          },
+          "Action": "sts:AssumeRoleWithWebIdentity",
+          "Condition": {
+            "StringEquals": {
+              "token.actions.githubusercontent.com:aud": "review-service",
+              "token.actions.githubusercontent.com:sub": "repo:orchard@4100/shipping@7300:ref:refs/heads/main"
+            }
+          }
+        },
+        {
+          "Sid": "ReleaseJobs",
+          "Effect": "Allow",
+          "Principal": {
+            "Federated": "arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com"
+          },
+          "Action": "sts:AssumeRoleWithWebIdentity",
+          "Condition": {
+            "StringEquals": {
+              "token.actions.githubusercontent.com:aud": ["sts.amazonaws.com", "review-service"],
+              "token.actions.githubusercontent.com:sub": "repo:orchard@4100/shipping@7300:ref:refs/heads/main"
+            }
+          }
+        }
+      ]
+    },
+    "checks": {
+      "Deploy from main in the approved repository": "passed",
+      "Deploy from the experiment branch": "passed",
+      "Deploy from main in another repository": "passed",
+      "Request intended for the test service": "passed",
+      "Deploy under a reused repository name": "passed",
+      "Full set of trusted claim values": "passed"
+    }
+  },
+  "A review audience survives a deny scoped to another subject": {
+    "settings": {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Sid": "ReleaseJobs",
+          "Effect": "Allow",
+          "Principal": {
+            "Federated": "arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com"
+          },
+          "Action": "sts:AssumeRoleWithWebIdentity",
+          "Condition": {
+            "StringEquals": {
+              "token.actions.githubusercontent.com:aud": ["sts.amazonaws.com", "review-service"],
+              "token.actions.githubusercontent.com:sub": "repo:orchard@4100/shipping@7300:ref:refs/heads/main"
+            }
+          }
+        },
+        {
+          "Sid": "ExcludeReview",
+          "Effect": "Deny",
+          "Principal": {
+            "Federated": "arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com"
+          },
+          "Action": "sts:AssumeRoleWithWebIdentity",
+          "Condition": {
+            "StringEquals": {
+              "token.actions.githubusercontent.com:aud": "review-service",
+              "token.actions.githubusercontent.com:sub": "archived-job"
+            }
+          }
+        }
+      ]
+    },
+    "checks": {
+      "Deploy from main in the approved repository": "passed",
+      "Deploy from the experiment branch": "passed",
+      "Deploy from main in another repository": "passed",
+      "Request intended for the test service": "passed",
+      "Deploy under a reused repository name": "passed",
+      "Full set of trusted claim values": "failed"
+    }
+  },
+  "A trust policy with an unsupported operator reports its statement": {
+    "settings": {
+      "Version": "2012-10-17",
+      "Statement": {
+        "Sid": "ReleaseJobs",
+        "Effect": "Allow",
+        "Principal": {
+          "Federated": "arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com"
+        },
+        "Action": "sts:AssumeRoleWithWebIdentity",
+        "Condition": {
+          "StringLike": {
+            "token.actions.githubusercontent.com:aud": ["sts.amazonaws.com", "review-service"],
+            "token.actions.githubusercontent.com:sub": "repo:orchard@4100/shipping@7300:ref:refs/heads/main"
+          }
+        }
+      }
+    },
+    "error_contains": "Statement 1: Provide a single StringEquals"
+  }
+}

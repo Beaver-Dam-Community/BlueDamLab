@@ -1,0 +1,50 @@
+[
+  {
+    "id": "temporary-before",
+    "key": "exports/tmp/pack-17.csv",
+    "created": "2026-05-01T09:30:00-04:00",
+    "checked": "2026-05-08T23:59:59Z"
+  },
+  {
+    "id": "temporary-at-boundary",
+    "key": "exports/tmp/pack-17.csv",
+    "created": "2026-05-01T09:30:00-04:00",
+    "checked": "2026-05-09T09:00:00+09:00"
+  },
+  {
+    "id": "receipt-before",
+    "key": "receipts/settled/april-23.json",
+    "created": "2026-04-09T16:45:00Z",
+    "checked": "2026-05-09T23:59:59Z"
+  },
+  {
+    "id": "receipt-settled",
+    "key": "receipts/settled/april-23.json",
+    "created": "2026-04-09T16:45:00Z",
+    "checked": "2026-05-10T00:00:00Z"
+  },
+  {
+    "id": "receipt-pending",
+    "key": "receipts/pending/april-24.json",
+    "created": "2026-04-09T16:45:00Z",
+    "checked": "2026-05-10T00:00:00Z"
+  },
+  {
+    "id": "evidence-open",
+    "key": "evidence/ticket-17.json",
+    "created": "2026-04-06T15:11:20Z",
+    "checked": "2026-05-10T00:00:00Z"
+  },
+  {
+    "id": "evidence-review",
+    "key": "evidence/review/ticket-17.json",
+    "created": "2026-04-06T15:11:20Z",
+    "checked": "2026-05-10T00:00:00Z"
+  },
+  {
+    "id": "signed-export",
+    "key": "exports/final/order-17.csv",
+    "created": "2026-04-03T13:00:00Z",
+    "checked": "2026-05-10T00:00:00Z"
+  }
+]
