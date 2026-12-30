@@ -20,6 +20,7 @@ import { Evidence, Findings } from './Evidence'
 import { Debrief, Remedy, download } from './Remedy'
 import { IncidentMenu, useIncidentMenu } from './IncidentMenu'
 import { stepLabel } from './GradeReview'
+import { useGradeWatch } from './GradeWatch'
 import { request, running, WorkspaceConflict } from './model'
 import { checkpoint, confirmed, discardPending, Interrupted, writeError } from './Interrupted'
 import type { Data, Attempt, Draft, ConsoleAction } from './model'
@@ -196,6 +197,10 @@ function App({ data }: { data: Data }) {
     menu.showDialog(dialog.current)
   }
   const Screen = screens[page].component
+  const grade = useGradeWatch(
+    'incident',
+    page === 4 && !data.awsRegion && !env && !pending && !error ? state : undefined,
+  )
   return (
     <DeskContext.Provider value={desk}>
       <div className="shell">
@@ -212,14 +217,14 @@ function App({ data }: { data: Data }) {
               <button
                 key={title}
                 aria-current={page === i ? 'step' : undefined}
-                disabled={locked}
+                disabled={locked || grade.blocked}
                 onClick={() => go(i)}
               >
                 <Icon />
                 {title}
                 {i === 1 ? (
                   <span className="count">{file.trail.length}</span>
-                ) : i === 4 && state.report ? (
+                ) : i === 4 && state.report && !grade.blocked ? (
                   <span className="count">{state.report.score}</span>
                 ) : null}
               </button>
@@ -233,7 +238,7 @@ function App({ data }: { data: Data }) {
               <CircleHelp />
               Practice guide
             </button>
-            <button onClick={() => popup(false)} disabled={locked || frozen || activeConsole || !!error}>
+            <button onClick={() => popup(false)} disabled={locked || frozen || activeConsole || !!error || grade.blocked}>
               <RotateCcw />
               Restart lab
             </button>
@@ -254,7 +259,7 @@ function App({ data }: { data: Data }) {
             <div className="crumb">
               {menu.button}
               <BookOpen />
-              <button disabled={locked} onClick={() => go(0)}>
+              <button disabled={locked || grade.blocked} onClick={() => go(0)}>
                 {file.id}
               </button>
               <ChevronRight />
@@ -263,8 +268,8 @@ function App({ data }: { data: Data }) {
             <div className="header-tools">
               {page !== 0 && <CaseTools file={file} state={state} />}
               <div role="status" className="saved">
-                {error ? <X /> : pending ? <Save /> : <Check />}
-                {error ? 'Unsaved' : pending ? 'Saving…' : isDemo ? 'Temporary demo' : 'Saved locally'}
+                {error || grade.blocked ? <X /> : pending ? <Save /> : <Check />}
+                {grade.blocked ? 'Reload needed' : error ? 'Unsaved' : pending ? 'Saving…' : isDemo ? 'Temporary demo' : 'Saved locally'}
               </div>
             </div>
           </header>
@@ -272,11 +277,12 @@ function App({ data }: { data: Data }) {
             id="main"
             tabIndex={-1}
             className={page === 0 ? 'first-step' : 'working-step'}
-            {...stepLabel(file.id, screens[page].title, page === 4 && !!state.report)}
+            {...stepLabel(file.id, screens[page].title, page === 4 && !!state.report && !grade.blocked)}
           >
             <div className="work-column">
-              <Interrupted key={state.attempt} scenario="iam-001" state={state} viewGrade={() => go(4)} />
-              <div className="compact-status">
+              {grade.notice}
+              <Interrupted key={'backup-' + state.attempt} scenario="iam-001" state={state} viewGrade={() => go(4)} />
+              <div className="compact-status" hidden={grade.blocked}>
                 <BriefStatus file={file} state={state} />
               </div>
               {!desk.persistent && (
@@ -323,7 +329,12 @@ function App({ data }: { data: Data }) {
               <div hidden={page === 0 || page === 4}>
                 {desk.visit.support !== 'Hard' && <Hints key={state.attempt} file={file} />}
               </div>
-              <fieldset disabled={locked || !!error || (frozen && page !== 4)} className="screen" key={page}>
+              <fieldset
+                hidden={grade.blocked}
+                disabled={locked || !!error || (frozen && page !== 4)}
+                className="screen"
+                key={page}
+              >
                 <Screen
                   {...{
                     file,
@@ -341,7 +352,7 @@ function App({ data }: { data: Data }) {
                 />
               </fieldset>
             </div>
-            {page !== 0 && <SideDesk file={file} state={state} />}
+            {page !== 0 && !grade.blocked && <SideDesk file={file} state={state} />}
           </main>
         </div>
         <dialog ref={dialog} aria-labelledby="dialog-title">

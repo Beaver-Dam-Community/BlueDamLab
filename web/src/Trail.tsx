@@ -20,6 +20,7 @@ import {
 import { IncidentMenu, useIncidentMenu } from './IncidentMenu'
 import { VerifyReport } from './VerifyReport'
 import { GradeReview, reviewItem, stepLabel } from './GradeReview'
+import { useGradeWatch } from './GradeWatch'
 import { request, WorkspaceConflict } from './model'
 import { checkpoint, confirmed, discardPending, Interrupted, writeError } from './Interrupted'
 import { isDemo, scopedKey, visitStorage } from './visitStorage'
@@ -560,6 +561,7 @@ export function Trail() {
     show(guide)
     menu.showDialog(dialog.current)
   }
+  const grade = useGradeWatch('trail', page === 3 && !pending && !error ? s : undefined)
   if (!s)
     return (
       <main>
@@ -591,13 +593,13 @@ export function Trail() {
             return (
               <button
                 key={name}
-                disabled={busy}
+                disabled={busy || grade.blocked}
                 aria-current={page === index ? 'step' : undefined}
                 onClick={() => go(index)}
               >
                 <Icon />
                 {name}
-                {index === 3 && s.report && <span className="count">{s.report.score}</span>}
+                {index === 3 && s.report && !grade.blocked && <span className="count">{s.report.score}</span>}
               </button>
             )
           })}
@@ -606,7 +608,7 @@ export function Trail() {
           <button onClick={() => popup(true)}>
             <CircleHelp /> Practice guide
           </button>
-          <button disabled={pending || !!error} onClick={() => popup(false)}>
+          <button disabled={pending || !!error || grade.blocked} onClick={() => popup(false)}>
             <RotateCcw /> Restart lab
           </button>
           <div className="local">
@@ -624,18 +626,19 @@ export function Trail() {
           <div className="crumb">
             {menu.button}
             <BookOpen />
-            <button disabled={busy} onClick={() => go(0)}>
+            <button disabled={busy || grade.blocked} onClick={() => go(0)}>
               TRAIL-001
             </button>{' '}
             / <strong>{steps[page]}</strong>
           </div>
           <div className="saved" role="status">
-            {error ? <X /> : <Check />}
-            {error ? 'Unsaved' : pending ? 'Saving…' : isDemo ? 'Temporary demo' : 'Saved locally'}
+            {error || grade.blocked ? <X /> : <Check />}
+            {grade.blocked ? 'Reload needed' : error ? 'Unsaved' : pending ? 'Saving…' : isDemo ? 'Temporary demo' : 'Saved locally'}
           </div>
         </header>
-        <main id="main" tabIndex={-1} {...stepLabel('TRAIL-001', steps[page], page === 3 && !!s.report)}>
-          <Interrupted key={s.attempt} scenario="trail-001" state={s} viewGrade={() => go(3)} />
+        <main id="main" tabIndex={-1} {...stepLabel('TRAIL-001', steps[page], page === 3 && !!s.report && !grade.blocked)}>
+          {grade.notice}
+          <Interrupted key={'backup-' + s.attempt} scenario="trail-001" state={s} viewGrade={() => go(3)} />
           {error && (
             <div role="alert" className="notice">
               {error}
@@ -654,7 +657,7 @@ export function Trail() {
               </button>
             </div>
           )}
-          <fieldset key={page} className="screen" disabled={busy || !!error}>
+          <fieldset hidden={grade.blocked} key={page} className="screen" disabled={busy || !!error}>
             {page === 0 ? (
               <Briefing s={s} />
             ) : page === 1 ? (

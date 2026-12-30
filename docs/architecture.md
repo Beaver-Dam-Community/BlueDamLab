@@ -8,6 +8,8 @@ The default web command opens the incident picker at `/`. It reads `GET /api/das
 
 The three independent workspaces are available at `/iam-001`, `/s3-003` and `/trail-001`. See [register recovery](s3-003.md) for S3 storage, grading and cleanup. The classic worksheets use a separate server.
 
+Local debriefs check the workspace, attempt, revision and score when opened, focused or restored from browser history. Where supported, a browser channel scoped to the workspace sends only the incident route after a successful write. A matching tab reads its own endpoint again. A change hides the outdated result until the learner reloads. The read never submits a grade or replaces a working draft. The server still enforces revision checks on writes when browser messaging is unavailable.
+
 ## TRAIL-001
 
 [Audit practice](trail-001.md) uses a separate SQLite database. `GET /api/trail` returns the original receipts, delivered records and latest draft preview. `POST /api/trail` accepts a revision-checked save, grade or restart. Python derives both batches from the saved seed. Grading compares the simulated JSON Lines delivery against the desk requirement. Editing clears the displayed grade and keeps its history. This route has no AWS transport.

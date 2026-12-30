@@ -23,6 +23,7 @@ import {
 } from 'lucide-react'
 import { IncidentMenu, useIncidentMenu } from './IncidentMenu'
 import { GradeReview, reviewItem, stepLabel } from './GradeReview'
+import { useGradeWatch } from './GradeWatch'
 import { request } from './model'
 import { changedSinceGrade, RecoveryReview, RecoveryLessons, type Inventory } from './RecoveryReview'
 import { ConsoleRecovery, SetupTimer, EndLab, ResumeGuide, useSetupSeconds } from './RecoveryConsole'
@@ -471,6 +472,10 @@ export function Recovery() {
       </button>
     </div>
   )
+  const grade = useGradeWatch(
+    'recovery',
+    page === 3 && s?.mode === 'local' && !busy && !error ? s : undefined,
+  )
   if (!s) return <main>{issue || 'Opening recovery workspace…'}</main>
   const live = s.mode === 'aws',
     active = live && !['idle', 'deleted'].includes(s.env.phase)
@@ -529,12 +534,12 @@ export function Recovery() {
                 aria-current={i === page ? 'step' : undefined}
                 onClick={() => go(i)}
                 disabled={
-                  busy || (i === 3 && live && !s.report && !s.history.length && s.env.phase !== 'ready')
+                  busy || grade.blocked || (i === 3 && live && !s.report && !s.history.length && s.env.phase !== 'ready')
                 }
               >
                 <Icon />
                 {title}
-                {i === 3 && s.report && (
+                {i === 3 && s.report && !grade.blocked && (
                   <span className="count">{changedSinceGrade(s) ? 'Recheck' : s.report.score}</span>
                 )}
               </button>
@@ -545,7 +550,7 @@ export function Recovery() {
           <a className="case-switch" href={busy ? undefined : '/iam-001'}>
             IAM-001 · Permissions <ChevronRight />
           </a>
-          <button disabled={active || busy} onClick={() => ask('restart')}>
+          <button disabled={active || busy || grade.blocked} onClick={() => ask('restart')}>
             <RotateCcw />
             Restart lab
           </button>
@@ -566,14 +571,16 @@ export function Recovery() {
           <div className="crumb">
             {menu.button}
             <BookOpen />
-            <button onClick={() => go(0)} disabled={busy}>
+            <button onClick={() => go(0)} disabled={busy || grade.blocked}>
               S3-003
             </button>
             <ChevronRight />
             <strong>{steps[page]}</strong>
           </div>
           <div role="status" className="saved">
-            {busy ? (
+            {grade.blocked ? (
+              'Reload needed'
+            ) : busy ? (
               'Working…'
             ) : error ? (
               'Check workspace'
@@ -586,10 +593,13 @@ export function Recovery() {
             )}
           </div>
         </header>
-        <main id="main" tabIndex={-1} {...stepLabel('S3-003', steps[page], page === 3 && !!s.report)}>
+        <main id="main" tabIndex={-1} {...stepLabel('S3-003', steps[page], page === 3 && !!s.report && !grade.blocked)}>
+          {grade.notice}
           {issue}
-          {s.mode === 'local' && <Interrupted key={s.attempt} scenario="s3-003" state={s} viewGrade={() => go(3)} />}
-          <fieldset className="screen" disabled={busy || (s.mode === 'local' && !!error)}>
+          {s.mode === 'local' && (
+            <Interrupted key={'backup-' + s.attempt} scenario="s3-003" state={s} viewGrade={() => go(3)} />
+          )}
+          <fieldset hidden={grade.blocked} className="screen" disabled={busy || (s.mode === 'local' && !!error)}>
             {current && (
               <ExportStatus key={current.name + current.requested} s={s} transfer={current} start={start} />
             )}

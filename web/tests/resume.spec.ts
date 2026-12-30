@@ -99,3 +99,70 @@ test('Server saves still work when browser storage is blocked', async ({ page })
   await edit.click()
   await expect(page.getByRole('textbox')).toHaveValue('no-storage/')
 })
+
+for (const [incident, step, check, score] of [
+  ['iam-001', 'Debrief', 'Validate current draft', '.score'],
+  ['s3-003', 'Recovery', 'Check recovery', '.rr-result'],
+  ['trail-001', 'Selectors', 'Check coverage', '.ta-score'],
+]) {
+  test(incident + ' retires an open grade when another tab edits the attempt', async ({ page, context }) => {
+    const observer = await context.newPage()
+    await observer.goto('/' + incident)
+    await observer.locator('nav').getByRole('button', { name: step, exact: true }).click()
+    await observer.getByRole('button', { name: check, exact: true }).click()
+    await expect(observer.locator(score)).toBeVisible()
+    await page.goto('/' + incident)
+    if (incident === 'iam-001') {
+      await page.getByRole('button', { name: 'Findings', exact: true }).click()
+      const event = page.getByRole('combobox')
+      await event.selectOption((await event.inputValue()) === 'EV-004' ? 'EV-002' : 'EV-004')
+    } else if (incident === 's3-003') {
+      await page.getByRole('button', { name: 'Recovery', exact: true }).click()
+      await page.getByRole('button', { name: 'Copy local-r01 as current' }).click()
+    } else {
+      await page.getByRole('button', { name: 'Selectors', exact: true }).click()
+      await page.getByRole('textbox').fill('changed-in-another-tab/')
+    }
+    await expect(page.locator('.saved')).toHaveText('Saved locally')
+    await expect(observer.getByRole('alert')).toContainText('This grade is out of date')
+    await expect(observer.locator('.saved')).toHaveText('Reload needed')
+    await expect(observer.getByRole('button', { name: 'Restart lab' })).toBeDisabled()
+    await expect(observer.locator(score)).toBeHidden()
+    await expect(observer.getByRole('button', { name: 'Download report' })).toHaveCount(0)
+    await observer.getByRole('button', { name: 'Reload saved attempt' }).click()
+    await expect(observer.locator('.saved')).toHaveText('Saved locally')
+    await expect(observer.locator(score)).toBeHidden()
+    await expect(observer.getByRole('alert')).toHaveCount(0)
+  })
+}
+
+test('A restored audit page checks the revision even when the new score is identical', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(window, 'BroadcastChannel', { value: undefined }))
+  await page.goto('/trail-001')
+  await page.getByRole('button', { name: 'Selectors', exact: true }).click()
+  await page.getByRole('button', { name: 'Check coverage' }).click()
+  await expect(page.locator('.ta-score')).toBeVisible()
+  const before = await (await page.request.get('/api/trail')).json()
+  await page.route('**/api/trail', route => route.abort())
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await expect(page.getByRole('alert')).toContainText('Showing the last snapshot')
+  await expect(page.locator('.ta-score')).toBeVisible()
+  await page.unroute('**/api/trail')
+  const retry = page.waitForResponse(r => r.url().endsWith('/api/trail') && r.request().method() === 'GET')
+  await page.getByRole('button', { name: 'Retry connection' }).click()
+  await retry
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  const { attempt, revision, draft } = before
+  const second = await page.request.post('/api/trail', {
+    headers: { Origin: new URL(page.url()).origin },
+    data: { action: 'grade', attempt, revision, draft },
+  })
+  expect(second.ok()).toBeTruthy()
+  const updated = await second.json()
+  expect(updated.report.score).toBe(before.report.score)
+  expect(updated.history).toHaveLength(before.history.length + 1)
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })))
+  await expect(page.getByRole('alert')).toContainText('This grade is out of date')
+  const stored = await (await page.request.get('/api/trail')).json()
+  expect(stored.history).toEqual(updated.history)
+})

@@ -756,3 +756,17 @@ main {
     flex-wrap: wrap;
   }
 }
+.screen[hidden],
+.compact-status[hidden] {
+  display: none !important;
+}
+.grade-changed {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+  border-left: 4px solid var(--green);
+}
+.grade-changed h1 {
+  margin: 0;
+  font-size: 24px;
+}

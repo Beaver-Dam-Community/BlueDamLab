@@ -161,6 +161,19 @@ export function toggle(items: string[], key: string) {
 export let workspaceId = ''
 export class WorkspaceConflict extends Error {}
 
+// Only a route name crosses tabs. A receiving tab checks its local server
+// before acting. The same channel instance never receives its own messages.
+let channel: BroadcastChannel | undefined
+export function gradeChannel() {
+  if (!workspaceId || !window.BroadcastChannel) return
+  try {
+    return channel ??= new BroadcastChannel('bluedamlab/' + workspaceId)
+  } catch {
+    // Focus and page restoration still work if cross-tab messaging is blocked.
+    return undefined
+  }
+}
+
 export async function request<T>(path: string, body?: object): Promise<T> {
   const headers = new Headers({ 'Content-Type': 'application/json' })
   if (workspaceId) headers.set('X-Lab-Workspace', workspaceId)
@@ -172,5 +185,12 @@ export async function request<T>(path: string, body?: object): Promise<T> {
   if (res.status === 409) throw new WorkspaceConflict(value.error)
   if (!res.ok) throw new Error(value.error || 'The workspace could not be saved.')
   if (!body && !workspaceId) workspaceId = res.headers.get('X-Lab-Workspace') || ''
+  if (body && workspaceId) {
+    try {
+      gradeChannel()?.postMessage(path === 'trail' || path === 'recovery' ? path : 'incident')
+    } catch {
+      // A notification failure must never turn a completed write into a retry.
+    }
+  }
   return value
 }

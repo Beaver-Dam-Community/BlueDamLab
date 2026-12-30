@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Detect stale local grades across tabs and browser history. Keep the last snapshot labeled during connection loss and check again without resubmitting.
+
 - Label each practice step for assistive technology. Jump from a partial score to the first missed check and navigate the remaining items by keyboard.
 
 - Point the quick start to all three incidents on main. Check the extracted app on loopback and explain how to recover from an unavailable port or workspace.

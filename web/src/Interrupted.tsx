@@ -74,6 +74,8 @@ function backups(scenario: Scenario, attempt: number) {
     const storage = visitStorage()
     const start = prefix(scenario, attempt)
     for (const key of Object.keys(storage).filter(k => k.startsWith(start))) {
+      // A rerender during this document's active write is not a recovery.
+      if (key === pending?.key) continue
       try {
         const task = JSON.parse(storage.getItem(key) || 'null')
         if (task?.attempt !== attempt || !Number.isSafeInteger(task.revision) || task.revision < 0 ||
