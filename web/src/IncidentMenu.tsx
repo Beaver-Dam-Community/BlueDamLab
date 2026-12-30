@@ -13,17 +13,31 @@ export function useIncidentMenu() {
 
   useEffect(() => {
     const narrow = window.matchMedia('(max-width: 980px)')
+    // Display changes can blur the disappearing control before the media query
+    // fires. Remember its focus owner, but leave unrelated inputs alone.
+    let lastFocus = document.activeElement
+    const rememberFocus = () => {
+      lastFocus = document.activeElement
+    }
     const resize = () => {
+      const focused = document.activeElement === document.body ? lastFocus : document.activeElement
       if (narrow.matches) {
-        if (panel.current?.contains(document.activeElement)) trigger.current?.focus()
-      } else if (open || document.activeElement === trigger.current) {
+        if (panel.current?.contains(focused)) trigger.current?.focus()
+      } else {
+        const wasOpen = panel.current?.getAttribute('aria-modal') === 'true'
         setOpen(false)
-        panel.current?.querySelector<HTMLButtonElement>('nav [aria-current]')?.focus()
+        if (wasOpen || focused === trigger.current) {
+          panel.current?.querySelector<HTMLButtonElement>('nav [aria-current]')?.focus()
+        }
       }
     }
+    document.addEventListener('focusin', rememberFocus)
     narrow.addEventListener('change', resize)
-    return () => narrow.removeEventListener('change', resize)
-  }, [open])
+    return () => {
+      document.removeEventListener('focusin', rememberFocus)
+      narrow.removeEventListener('change', resize)
+    }
+  }, [])
 
   function dismiss() {
     setOpen(false)

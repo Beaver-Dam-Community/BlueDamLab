@@ -53,5 +53,10 @@ for (const route of ['iam-001', 's3-003', 'trail-001']) {
     await expect(page.locator('aside')).toBeHidden()
     await expect(open).toBeFocused()
     await expect(page.locator('#main')).toBeVisible()
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await expect(page.locator('nav [aria-current]')).toBeFocused()
+    await page.locator('#main').focus()
+    await page.setViewportSize({ width: 390, height: 760 })
+    await expect(page.locator('#main')).toBeFocused()
   })
 }
