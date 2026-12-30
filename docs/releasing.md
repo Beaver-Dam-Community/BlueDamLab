@@ -6,7 +6,7 @@ The source ZIP includes the offline app, both incident workspaces, classic exerc
 
 1. Use a clean checkout of the intended revision. Confirm the branch, remote and history before making any repository public. Review contributor metadata and prior revisions separately from the ZIP.
 2. Check `VERSION` in `lab.py`, the web package and lockfile, [changelog](../CHANGELOG.md) and [release notes](releases/v0.1.0-alpha.md). Confirm the original work's [license](../LICENSE) and [dependency notices](../web/THIRD_PARTY_NOTICES.txt).
-3. Follow [the test and rebuild instructions](../CONTRIBUTING.md#run-the-checks). Check the rebuilt assets against the candidate. Inspect screenshots at full size. Publish only simulated evidence or reviewed, redacted examples.
+3. Follow [the test and rebuild instructions](../CONTRIBUTING.md#run-the-checks). Run `npm run check:bundle` from `web/` to check the entire shipped UI against a fresh build before packaging. Inspect screenshots at full size. Publish only simulated evidence or reviewed, redacted examples.
 4. Inspect `git status --short`, `git diff --cached` and the tracked paths. Exclude workspace data, live reports, account identifiers, generated access templates and private configuration. Automated file checks cover only common filenames.
 5. Review the exact target of any existing release tag. Never move an existing public tag to a different revision.
 
