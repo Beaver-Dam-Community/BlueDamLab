@@ -5,6 +5,7 @@ import os
 import sqlite3
 import secrets
 import tempfile
+from contextlib import closing
 from time import monotonic
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -24,7 +25,8 @@ def dashboard(iam, recovery, verification=False, trail=None):
     """Project saved state only. Never send training records or resource identifiers here."""
     def summary(state, mode, phase):
         return dict(mode=mode, phase=phase, attempt=state["attempt"],
-                    edited=state["revision"] > 0, recheck=bool(state["history"] and not state["report"]),
+                    edited=state["revision"] > 0,
+                    recheck=bool(state.get("needsReview") or (state["history"] and not state["report"])),
                     score=state["report"]["score"] if state["report"] else None)
 
     mode = "aws" if "console" in iam else "verify" if verification else "local"
@@ -73,6 +75,14 @@ def make_server(workspace, port=0, *, aws=None, console=False, recovery_aws=None
         store = ConsoleWorkspace(workspace, aws, seed=seed)
     else:
         store = Workspace(workspace, seed=seed)
+    # A port can be reused for unrelated workspaces. Scope browser recovery to
+    # this persistent local workspace, without exposing a filesystem path.
+    workspace_id = None
+    if not (aws or recovery_aws):
+        with closing(sqlite3.connect(store.db)) as db, db:
+            db.execute("CREATE TABLE IF NOT EXISTS browser_scope (id INTEGER PRIMARY KEY, token TEXT NOT NULL)")
+            db.execute("INSERT OR IGNORE INTO browser_scope VALUES (1, ?)", (secrets.token_hex(16),))
+            workspace_id = db.execute("SELECT token FROM browser_scope WHERE id=1").fetchone()[0]
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
@@ -84,6 +94,8 @@ def make_server(workspace, port=0, *, aws=None, console=False, recovery_aws=None
             self.send_header("Content-Type", mime)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
+            if workspace_id and self.path.startswith("/api/"):
+                self.send_header("X-Lab-Workspace", workspace_id)
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Referrer-Policy", "no-referrer")
             self.send_header("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'; "
@@ -140,6 +152,9 @@ def make_server(workspace, port=0, *, aws=None, console=False, recovery_aws=None
                     return self.respond(413, {"error": "The incident draft has an invalid size."})
                 # Consume the bounded body before rejecting a disabled endpoint on Windows.
                 body = self.rfile.read(size)
+                scope = self.headers.get("X-Lab-Workspace")
+                if scope is not None and scope != workspace_id:
+                    raise Conflict("This server opened a different workspace. Reopen the original workspace.")
                 if self.path in ("/api/console", "/api/preflight", "/api/desk") and not console:
                     return self.respond(403, {"error": "Console practice is disabled."})
                 if self.path == "/api/live" and (not aws or console):

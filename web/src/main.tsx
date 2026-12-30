@@ -19,7 +19,8 @@ import { Brief } from './Brief'
 import { Evidence, Findings } from './Evidence'
 import { Debrief, Remedy, download } from './Remedy'
 import { IncidentMenu, useIncidentMenu } from './IncidentMenu'
-import { request, running } from './model'
+import { request, running, WorkspaceConflict } from './model'
+import { checkpoint, confirmed, discardPending, Interrupted, writeError } from './Interrupted'
 import type { Data, Attempt, Draft, ConsoleAction } from './model'
 import './style.css'
 import './investigation.css'
@@ -54,6 +55,7 @@ function App({ data }: { data: Data }) {
   const current = useRef(data.state)
   const queue = useRef(Promise.resolve())
   const failed = useRef(false)
+  const conflict = useRef(false)
   const reloading = useRef(false)
   const { draft } = state
   const [awsError, setAwsError] = useState('')
@@ -154,14 +156,18 @@ function App({ data }: { data: Data }) {
     if (failed.current || locked || frozen) return
     setAwsError('')
     setPending((n) => n + 1)
+    const backup = action === 'save' ? checkpoint('iam-001', current.current, { action, draft: next }) : undefined
     if (action === 'save') setState((prev) => ({ ...prev, draft: next, report: null, live: null }))
     else lock(true)
     queue.current = queue.current
       .then(async () => {
         if (failed.current) return
         const { attempt, revision } = current.current
+        const writing = action === 'validate' ? checkpoint('iam-001', current.current, { action: 'grade' }) : backup
         const response = await request<Attempt>(action, { attempt, revision, draft: next })
+        confirmed(writing, response)
         current.current = response
+        if (action === 'save') setState(prev => ({ ...prev, revision: response.revision, previous: response.previous }))
         if (action !== 'save') {
           if (action === 'restart') {
             const fresh = await request<Data>('incident')
@@ -176,7 +182,8 @@ function App({ data }: { data: Data }) {
       })
       .catch((e) => {
         failed.current = true
-        setError(e.message)
+        conflict.current = e instanceof WorkspaceConflict
+        setError(writeError(e))
       })
       .finally(() => {
         setPending((n) => n - 1)
@@ -262,6 +269,7 @@ function App({ data }: { data: Data }) {
           </header>
           <main id="main" tabIndex={-1} className={page === 0 ? 'first-step' : 'working-step'}>
             <div className="work-column">
+              <Interrupted key={state.attempt} scenario="iam-001" state={state} viewGrade={() => go(4)} />
               <div className="compact-status">
                 <BriefStatus file={file} state={state} />
               </div>
@@ -285,6 +293,7 @@ function App({ data }: { data: Data }) {
                       className="link"
                       onClick={() => {
                         reloading.current = true
+                        if (conflict.current) discardPending()
                         location.reload()
                       }}
                     >

@@ -60,7 +60,8 @@ A missing trailing slash can capture every required operation and still lose 30 
 
 - **Local** means simulated outcomes. **AWS** means a check of the selected training environment. The [recorded AWS walkthrough](overview.md) and the local screenshots describe separate attempts.
 - A score describes one snapshot. Run the checks again after editing in the console. If the server cannot complete an inspection, resolve the reported issue before relying on a saved result.
-- Recalculate a downloaded IAM JSON report with `python lab.py review iam-001-report.json`. The command uses the exported draft and the local grader. It cannot attest to an earlier AWS state.
+- Reopening local practice recalculates the current result without adding a history entry. If it differs from the saved grade, the dashboard shows **Recheck needed**. Open the incident and run the check again. Earlier entries remain historical snapshots.
+- Recalculate a local IAM, S3 or TRAIL JSON report with `python lab.py review report.json --json`. The command ignores the exported score and checks the supplied exercise inputs. A passing recalculation does not authenticate the author, prove the inputs were unchanged or attest to an AWS state.
 - S3 exports include a grade snapshot. A combined report can also include confirmed cleanup. Keep exports private because they can identify training resources. A passing grade alone never confirms cleanup.
 
 [Home](../README.md) · [IAM practice](iam-001.md) · [S3 practice](s3-003.md)

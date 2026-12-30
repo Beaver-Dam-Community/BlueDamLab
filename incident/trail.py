@@ -6,7 +6,7 @@ from contextlib import closing
 from datetime import datetime, timezone
 from io import StringIO
 
-from .store import Conflict
+from .store import Conflict, verify_report
 
 S3 = "arn:aws:s3:::"
 DESKS = (("Claims", "claims"), ("Dispatch", "manifests"), ("Returns", "returns"))
@@ -172,7 +172,12 @@ class Trail:
 
     def state(self):
         with closing(sqlite3.connect(self.db)) as db:
-            return self._read(db)
+            state = self._read(db)
+        if state["report"] is not None:
+            expected = evaluate(state["seed"], state["draft"])
+            expected["checked"] = state["history"][-1]["checked"] if state["history"] else None
+            return verify_report(state, expected)
+        return state
 
     @staticmethod
     def view(state):

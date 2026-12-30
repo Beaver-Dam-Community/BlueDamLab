@@ -1319,3 +1319,13 @@ dialog .group {
   color: var(--green);
   background: #e7f6f0;
 }
+dialog[aria-labelledby="resume-title"] pre {
+  max-height: 32vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+dialog[aria-labelledby="resume-title"] .group {
+  flex-wrap: wrap;
+  margin-top: 1rem;
+}

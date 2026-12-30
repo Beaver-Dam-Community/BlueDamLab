@@ -158,14 +158,19 @@ export function toggle(items: string[], key: string) {
   return items.includes(key) ? items.filter((i) => i !== key) : [...items, key]
 }
 
+export let workspaceId = ''
+export class WorkspaceConflict extends Error {}
+
 export async function request<T>(path: string, body?: object): Promise<T> {
+  const headers = new Headers({ 'Content-Type': 'application/json' })
+  if (workspaceId) headers.set('X-Lab-Workspace', workspaceId)
   const res = await fetch(
     '/api/' + path,
-    body
-      ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
-      : {},
+    body ? { method: 'POST', headers, body: JSON.stringify(body) } : {},
   )
   const value = await res.json()
+  if (res.status === 409) throw new WorkspaceConflict(value.error)
   if (!res.ok) throw new Error(value.error || 'The workspace could not be saved.')
+  if (!body && !workspaceId) workspaceId = res.headers.get('X-Lab-Workspace') || ''
   return value
 }

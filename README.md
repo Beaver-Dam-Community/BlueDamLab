@@ -45,9 +45,21 @@ The new TRAIL-001 investigation is local only. Use the [main branch ZIP](https:/
 
 All three incidents use synthetic evidence. The dashboard at `/` links to `/iam-001`, `/s3-003` and `/trail-001`. Each saves its own attempts under `.lab/`. For a repeatable browser address, use `python lab.py web --port 8787`. The browser remembers your step at that address if storage is enabled. Use `python lab.py --workspace ../practice-two web` for a separate set of attempts.
 
+### Resume interrupted local practice
+
+Open the same workspace to continue from the last server save. If the connection dropped while saving, use the same browser profile and port. A recovery dialog can offer these choices when browser storage is available.
+
+- **Restore draft** saves the pending IAM or TRAIL answers. Preview them first. If another tab already changed the attempt, download the backup for reference and keep the newer version.
+- **Retry copy** or **Retry selection** repeats an unconfirmed S3 action only on the unchanged revision. Check for a new version before copying again. Deletions and restarts are never replayed.
+- **View saved grade** opens a completed check after a lost response. If no grade was recorded, review the answers and check again.
+
+The browser removes acknowledged backups and ignores pending backups older than seven days. Normal saves still work with browser storage disabled. A temporary demo keeps recovery data in its tab and discards the workspace when the server stops. AWS sessions do not use this retry flow.
+
 ## What a grade tells you
 
 Removing a shared policy can leave a second grant in place. Restoring the correct file can still destroy the audit trail. The [grader](docs/grading.md) checks those outcomes separately. Multiple repairs can earn 100 points. A score describes the state at the time of the check.
+
+When you reopen a local incident, the server checks the saved result against the current grader. If they disagree, the dashboard asks for a recheck. You can also recalculate a local JSON report from any of the three incidents with `python lab.py review report.json`. Replace `report.json` with the downloaded file name.
 
 ![Local S3 debrief showing the change from 60 to 100 and all seven checks](docs/screenshots/s3-debrief.png)
 

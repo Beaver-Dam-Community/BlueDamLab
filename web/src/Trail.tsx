@@ -18,7 +18,8 @@ import {
   X,
 } from 'lucide-react'
 import { IncidentMenu, useIncidentMenu } from './IncidentMenu'
-import { request } from './model'
+import { request, WorkspaceConflict } from './model'
+import { checkpoint, confirmed, discardPending, Interrupted, writeError } from './Interrupted'
 import { isDemo, scopedKey, visitStorage } from './visitStorage'
 import './trail.css'
 
@@ -518,6 +519,7 @@ export function Trail() {
   const queue = useRef(Promise.resolve())
   const version = useRef(0)
   const failed = useRef(false)
+  const conflict = useRef(false)
   const reloading = useRef(false)
   useEffect(() => {
     request<Shift>('trail')
@@ -555,6 +557,8 @@ export function Trail() {
   function submit(action: 'save' | 'grade' | 'restart', draft: Draft | null) {
     if (!s || busy || failed.current) return
     const ticket = ++version.current
+    const backup = action === 'save' && draft
+      ? checkpoint('trail-001', saved.current || s, { action, draft }) : undefined
     wait(true)
     if (action !== 'save') lock(true)
     else if (draft) set({ ...s, draft, report: null })
@@ -562,7 +566,9 @@ export function Trail() {
       .then(async () => {
         if (!saved.current || failed.current) return
         const { attempt, revision } = saved.current
+        const writing = action === 'grade' ? checkpoint('trail-001', saved.current, { action }) : backup
         const next = await request<Shift>('trail', { action, attempt, revision, draft })
+        confirmed(writing, next)
         saved.current = next
         if (ticket === version.current) {
           set(next)
@@ -571,7 +577,8 @@ export function Trail() {
       })
       .catch((e) => {
         failed.current = true
-        fail(e instanceof Error ? e.message : 'Could not save the current draft.')
+        conflict.current = e instanceof WorkspaceConflict
+        fail(writeError(e))
       })
       .finally(() => {
         if (ticket === version.current) {
@@ -659,6 +666,7 @@ export function Trail() {
           </div>
         </header>
         <main id="main" tabIndex={-1}>
+          <Interrupted key={s.attempt} scenario="trail-001" state={s} viewGrade={() => go(3)} />
           {error && (
             <div role="alert" className="notice">
               {error}
@@ -669,6 +677,7 @@ export function Trail() {
                 className="secondary"
                 onClick={() => {
                   reloading.current = true
+                  if (conflict.current) discardPending()
                   location.reload()
                 }}
               >

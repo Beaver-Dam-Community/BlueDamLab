@@ -501,7 +501,7 @@ def main(argv=None, *, workspace: Path = ROOT / ".lab") -> int:
     acknowledge = commands.add_parser("acknowledge-cleanup", help="Release a stopped check after manual cleanup")
     acknowledge.add_argument("--aws-console", action="store_true", help="Unlock a manually cleaned console lab")
     acknowledge.add_argument("stack", help="Exact stack name after independently confirming deletion")
-    review = commands.add_parser("review", help="Regrade a downloaded IAM-001 or TRAIL-001 report locally")
+    review = commands.add_parser("review", help="Regrade an IAM-001, S3-003 or TRAIL-001 local JSON report")
     review.add_argument("file", type=Path)
     review.add_argument("--json", action="store_true", help="Print the recalculated score and decisions")
     browser.add_argument("scenario", nargs="?", help="Open directly to an exercise")
@@ -605,13 +605,16 @@ def main(argv=None, *, workspace: Path = ROOT / ".lab") -> int:
         if args.command == "review":
             from incident.iam import case_file, grade
             record = read_json(args.file)
-            if isinstance(record, dict) and record.get("scenario") == "trail-001":
-                from incident.trail import review
+            if isinstance(record, dict) and record.get("scenario") in ("trail-001", "s3-003"):
+                if record["scenario"] == "s3-003":
+                    from incident.recovery import review
+                else:
+                    from incident.trail import review
                 result = review(record)
                 if args.json:
                     print(json.dumps(result))
                 else:
-                    print(f"TRAIL-001 | Local replay | {result['score']}/100")
+                    print(f"{record['scenario'].upper()} | Local replay | {result['score']}/100")
                     for item in result["checks"]:
                         print(f"{item['name']} | {item['points']}/{item['max']} {item['detail']}")
                 return 0 if result["passed"] else 1

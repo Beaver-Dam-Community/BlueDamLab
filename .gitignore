@@ -30,6 +30,7 @@ crash.*.log
 s3-003.*.lock
 iam-001-report*.json
 iam-001-draft*.json
+*-interrupted-a*.json
 iam-001-incident*.md
 s3-003-aws-*.json
 s3-003-aws-*.html

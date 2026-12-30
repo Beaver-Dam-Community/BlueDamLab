@@ -15,7 +15,8 @@ function snapshot(s: Session) {
     env.phase === 'deleted'
       ? { bucket: env.bucket, region: env.region, ended: env.ended, ...env.cleanup }
       : undefined
-  return { scenario: 's3-003', mode, attempt, receipt, signed, events, versions, report, history, cleanup }
+  const replay = mode === 'local' ? { schema: 'bluedamlab.s3.v1', replay: s.replay } : {}
+  return { scenario: 's3-003', mode, attempt, receipt, signed, events, versions, report, history, cleanup, ...replay }
 }
 
 const style = `

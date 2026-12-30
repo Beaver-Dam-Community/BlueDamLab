@@ -8,7 +8,7 @@ from contextlib import closing
 from datetime import datetime, timezone
 from itertools import permutations
 
-from .store import Conflict
+from .store import Conflict, verify_report
 from .console import operation_lock
 
 KEY = "register.json"
@@ -122,6 +122,35 @@ def local_snapshot(state):
                 sibling=state["sibling"], status_count=1, markers=0, versioning=True)
 
 
+def review(record):
+    """Rebuild every simulated object from the fixture, ignoring exported scores."""
+    if (record.get("scenario") != "s3-003" or record.get("schema") != "bluedamlab.s3.v1"
+            or record.get("mode") != "local"):
+        raise ValueError("Choose a new S3-003 local JSON report with replay data.")
+    replay = record.get("replay")
+    if not isinstance(replay, dict) or set(replay) != {"seed", "copies", "removed", "choice", "event"}:
+        raise ValueError("Incomplete S3 recovery evidence.")
+    seed, copies, removed = replay["seed"], replay["copies"], replay["removed"]
+    if (type(seed) is not int or not 0 <= seed < FOLLOW_UP + 1_000_000_000
+            or not isinstance(copies, list) or len(copies) > 40
+            or any(type(i) is not int or i not in range(3) for i in copies)
+            or replay["choice"] not in ("", *REFS) or replay["event"] not in ("", *EVENT_IDS)):
+        raise ValueError("Invalid S3 recovery evidence.")
+    originals = ["local-" + ref for ref in layout(seed)[0]]
+    ids = originals + [f"local-copy-{i + 1}" for i in range(len(copies))]
+    if (not isinstance(removed, list) or len(removed) > len(ids)
+            or any(item not in ids for item in removed) or len(set(removed)) != len(removed)):
+        raise ValueError("Invalid removed version list.")
+    state = dict(replay, originals=originals, sibling="local-status")
+    receipt, docs = fixture(seed)
+    signed, events = trail(seed)
+    versions = [dict(ref=v[6:], version=v, content=json.loads(d)) for v, d in zip(originals, docs)]
+    if (record.get("receipt") != receipt or record.get("signed") != signed
+            or record.get("events") != [list(row) for row in events] or record.get("versions") != versions):
+        raise ValueError("The receipt or original evidence does not match this shift.")
+    return evaluate(state, local_snapshot(state))
+
+
 def inventory(state, snap):
     """Only expose version metadata and matches to known training bytes."""
     _, documents = fixture(state["seed"])
@@ -203,6 +232,7 @@ def public(state, aws):
                              version=state["originals"][i] if i < len(state["originals"]) else "")
                         for i, d in enumerate(docs)]
     if not aws:
+        view["replay"] = {k: state[k] for k in ("seed", "copies", "removed", "choice", "event")}
         snap = local_snapshot(state)
         view["observation"] = inventory(state, snap)
         view["objects"] = [dict(version=k, content=json.loads(v), current=k == snap["current"])
@@ -227,7 +257,15 @@ class Recovery:
 
     def view(self):
         with closing(sqlite3.connect(self.db)) as db:
-            return public(self._read(db), self.aws)
+            state = self._read(db)
+        view = public(state, self.aws)
+        if not self.aws and state["report"] is not None:
+            expected = evaluate(state, local_snapshot(state))
+            # Reuse the original observation time, never the time of this replay.
+            checked = state["history"][-1]["checked"] if state["history"] else None
+            expected["checked"] = expected["inventory"]["observed"] = checked
+            return verify_report(view, expected)
+        return view
 
     def action(self, payload):
         try:

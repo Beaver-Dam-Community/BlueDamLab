@@ -28,7 +28,9 @@ def main():
         if (not info.startswith(b"100") or path.is_absolute() or ".." in path.parts
                 or set(path.parts) & {".lab", ".aws", ".venv", "dist", "node_modules", ".terraform", "__pycache__"}
                 or path.suffix in {".pem", ".key", ".sqlite3", ".tfstate", ".tfvars", ".zip", ".log", ".pyc"}
-                or path.name.startswith((".env", "s3-003-aws-", "iam-001-report", "trail-001-local-", "trail-001-draft-"))
+                or path.match("*-interrupted-a*.json")
+                or path.name.startswith((".env", "s3-003-aws-", "s3-003-local-", "iam-001-report", "iam-001-draft",
+                                         "trail-001-local-", "trail-001-draft-"))
                 or path.name in {"s3003-roles.json", "iam001-access.json"}):
             sys.exit(f"Review excluded file in index: {path}")
 
@@ -50,7 +52,7 @@ def main():
         root = temp / name
         # No virtual environment dependencies or site packages in the learner path.
         python = [sys.executable, "-E", "-S", "-B"]
-        for suite in ("test_release.py", "test_demo.py", "test_audit_incident.py"):
+        for suite in ("test_release.py", "test_demo.py", "test_audit_incident.py", "test_interrupted.py"):
             subprocess.run([*python, "-m", "unittest", "discover", "-s", "tests", "-p", suite],
                            cwd=root, check=True)
         subprocess.run([*python, "lab.py", "verify"], cwd=root, check=True)

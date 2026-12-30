@@ -1,5 +1,6 @@
 import { isDemo, scopedKey, visitStorage } from './visitStorage'
 import { useEffect, useRef, useState } from 'react'
+import { checkpoint, confirmed, Interrupted, writeError } from './Interrupted'
 import {
   ArrowRight,
   BookOpen,
@@ -43,6 +44,7 @@ type Result = {
   checks: { name: string; passed: boolean; points: number; max: number; detail: string }[]
 }
 export type Session = {
+  replay?: { seed: number; copies: number[]; removed: string[]; choice: string; event: string }
   revision: number
   attempt: number
   mode: 'aws' | 'local'
@@ -338,6 +340,12 @@ function Debrief({ s, act, ask, start }: { s: Session; act: Act; ask: Confirm; s
       )}
       {!r && <EndLab s={s} ask={ask} />}
       <RecoveryReview s={s} act={act} debrief />
+      {r && s.mode === 'local' && (
+        <p>
+          Recheck a downloaded JSON report with <code>python lab.py review report.json</code>.
+          Use your file name. Replay rebuilds the versions and scores all seven checks offline.
+        </p>
+      )}
       {s.history.length > 0 && (
         <details className="card pad">
           <summary>Check history · {s.history.map((h) => h.score).join(' → ')}</summary>
@@ -401,6 +409,10 @@ export function Recovery() {
     if (!s || busy) return
     wait(true)
     fail('')
+    const backup = s.mode !== 'local' ? undefined : action === 'grade'
+      ? checkpoint('s3-003', s, { action })
+      : action === 'copy' || action === 'choose' || action === 'cite'
+        ? checkpoint('s3-003', s, { action, value, copyNumber: action === 'copy' && s.replay ? s.replay.copies.length + 1 : undefined }) : undefined
     try {
       const next = await request<Session>('recovery', {
         action,
@@ -408,6 +420,7 @@ export function Recovery() {
         attempt: s.attempt,
         revision: s.revision,
       })
+      confirmed(backup, next)
       if (next.env.phase === 'idle' && s.verifiedAccount && (action === 'choose' || action === 'cite')) {
         next.verifiedAccount = s.verifiedAccount
       }
@@ -431,7 +444,7 @@ export function Recovery() {
           verifiedAccount: undefined,
           observation: action === 'refresh' ? undefined : s.observation,
         })
-      fail(e instanceof Error ? e.message : 'Please retry.')
+      fail(s.mode === 'local' ? writeError(e) : e instanceof Error ? e.message : 'Please retry.')
     } finally {
       wait(false)
     }
@@ -567,7 +580,8 @@ export function Recovery() {
         </header>
         <main id="main" tabIndex={-1}>
           {issue}
-          <fieldset className="screen" disabled={busy}>
+          {s.mode === 'local' && <Interrupted key={s.attempt} scenario="s3-003" state={s} viewGrade={() => go(3)} />}
+          <fieldset className="screen" disabled={busy || (s.mode === 'local' && !!error)}>
             {current && (
               <ExportStatus key={current.name + current.requested} s={s} transfer={current} start={start} />
             )}

@@ -13,6 +13,25 @@ class Conflict(Exception):
     pass
 
 
+def verify_report(state, expected, *, newest_first=False):
+    """Reject a stale current grade without replacing a learner's data on read."""
+    saved = state["report"]
+    history = state["history"]
+    latest = history[0 if newest_first else -1] if history else {}
+    same_revision = latest.get("revision", state["revision"]) == state["revision"]
+    points = None
+    if not newest_first and "points" in latest:
+        points = {check["name"]: check["points"] for check in expected["checks"]}
+        if isinstance(latest["points"], list):
+            points = list(points.values())
+    if (same_revision and latest.get("score") == expected["score"] and latest.get("points") == points
+            and json.dumps(saved, sort_keys=True) == json.dumps(expected, sort_keys=True)):
+        return state
+    # Keep immutable history on disk. Do not present a disputed grade as the
+    # baseline for a comparison in this view.
+    return dict(state, report=None, needsReview=True, history=[], **({"previous": None} if newest_first else {}))
+
+
 class Workspace:
     def __init__(self, root, *, seed=0):
         self.db = root / "iam-001.incident.sqlite3"
@@ -52,7 +71,11 @@ class Workspace:
     def state(self):
         with closing(sqlite3.connect(self.db)) as db:
             db.execute("BEGIN")
-            return self._read(db)
+            state = self._read(db)
+        if state["report"] is not None and "console" not in state and not state["live"]:
+            expected = iam.grade(self.case_for(state["seed"]), state["draft"])
+            return verify_report(state, expected, newest_first=True)
+        return state
 
     def _read(self, db):
         attempt, revision, raw, submitted = db.execute(
@@ -67,7 +90,7 @@ class Workspace:
         return {"attempt": attempt, "revision": revision, "draft": draft, "seed": seed[0] if seed else 0,
                 "previous": {"score": last["score"], "checks": last["checks"]} if last else None,
                 "live": self.live(db, attempt, revision),
-                "report": json.loads(history[0][1]) if submitted else None,
+                "report": json.loads(history[0][1]) if submitted and history else None,
                 "history": [{"revision": r, "score": json.loads(report)["score"], "time": when}
                             for r, report, when in history]}
 
