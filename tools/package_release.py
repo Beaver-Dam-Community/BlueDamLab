@@ -53,7 +53,7 @@ def main():
         # No virtual environment dependencies or site packages in the learner path.
         python = [sys.executable, "-E", "-S", "-B"]
         for suite in ("test_release.py", "test_first_run.py", "test_demo.py", "test_audit_incident.py",
-                      "test_interrupted.py"):
+                      "test_interrupted.py", "test_review.py"):
             subprocess.run([*python, "-m", "unittest", "discover", "-s", "tests", "-p", suite],
                            cwd=root, check=True)
         subprocess.run([*python, "lab.py", "verify"], cwd=root, check=True)

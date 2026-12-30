@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Compare a saved local grade with an independent replay using `python lab.py review report.json --compare`. Identify changed decisions even when the total stays the same.
+
 - Detect stale local grades across tabs and browser history. Keep the last snapshot labeled during connection loss and check again without resubmitting.
 
 - Label each practice step for assistive technology. Jump from a partial score to the first missed check and navigate the remaining items by keyboard.

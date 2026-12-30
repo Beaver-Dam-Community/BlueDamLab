@@ -68,9 +68,13 @@ test('S3 recovers one copy, handles a lost grade response and independently repl
   const report = JSON.parse(await readFile(file, 'utf8'))
   expect(report.history).toHaveLength(1)
   expect(report.report.versions).toBe(4)
-  const replay = spawnSync('python', ['../lab.py', 'review', file, '--json'], { encoding: 'utf8' })
+  const replay = spawnSync('python', ['-E', '-S', '../lab.py', 'review', file, '--compare', '--json'], {
+    encoding: 'utf8',
+  })
   expect(replay.status, replay.stderr).toBe(1)
-  expect(JSON.parse(replay.stdout).checks).toEqual(report.report.checks)
+  const recalculated = JSON.parse(replay.stdout)
+  expect(recalculated.comparison).toEqual({ matches: true, differences: [] })
+  expect(recalculated.checks).toEqual(report.report.checks)
 
   await button('Review recovery').click()
   await page.route('**/api/recovery', async route => {

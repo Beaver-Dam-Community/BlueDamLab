@@ -503,6 +503,8 @@ def main(argv=None, *, workspace: Path = ROOT / ".lab") -> int:
     acknowledge.add_argument("stack", help="Exact stack name after independently confirming deletion")
     review = commands.add_parser("review", help="Regrade an IAM-001, S3-003 or TRAIL-001 local JSON report")
     review.add_argument("file", type=Path)
+    review.add_argument("--compare", action="store_true",
+                        help="Compare the saved local grade with replay. Exit 3 if the results differ.")
     review.add_argument("--json", action="store_true", help="Print the recalculated score and decisions")
     browser.add_argument("scenario", nargs="?", help="Open directly to an exercise")
     browser.add_argument("--port", type=int, default=0, help="Local port (default: choose an available port)")
@@ -603,33 +605,17 @@ def main(argv=None, *, workspace: Path = ROOT / ".lab") -> int:
             print("Local reservation released. This command made no AWS calls.")
             return 0
         if args.command == "review":
-            from incident.iam import case_file, grade
+            from incident.review import compare_grade, recalculate, summary as review_summary
             record = read_json(args.file)
-            if isinstance(record, dict) and record.get("scenario") in ("trail-001", "s3-003"):
-                if record["scenario"] == "s3-003":
-                    from incident.recovery import review
-                else:
-                    from incident.trail import review
-                result = review(record)
-                if args.json:
-                    print(json.dumps(result))
-                else:
-                    print(f"{record['scenario'].upper()} | Local replay | {result['score']}/100")
-                    for item in result["checks"]:
-                        print(f"{item['name']} | {item['points']}/{item['max']} {item['detail']}")
-                return 0 if result["passed"] else 1
-            if not isinstance(record, dict) or record.get("scenario") != "iam-001":
-                raise ValueError("Choose an IAM-001 incident report.")
-            draft = record.get("draft")
-            if isinstance(draft, dict):
-                draft.setdefault("citations", [])  # Regrade older exports against the current rubric.
-            result = grade(case_file(record.get("seed", 0)), draft)
+            result = recalculate(record)
+            if args.compare:
+                result["comparison"] = compare_grade(record, result)
             if args.json:
                 print(json.dumps(result))
             else:
-                print(f"IAM-001 | Incident review | {result['score']}/100")
-                for item in result["categories"]:
-                    print(f"{item['name']} | {item['points']}/{item['max']} {item['hint']}".rstrip())
+                print("\n".join(review_summary(record["scenario"], result)))
+            if args.compare and not result["comparison"]["matches"]:
+                return 3
             return 0 if result["passed"] else 1
         if args.command == "web":
             if args.scenario == "trail-001" and not (args.classic or args.all or args.edit_workspace or args.predict_first):

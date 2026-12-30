@@ -74,7 +74,7 @@ The browser removes acknowledged backups and ignores pending backups older than 
 
 Removing a shared policy can leave a second grant in place. Restoring the correct file can still destroy the audit trail. The [grader](docs/grading.md) checks those outcomes separately. Multiple repairs can earn 100 points. A score describes the state at the time of the check.
 
-When you reopen a local incident, the server checks the saved result against the current grader. If they disagree, the dashboard asks for a recheck. You can also recalculate a local JSON report from any of the three incidents with `python lab.py review report.json`. Replace `report.json` with the downloaded file name.
+When you reopen a local incident, the server checks the saved result against the current grader. If they disagree, the dashboard asks for a recheck. To [compare a downloaded grade](docs/grading.md#compare-a-downloaded-grade) with an independent replay, run `python lab.py review report.json --compare`. Replace `report.json` with the downloaded file name. All three local incidents support this check.
 
 ![Local S3 debrief showing the change from 60 to 100 and all seven checks](docs/screenshots/s3-debrief.png)
 

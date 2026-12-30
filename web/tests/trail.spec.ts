@@ -93,8 +93,9 @@ test('Audit a gap, test an overbroad repair, export a passing log and resume', a
   const path = await (await savedFile).path()
   const report = JSON.parse(await readFile(path, 'utf8'))
   const recalculated = JSON.parse(
-    execFileSync('python', ['-E', '-S', '../lab.py', 'review', path, '--json'], { encoding: 'utf8' }),
+    execFileSync('python', ['-E', '-S', '../lab.py', 'review', path, '--compare', '--json'], { encoding: 'utf8' }),
   )
+  expect(recalculated.comparison).toEqual({ matches: true, differences: [] })
   expect(recalculated.checks).toEqual(report.report.checks)
   await page.getByText('Verify a downloaded report').click()
   const verify = page.getByLabel('Verify saved report')

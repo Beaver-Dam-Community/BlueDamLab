@@ -181,9 +181,12 @@ test('Investigate, repair in two steps and resume a case', async ({ page }) => {
   const report = JSON.parse(readFileSync(await file.path(), 'utf8'))
   expect(report.report.score).toBe(100)
   expect(report.draft.event).toBe('EV-004')
-  const recalculated = JSON.parse(
-    execFileSync('python', ['-E', '-S', '../lab.py', 'review', await file.path(), '--json'], { encoding: 'utf8' }),
+  const { comparison, ...recalculated } = JSON.parse(
+    execFileSync('python', ['-E', '-S', '../lab.py', 'review', await file.path(), '--compare', '--json'], {
+      encoding: 'utf8',
+    }),
   )
+  expect(comparison).toEqual({ matches: true, differences: [] })
   expect(recalculated).toEqual(report.report)
   const verify = page.getByLabel('Verify saved report')
   const details = page.locator('.exports .verify-report')

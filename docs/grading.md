@@ -68,4 +68,24 @@ When a grade is below 100, the **Review** button in the score panel jumps to the
 - Recalculate a local IAM, S3 or TRAIL JSON report with `python lab.py review report.json --json`. The command ignores the exported score and checks the supplied exercise inputs. A passing recalculation does not authenticate the author, prove the inputs were unchanged or attest to an AWS state.
 - S3 exports include a grade snapshot. A combined report can also include confirmed cleanup. Keep exports private because they can identify training resources. A passing grade alone never confirms cleanup.
 
-[Home](../README.md) · [IAM practice](iam-001.md) · [S3 practice](s3-003.md)
+## Compare a downloaded grade
+
+Save the JSON report from a local debrief. In the project folder, replace `report.json` with its path. The original file stays unchanged.
+
+```console
+python lab.py review report.json --compare
+python lab.py review report.json --compare --json
+```
+
+The grader first calculates a new result from the exercise inputs. It then compares the saved `report` with the new grade. A match can describe a partial repair. A mismatch can occur even with the same score, for example when the audit log contains different events. The JSON response includes `comparison.matches` and the affected sections in `comparison.differences`.
+
+| Exit code | Meaning with `--compare` |
+| --- | --- |
+| 0 | The saved and recalculated grades match and the repair passed. |
+| 1 | The grades match and the repair still needs work. |
+| 2 | The input could not be reviewed. Choose a complete local JSON report. |
+| 3 | The saved grade differs from the new result. Check the listed sections and the grader version. |
+
+The comparison ignores the time the grader ran and the S3 inventory observation time. It retains event times and checks individual decisions and explanations. It does not compare the whole file, authenticate its origin, or verify AWS activity. To see the new score alone, omit `--compare`. For an exact file comparison, use the verification control in the browser.
+
+[Home](../README.md) · [IAM practice](iam-001.md) · [S3 practice](s3-003.md) · [Audit practice](trail-001.md)
