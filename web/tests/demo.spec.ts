@@ -19,7 +19,7 @@ test('Demo runs offline, keeps normal visits separate and grades the full recove
   }
   await page.goto('/')
   await expect(page.getByText(/Offline demo · Temporary workspace/)).toBeVisible()
-  await expect(page.getByText('Not started')).toHaveCount(2)
+  await expect(page.getByText('Not started')).toHaveCount(3)
   const s3 = page.getByRole('link', { name: /S3-003/ })
   await s3.click()
   await button('Review evidence').click()

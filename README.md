@@ -2,7 +2,7 @@
 
 ![BlueDamLab · Cloud Defense Lab — Practice the fix. Prove the service still works.](docs/brand/bluedamlab.svg)
 
-**Can dispatch still read the right file after your repair?** BlueDamLab is a solo AWS defense lab. Investigate a fictional handover, change a policy or restore a file, then check the result from the service user's perspective. Python grades each decision and explains where you lost points.
+**Can dispatch still read the right file after your repair?** BlueDamLab is a solo AWS defense lab. Investigate a fictional handover, repair permissions, restore a file or close a gap in audit coverage, then check the result from the service user's perspective. Python grades each decision and explains where you lost points.
 
 [Quick start](#quick-start) · [Five-minute demo](docs/demo.md) · [Watch the demo (2:26)](https://github.com/Beaver-Dam-Community/BlueDamLab/releases/download/v0.1.0-alpha/BlueDamLab-S3-003.mp4) · [Scoring](docs/grading.md) · [AWS practice](docs/aws-practice.md) · [Architecture](docs/architecture.md) · [v0.1.0-alpha](docs/releases/v0.1.0-alpha.md)
 
@@ -16,13 +16,13 @@ python lab.py web
 
 On Windows you can use `py -3 lab.py web`. On macOS or Linux, use `python3 lab.py web` if needed. Open the `http://127.0.0.1:…/` address printed in the terminal. The dashboard should say **Local practice**.
 
-![Local incident dashboard showing IAM-001 and S3-003](docs/screenshots/dashboard.png)
+![Main branch dashboard showing IAM-001, S3-003 and TRAIL-001](docs/screenshots/dashboard.png)
 
 ### Try the recorded case on main
 
 Run `python lab.py demo` from the **main branch** to start the same East-to-West investigation every time. Open the printed address and choose **S3-003**. Download your report before pressing Ctrl+C. The demo uses a temporary folder and leaves your regular attempts alone.
 
-The original v0.1.0-alpha ZIP supports `python lab.py web` with randomized records. See the [five-minute guide](docs/demo.md) for both paths.
+The new TRAIL-001 investigation is local only. Use the [main branch ZIP](https://github.com/Beaver-Dam-Community/BlueDamLab/archive/refs/heads/main.zip) for the three-incident dashboard. The original v0.1.0-alpha ZIP supports `python lab.py web` with randomized records. See the [five-minute guide](docs/demo.md) for both paths.
 
 ### Try the first check
 
@@ -37,8 +37,9 @@ The original v0.1.0-alpha ZIP supports `python lab.py web` with randomized recor
 | --- | --- | --- |
 | [IAM-001 · The Forgotten Permission](docs/iam-001.md) | Remove both unexpected writes. Keep four legitimate operations working across two desks. | `python lab.py web iam-001` |
 | [S3-003 · The Last Approved Register](docs/s3-003.md) | Restore the approved bytes, preserve every original and verify the ordinary dispatch read. | `python lab.py web s3-003` |
+| [TRAIL-001 · The Missing Audit Trail](docs/trail-001.md) | Find an audit gap, repair collection and verify a new batch while excluding unrelated events. | `python lab.py web trail-001` |
 
-Both incidents use synthetic evidence. Start with either one. The dashboard at `/` links to `/iam-001` and `/s3-003`. Each saves its own attempts under `.lab/`. For a repeatable browser address, use `python lab.py web --port 8787`. The browser remembers your step at that address if storage is enabled. Use `python lab.py --workspace ../practice-two web` for a separate set of attempts.
+All three incidents use synthetic evidence. The dashboard at `/` links to `/iam-001`, `/s3-003` and `/trail-001`. Each saves its own attempts under `.lab/`. For a repeatable browser address, use `python lab.py web --port 8787`. The browser remembers your step at that address if storage is enabled. Use `python lab.py --workspace ../practice-two web` for a separate set of attempts.
 
 ## What a grade tells you
 

@@ -12,6 +12,7 @@ from pathlib import Path
 from lab_json import decode_json
 from .store import Workspace, Conflict
 from .recovery import Recovery
+from .trail import Trail
 
 
 STATIC = Path(__file__).with_name("static")
@@ -19,7 +20,7 @@ TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=u
          ".woff2": "font/woff2", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml"}
 
 
-def dashboard(iam, recovery, verification=False):
+def dashboard(iam, recovery, verification=False, trail=None):
     """Project saved state only. Never send training records or resource identifiers here."""
     def summary(state, mode, phase):
         return dict(mode=mode, phase=phase, attempt=state["attempt"],
@@ -29,6 +30,7 @@ def dashboard(iam, recovery, verification=False):
     mode = "aws" if "console" in iam else "verify" if verification else "local"
     env = iam.get("console") or iam.get("live") or {}
     return {
+        **({"trail": dict(summary(trail, "local", "local"), seed=trail["seed"])} if trail else {}),
         "iam": dict(summary(iam, mode, env.get("phase", "idle")), seed=iam["seed"]),
         "s3": summary(recovery, recovery["mode"], recovery["env"]["phase"]),
     }
@@ -51,7 +53,8 @@ def make_server(workspace, port=0, *, aws=None, console=False, recovery_aws=None
         raise ValueError("Build the incident UI with npm ci and npm run build in web/.")
     files = {"/" + path.relative_to(STATIC).as_posix(): path for path in STATIC.rglob("*")
              if path.is_file() and path.suffix in TYPES and path.resolve().is_relative_to(STATIC.resolve())}
-    files["/"] = files["/iam-001"] = files["/s3-003"] = STATIC / "index.html"
+    files["/"] = files["/iam-001"] = files["/s3-003"] = files["/trail-001"] = STATIC / "index.html"
+    trail = Trail(workspace, demo=demo)
     recovery = Recovery(workspace, recovery_aws, demo=demo)
     fixed = None if demo else os.environ.get("CDL_CASE_SEED")
     seed = int(fixed) if fixed else None
@@ -93,9 +96,14 @@ def make_server(workspace, port=0, *, aws=None, console=False, recovery_aws=None
                 if demo_id and path == STATIC / "index.html":
                     body = body.replace(b"<html ", f'<html data-demo="{demo_id}" '.encode(), 1)
                 return self.respond(200, body, TYPES[path.suffix])
+            if self.path == "/api/trail":
+                try:
+                    return self.respond(200, trail.view(trail.state()))
+                except (sqlite3.Error, OSError, ValueError, KeyError):
+                    return self.respond(503, {"error": "Could not read the audit workspace."})
             if self.path == "/api/dashboard":
                 try:
-                    return self.respond(200, dashboard(store.state(), recovery.view(), bool(aws)))
+                    return self.respond(200, dashboard(store.state(), recovery.view(), bool(aws), trail.state()))
                 except (sqlite3.Error, OSError, ValueError, KeyError):
                     return self.respond(503, {"error": "Could not read the saved attempts."})
             if self.path == "/api/recovery":
@@ -111,7 +119,7 @@ def make_server(workspace, port=0, *, aws=None, console=False, recovery_aws=None
         def do_POST(self):
             if self.headers.get("Host") != self.host or self.headers.get("Origin") != "http://" + self.host:
                 return self.respond(403, {"error": "Use the local incident page."})
-            if self.path not in ("/api/recovery", "/api/save", "/api/validate", "/api/restart", "/api/live", "/api/console", "/api/preflight", "/api/desk"):
+            if self.path not in ("/api/trail", "/api/recovery", "/api/save", "/api/validate", "/api/restart", "/api/live", "/api/console", "/api/preflight", "/api/desk"):
                 return self.respond(404, {"error": "Unknown action."})
             if self.headers.get_content_type() != "application/json":
                 return self.respond(415, {"error": "Send a JSON object."})
@@ -133,6 +141,8 @@ def make_server(workspace, port=0, *, aws=None, console=False, recovery_aws=None
                 if self.path == "/api/live" and (not aws or console):
                     return self.respond(403, {"error": "AWS verification is disabled."})
                 data = decode_json(body, "incident draft")
+                if self.path == "/api/trail":
+                    return self.respond(200, trail.action(data))
                 if self.path == "/api/recovery":
                     return self.respond(200, recovery.action(data))
                 if self.path == "/api/desk":
@@ -174,9 +184,9 @@ def serve_demo(port=0):
 
 
 def serve(workspace, port=0, *, aws=None, console=False, recovery=False, recovery_aws=None, iam=False,
-          demo=False):
+          demo=False, audit=False):
     with make_server(workspace, port, aws=aws, console=console, recovery_aws=recovery_aws, demo=demo) as server:
-        route = "s3-003" if recovery else "iam-001" if iam or aws else ""
+        route = "trail-001" if audit else "s3-003" if recovery else "iam-001" if iam or aws else ""
         print(f"Open http://127.0.0.1:{server.server_port}/{route}", flush=True)
         if demo:
             print("BlueDamLab | Offline demo. Choose S3-003. Download reports before stopping. "

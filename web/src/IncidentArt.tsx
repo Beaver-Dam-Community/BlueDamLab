@@ -1,6 +1,6 @@
-// Both scenes share the same river and shoreline. The foreground depicts the task.
-export function IncidentArt({ access }: { access: boolean }) {
-  const pattern = access ? 'access-grid' : 'recovery-grid'
+// All scenes share the same river and shoreline. The foreground depicts the task.
+export function IncidentArt({ access, audit }: { access: boolean; audit?: boolean }) {
+  const pattern = audit ? 'audit-grid' : access ? 'access-grid' : 'recovery-grid'
   return (
     <svg className="incident-art" viewBox="0 0 520 162" aria-hidden="true" fill="none">
       <defs>
@@ -49,7 +49,25 @@ export function IncidentArt({ access }: { access: boolean }) {
         <path d="M62 42h53m-35-6h21m322 2h38m-26-6h13" stroke="white" strokeWidth="3" strokeLinecap="round" />
       </g>
       <g stroke="#153e43" strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round">
-        {access ? (
+        {audit ? (
+          <>
+            <path d="M123 81h277" strokeDasharray="4 7" />
+            <rect x="186" y="24" width="128" height="113" rx="12" fill="#fffdf7" />
+            <path d="M186 51h128" />
+            <path stroke="#ab6a30" strokeWidth="5" d="M199 38h1m9 0h1m9 0h1" />
+            {[68, 90, 112].map((y) => (
+              <g key={y} transform={'translate(201 ' + y + ')'}>
+                <circle r="4.5" fill={y === 90 ? '#ffd79c' : '#87d7bb'} />
+                <path d="M15 0h48m9 0h14" />
+              </g>
+            ))}
+            <path d="M330 111l24 23" strokeWidth="12" />
+            <path d="M330 111l24 23" stroke="#f6ad50" strokeWidth="6" />
+            <circle cx="306" cy="88" r="33" fill="#f5b557" />
+            <circle cx="306" cy="88" r="25" fill="#fff9e8" />
+            <path d="M287 88h8l5 -10 8 21 6 -11h11" strokeWidth="3.5" />
+          </>
+        ) : access ? (
           <>
             <path d="M167 85h186" strokeDasharray="4 7" />
             {[151, 369].map((x) => (

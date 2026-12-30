@@ -23,7 +23,7 @@ The script creates a source ZIP and a matching SHA-256 file in `dist/`. It repla
 
 Verify the digest before unpacking. From `dist/`, use `sha256sum -c BlueDamLab-0.1.0-alpha.zip.sha256` on Linux. In PowerShell compare the output of `Get-FileHash .\BlueDamLab-0.1.0-alpha.zip -Algorithm SHA256` with the digest in the adjacent file.
 
-Extract into an empty folder. Run `python lab.py web` from the folder containing `lab.py`. Confirm **Local practice**, both incidents at **Not started** and a working **How it works** dialog. Open each briefing. Complete the [S3 quick start](../README.md#try-the-first-check), download the report and confirm the dashboard reflects the grade. Stop with Ctrl+C.
+Extract into an empty folder. Run `python lab.py web` from the folder containing `lab.py`. Confirm **Local practice**, all three incidents at **Not started** and a working **How it works** dialog. Open each briefing. Check the [audit walkthrough](trail-001.md) in a separate demo workspace and regrade the JSON export. Complete the [S3 quick start](../README.md#try-the-first-check), download the report and confirm the dashboard reflects the grade. Stop with Ctrl+C.
 
 ## GitHub handoff
 

@@ -491,7 +491,7 @@ def main(argv=None, *, workspace: Path = ROOT / ".lab") -> int:
                                            "Stop with Ctrl+C to discard demo progress.")
     demo.add_argument("--port", type=int, default=0, help="Local port (default: choose an available port)")
     browser = commands.add_parser("web", help="Open the BlueDamLab incident dashboard",
-                                  description="Choose an incident in the browser or open iam-001 or s3-003 directly. "
+                                  description="Choose an incident in the browser or open iam-001, s3-003 or trail-001 directly. "
                                               "Practice is offline unless you supply AWS options.")
     browser.add_argument("--aws-console", action="store_true", help="Deploy and grade the selected AWS console lab")
     browser.add_argument("--aws-profile", help="Enable temporary AWS verification using this CLI profile")
@@ -501,7 +501,7 @@ def main(argv=None, *, workspace: Path = ROOT / ".lab") -> int:
     acknowledge = commands.add_parser("acknowledge-cleanup", help="Release a stopped check after manual cleanup")
     acknowledge.add_argument("--aws-console", action="store_true", help="Unlock a manually cleaned console lab")
     acknowledge.add_argument("stack", help="Exact stack name after independently confirming deletion")
-    review = commands.add_parser("review", help="Regrade a downloaded IAM-001 incident report locally")
+    review = commands.add_parser("review", help="Regrade a downloaded IAM-001 or TRAIL-001 report locally")
     review.add_argument("file", type=Path)
     review.add_argument("--json", action="store_true", help="Print the recalculated score and decisions")
     browser.add_argument("scenario", nargs="?", help="Open directly to an exercise")
@@ -605,6 +605,16 @@ def main(argv=None, *, workspace: Path = ROOT / ".lab") -> int:
         if args.command == "review":
             from incident.iam import case_file, grade
             record = read_json(args.file)
+            if isinstance(record, dict) and record.get("scenario") == "trail-001":
+                from incident.trail import review
+                result = review(record)
+                if args.json:
+                    print(json.dumps(result))
+                else:
+                    print(f"TRAIL-001 | Local replay | {result['score']}/100")
+                    for item in result["checks"]:
+                        print(f"{item['name']} | {item['points']}/{item['max']} {item['detail']}")
+                return 0 if result["passed"] else 1
             if not isinstance(record, dict) or record.get("scenario") != "iam-001":
                 raise ValueError("Choose an IAM-001 incident report.")
             draft = record.get("draft")
@@ -619,6 +629,11 @@ def main(argv=None, *, workspace: Path = ROOT / ".lab") -> int:
                     print(f"{item['name']} | {item['points']}/{item['max']} {item['hint']}".rstrip())
             return 0 if result["passed"] else 1
         if args.command == "web":
+            if args.scenario == "trail-001" and not (args.classic or args.all or args.edit_workspace or args.predict_first):
+                if args.aws_console or args.aws_profile is not None or args.region is not None:
+                    raise ValueError("TRAIL-001 is local only. Omit AWS options.")
+                from incident.server import serve
+                return serve(workspace, args.port, audit=True)
             if args.scenario == "s3-003":
                 from incident.server import serve
                 if args.classic or args.all or args.predict_first or args.edit_workspace:

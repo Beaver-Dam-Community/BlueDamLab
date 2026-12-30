@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add [TRAIL-001](docs/trail-001.md), an offline audit investigation with rotating shifts, before-and-after replay, eight checks, saved history and exportable verification logs. Recalculate an exported grade with `python lab.py review`. Use `web --classic trail-001` for the original worksheet.
+
 - Keep the IAM workflow on the current step until a restart has finished loading the next shift. Detect concurrent edits during the changeover.
 
 - Run `python lab.py demo` for a repeatable offline S3 investigation with temporary progress. Follow the [five-minute demo](docs/demo.md) through a partial repair, a full recovery and a loss of evidence.

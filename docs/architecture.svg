@@ -42,7 +42,7 @@
     </g>
     <g font-size="22" font-weight="bold" text-anchor="middle">
       <text x="156" y="155">Browser UI</text>
-      <text x="534" y="145" fill="#fff9e9">Python grader</text>
+      <text x="534" y="135" fill="#fff9e9">Python grader</text>
       <text x="916" y="92">Local fixtures</text>
       <text x="916" y="231">SQLite</text>
       <text x="156" y="422">AWS console</text>
@@ -52,9 +52,10 @@
     <g font-size="17" text-anchor="middle" fill="#365758">
       <text x="156" y="187">Investigate and repair</text>
       <text x="156" y="212">Review each check</text>
-      <text x="534" y="181" fill="#92d8ff">IAM-001  ·  Six decisions</text>
-      <text x="534" y="209" fill="#92d8ff">S3-003  ·  Seven checks</text>
-      <text x="916" y="119">Permissions and versions</text>
+      <text x="534" y="167" fill="#92d8ff">IAM-001  ·  Six decisions</text>
+      <text x="534" y="198" fill="#92d8ff">S3-003  ·  Seven checks</text>
+      <text x="534" y="229" fill="#92d8ff">TRAIL-001  ·  Eight checks</text>
+      <text x="916" y="119">Permissions, versions, logs</text>
       <text x="916" y="143">Default mode</text>
       <text x="916" y="258">Drafts and grades</text>
       <text x="916" y="282">Separate attempts</text>

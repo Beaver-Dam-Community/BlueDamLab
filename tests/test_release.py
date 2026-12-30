@@ -48,7 +48,7 @@ class ReleaseContents(unittest.TestCase):
                         self.assertIn(anchor, ids)
         for art in ("docs/architecture.svg", "docs/brand/bluedamlab.svg", "web/public/mark.svg"):
             self.assertTrue(ET.parse(ROOT / art).getroot().tag.endswith("}svg"))
-        for name in ("dashboard", "iam-changes", "s3-debrief"):
+        for name in ("dashboard", "iam-changes", "s3-debrief", "trail-replay"):
             image = ROOT / "docs/screenshots" / f"{name}.png"
             self.assertEqual(image.read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
 

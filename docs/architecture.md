@@ -2,11 +2,15 @@
 
 ![The browser talks to a loopback Python server. It saves to SQLite, grades local fixtures by default and uses dedicated AWS roles only in live modes.](architecture.svg)
 
-The browser loads the bundled UI and submits a draft or action. Python grades a snapshot and stores the result in SQLite. In local practice the server uses simulated object versions and permissions. In AWS console practice the learner edits resources through a separate console session. Python checks the resulting state through a named operator profile. [Mode selection and cleanup](aws-practice.md) · [Scoring](grading.md)
+The browser loads the bundled UI and submits a draft or action. Python grades a snapshot and stores the result in SQLite. In local practice the server uses simulated object versions, permissions and audit events. In AWS console practice the learner edits resources through a separate console session. Python checks the resulting state through a named operator profile. [Mode selection and cleanup](aws-practice.md) · [Scoring](grading.md)
 
-The default web command opens the incident picker at `/`. It reads `GET /api/dashboard` from the loopback server. Each summary includes the mode, environment phase, attempt number, edit and recheck flags, and current grade. The IAM shift seed lets the browser find the matching step on this device. Account numbers, resource names, evidence and notes stay out of this response. Opening the picker makes no AWS requests. A saved grade describes the last check and cannot detect later console edits.
+The default web command opens the incident picker at `/`. It reads `GET /api/dashboard` from the loopback server. Each summary includes the mode, environment phase, attempt number, edit and recheck flags, and current grade. The IAM and TRAIL shift seeds let the browser find the matching step on this device. Account numbers, resource names, evidence and notes stay out of this response. Opening the picker makes no AWS requests. A saved grade describes the last check and cannot detect later console edits.
 
-The two independent workspaces are available at `/iam-001` and `/s3-003`. See [register recovery](s3-003.md) for S3 storage, grading and cleanup. The classic worksheets use a separate server.
+The three independent workspaces are available at `/iam-001`, `/s3-003` and `/trail-001`. See [register recovery](s3-003.md) for S3 storage, grading and cleanup. The classic worksheets use a separate server.
+
+## TRAIL-001
+
+[Audit practice](trail-001.md) uses a separate SQLite database. `GET /api/trail` returns the original receipts, delivered records and latest draft preview. `POST /api/trail` accepts a revision-checked save, grade or restart. Python derives both batches from the saved seed. Grading compares the simulated JSON Lines delivery against the desk requirement. Editing clears the displayed grade and keeps its history. This route has no AWS transport.
 
 ## IAM-001
 
@@ -17,7 +21,9 @@ The unit of work is one solo incident attempt. The browser presents evidence, re
 | Path | Responsibility |
 |---|---|
 | `scenarios/core.json` | Classic CLI catalog, separate from the dashboard |
-| `web/src/Dashboard.tsx` | Display both incidents and resume saved steps |
+| `web/src/Dashboard.tsx` | Display the three incidents and resume saved steps |
+| `incident/trail.py` | Local collector, immutable shift receipts, verification batch and audit scoring |
+| `web/src/Trail.tsx` | Investigation, selector editing, before/after comparison and audit exports |
 | `incident/recovery.py` | S3-003 version history, local operations, score and durable attempts |
 | `incident/recovery_aws.py` | S3 training roles, live inventory, reader check and cleanup |
 | `scenarios/easy/iam-001/` | Incident narrative, shift log, starter permissions, original six checks and example cases |

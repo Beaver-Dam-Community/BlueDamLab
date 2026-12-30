@@ -1,0 +1,373 @@
+.ta main {
+  max-width: 1210px;
+}
+.ta .screen {
+  gap: 20px;
+}
+.ta .screen p {
+  margin: 12px 0;
+  color: var(--muted);
+  max-width: 76ch;
+}
+.ta .ta-intro p {
+  font-size: 18px;
+  margin-bottom: 0;
+}
+.ta-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 18px;
+}
+.ta-grid > * {
+  min-width: 0;
+}
+.ta .pad {
+  padding: clamp(18px, 2.1vw, 28px);
+}
+.ta-scope,
+.ta-note {
+  padding: 15px 18px;
+  border-radius: 10px;
+  background: #e3f2ee;
+  color: #184d43;
+}
+.ta-scope small {
+  font-weight: 650;
+  color: #24594e;
+}
+.ta-scope code {
+  display: block;
+  margin-top: 3px;
+  font-size: 14px;
+}
+.ta-brief {
+  border-top: 4px solid #128673;
+}
+.ta-tasks {
+  padding: 0;
+  list-style: none;
+  counter-reset: task;
+  margin: 12px 0 0;
+}
+.ta-tasks li {
+  position: relative;
+  padding: 12px 0 12px 47px;
+  counter-increment: task;
+}
+.ta-tasks li:before {
+  content: counter(task, decimal-leading-zero);
+  position: absolute;
+  left: 0;
+  top: 13px;
+  color: #75400a;
+  background: #ffedcd;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font:
+    600 13px Consolas,
+    monospace;
+}
+.ta-tasks li + li,
+.ta-check + .ta-check,
+.ta-record + .ta-record {
+  border-top: 1px solid var(--line);
+}
+.ta .ta-note {
+  background: #fff4df;
+  color: #704312;
+}
+.ta .ta-note p {
+  margin: 5px 0 0;
+  color: inherit;
+}
+.ta summary {
+  font-weight: 620;
+  cursor: pointer;
+}
+.ta .card details {
+  margin-top: 16px;
+  font-size: 14px;
+  color: #116756;
+}
+.ta pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: var(--pine);
+  color: #e7fff5;
+  padding: 18px;
+  border-radius: 8px;
+}
+.ta-original {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin-top: 14px;
+  font-size: 14px;
+}
+.ta-original small {
+  width: 100%;
+}
+.ta-original b {
+  color: var(--green);
+}
+.ta-records {
+  margin: 15px 0 9px;
+}
+.ta-records legend {
+  padding: 0 0 10px;
+  color: var(--muted);
+}
+.ta-receipt,
+.ta-switch,
+.ta-causes label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  border: 1px solid var(--line);
+  padding: 12px 14px;
+  border-radius: 9px;
+  margin-top: 7px;
+  font-size: 14px;
+}
+.ta-receipt {
+  display: grid;
+  grid-template-columns: auto 84px minmax(0, 1fr) auto;
+}
+.ta label:hover {
+  border-color: #8ebcb2;
+}
+.ta label:has(input:checked) {
+  background: #edf9f5;
+  border-color: #329181;
+}
+.ta input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--green);
+  flex: none;
+  margin: 0;
+}
+.ta-record code,
+.ta-receipt code {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.ta-tag {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 4px 9px;
+  background: #eef2f5;
+  border-radius: 6px;
+}
+.ta-causes legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 10px;
+  font-size: 18px;
+  font-weight: 680;
+}
+.ta-causes label {
+  clear: both;
+}
+.ta-editor {
+  grid-template-columns: minmax(310px, 0.8fr) minmax(0, 1.3fr);
+  align-items: start;
+}
+.ta-switch {
+  font-weight: 620;
+}
+.ta-switch small {
+  font-weight: 400;
+}
+.ta-prefix {
+  display: block;
+  font-weight: 620;
+  margin: 18px 0 7px;
+}
+.ta-prefix textarea {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  border: 1px solid #91afa9;
+  border-radius: 8px;
+  padding: 10px;
+  resize: vertical;
+  font:
+    14px/1.45 Consolas,
+    monospace;
+  color: inherit;
+  background: #fbfdfc;
+  overflow-wrap: anywhere;
+}
+.ta-results {
+  margin-top: 12px;
+}
+.ta-record {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(120px, auto);
+  gap: 10px;
+  padding: 13px 0;
+  font-size: 14px;
+}
+.ta-record > span {
+  text-align: right;
+  font-size: 13px;
+}
+.ta-score {
+  background: var(--pine);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: clamp(20px, 3vw, 38px);
+  gap: 20px;
+  border-radius: 14px;
+}
+.ta-score h1 {
+  font-size: clamp(26px, 3vw, 38px);
+  margin: 8px 0;
+}
+.ta .ta-score p,
+.ta-score small,
+.ta-score .eyebrow {
+  color: #b9ddd9;
+  margin: 0;
+}
+.ta-score strong {
+  font-size: 32px;
+  color: #8be4cb;
+}
+.ta-check {
+  display: grid;
+  grid-template-columns: 22px 1fr auto;
+  gap: 12px;
+  padding: 15px 0;
+  align-items: start;
+}
+.ta-check svg {
+  margin-top: 2px;
+  color: var(--green);
+}
+.ta-check > b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.ta-check .ta-miss,
+.ta-miss {
+  color: #aa4218;
+}
+.ta-download {
+  margin-block: 18px;
+}
+.ta .ta-verify input {
+  width: 100%;
+  height: auto;
+  font-size: 14px;
+  padding-block: 8px;
+}
+.ta .ta-verify small {
+  font-weight: 650;
+}
+.ta .ta-delivered pre {
+  overflow-wrap: anywhere;
+}
+.ta .notice {
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+@media (max-width: 1130px) {
+  .ta-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 680px) {
+  .ta main {
+    padding-inline: 15px;
+  }
+  .ta .pad {
+    padding: 15px;
+  }
+  .ta-receipt {
+    grid-template-columns: auto 1fr auto;
+    gap: 8px;
+  }
+  .ta-receipt span:nth-of-type(2) {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
+  .ta-record {
+    display: block;
+  }
+  .ta-record > span {
+    display: block;
+    text-align: left;
+    margin-top: 6px;
+  }
+  .ta .secondary,
+  .ta .primary {
+    padding: 10px;
+    font-size: 13px;
+  }
+  .ta .group {
+    gap: 6px;
+  }
+  .ta .crumb {
+    gap: 6px;
+  }
+  .ta-actions {
+    align-items: stretch;
+    flex-direction: column-reverse;
+  }
+  .ta-actions small {
+    text-align: center;
+  }
+  .ta .saved {
+    font-size: 11px;
+  }
+}
+@media print {
+  .ta .ta-verify,
+  .ta .ta-delivered,
+  .ta aside,
+  .ta header,
+  .ta .ta-actions,
+  .ta .ta-download,
+  .ta .ta-download + small {
+    display: none;
+  }
+  .ta .workspace {
+    margin: 0;
+  }
+  .ta main,
+  .ta .pad {
+    padding: 0;
+  }
+  .ta .card {
+    border: 0;
+    box-shadow: none;
+  }
+  .ta .ta-score,
+  .ta .ta-score * {
+    background: white;
+    color: black;
+    padding: 0;
+  }
+  .ta .screen {
+    display: block;
+    animation: none;
+  }
+  .ta h2 {
+    margin-top: 18px;
+  }
+  .ta-check,
+  .ta-record {
+    break-inside: avoid;
+    padding: 7px 0;
+  }
+}

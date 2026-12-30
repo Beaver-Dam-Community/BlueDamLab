@@ -4,6 +4,7 @@ import { ArrowRight, CircleHelp, CircleCheck, Cloud, Monitor, X } from 'lucide-r
 import { Brand } from './Brand'
 import { IncidentArt } from './IncidentArt'
 import { request } from './model'
+import { trailKey } from './Trail'
 import { recoveryKey } from './Recovery'
 import { visitKey } from './Workbench'
 import './dashboard.css'
@@ -16,7 +17,7 @@ type Progress = {
   edited: boolean
   recheck: boolean
 }
-type Summary = { iam: Progress & { seed: number }; s3: Progress }
+type Summary = { iam: Progress & { seed: number }; s3: Progress; trail: Progress & { seed: number } }
 
 const cases = {
   iam: {
@@ -25,6 +26,13 @@ const cases = {
     title: 'The Forgotten Permission',
     task: 'A handover gave two teams too much access. Stop each team from editing the other’s files.',
     steps: ['Briefing', 'Evidence', 'Findings', 'Remediation', 'Debrief'],
+  },
+  trail: {
+    id: 'TRAIL-001',
+    topic: 'Audit logging',
+    title: 'The Missing Audit Trail',
+    task: 'A review log has gaps. Restore audit coverage without collecting unrelated activity.',
+    steps: ['Briefing', 'Evidence', 'Selectors', 'Debrief'],
   },
   s3: {
     id: 'S3-003',
@@ -42,7 +50,9 @@ function lastStep(data: Summary, name: keyof Summary) {
       name === 'iam'
         ? JSON.parse(visitStorage().getItem(visitKey(iam.mode === 'aws', iam.attempt, iam.seed)) || 'null')
             ?.page
-        : Number(visitStorage().getItem(recoveryKey(s3.mode, s3.attempt)))
+        : name === 'trail'
+          ? Number(visitStorage().getItem(trailKey(data.trail)))
+          : Number(visitStorage().getItem(recoveryKey(s3.mode, s3.attempt)))
     if (Number.isInteger(page) && page > 0 && page < cases[name].steps.length) return page
   } catch {
     // A browser may block storage. The server still holds the saved draft.
@@ -79,7 +89,7 @@ function Incident({ data, name }: { data: Summary; name: keyof Summary }) {
           : 'Start incident'
   return (
     <a className={'incident-entry ' + name} href={'/' + item.id.toLowerCase()}>
-      <IncidentArt access={name === 'iam'} />
+      <IncidentArt access={name === 'iam'} audit={name === 'trail'} />
       <div className="incident-copy">
         <div className="incident-meta">
           <b>{item.id}</b>
@@ -198,11 +208,12 @@ export function Dashboard() {
             <div className="incident-list">
               <Incident data={data} name="iam" />
               <Incident data={data} name="s3" />
+              {data.trail && <Incident data={data} name="trail" />}
             </div>
             <p className="dashboard-note">
               {isDemo
-                ? 'Start with S3-003. Download your report before stopping the demo. Ctrl+C discards both attempts.'
-                : 'Start with either incident. Your progress is saved separately on this device.'}
+                ? 'Start with S3-003. Download your report before stopping the demo. Ctrl+C discards demo progress.'
+                : 'Start with any incident. Your progress is saved separately on this device.'}
             </p>
           </>
         ) : (

@@ -92,7 +92,7 @@ aside .aside-base {
 }
 .incident-list {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: clamp(18px, 2.4vw, 32px);
 }
 .incident-entry {
@@ -110,6 +110,10 @@ aside .aside-base {
   transition:
     transform 180ms ease,
     border-color 180ms ease;
+}
+.incident-entry.trail {
+  --tone: #8b5115;
+  --wash: #ffebc8;
 }
 .incident-entry.s3 {
   --tone: #18577a;
@@ -129,7 +133,8 @@ aside .aside-base {
   padding: clamp(20px, 2.2vw, 30px);
 }
 .incident-meta {
-  gap: 13px;
+  gap: 10px;
+  flex-wrap: wrap;
   font-size: 14px;
   color: var(--muted);
 }
@@ -210,6 +215,9 @@ aside .aside-base {
   .incident-list {
     animation: arrive 0.3s ease-out;
   }
+}
+@media (min-width: 761px) and (max-width: 1070px) {
+  .incident-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 760px) {
   .incident-list {

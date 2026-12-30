@@ -30,6 +30,7 @@ import { Recovery } from './Recovery'
 import { DeskContext, useVisit, SideDesk, CaseTools, BriefStatus, Guidance } from './Workbench'
 import { Hints } from './Investigation'
 import { isDemo } from './visitStorage'
+import { Trail } from './Trail'
 import { Dashboard } from './Dashboard'
 
 const screens = [
@@ -417,4 +418,7 @@ if (location.pathname === '/iam-001') {
 } else if (location.pathname === '/s3-003') {
   document.title = 'S3-003 · BlueDamLab'
   root.render(<Recovery />)
+} else if (location.pathname === '/trail-001') {
+  document.title = 'TRAIL-001 · BlueDamLab'
+  root.render(<Trail />)
 } else root.render(<Dashboard />)

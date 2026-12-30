@@ -39,6 +39,23 @@ Each check earns its full value or zero. The example assumes correct findings, i
 
 [The S3 grader](../incident/recovery.py) compares exact bytes, including formatting. It cannot distinguish a copy from an identical re-upload. Local practice simulates a normal read. In AWS the [reader role](s3-003.md#optional-live-setup) fetches the current object without a version ID. A refresh previews the inventory without a reader test or a new grade.
 
+## TRAIL-001
+
+The [local audit grader](../incident/trail.py) scores the diagnosis against the original shift. It checks collection against six different operations. A replay can never fill a hole in the earlier log.
+
+| Check | Points | Evidence |
+| --- | ---: | --- |
+| First missing record | 10 | Earliest absent event that the desk actually requires |
+| Root cause | 10 | Diagnosis explains the original read, write or folder gap |
+| Management continuity | 10 | Trail change present in the verification log |
+| Production reads | 15 | New review read present |
+| Production writes | 15 | Both intake and signed writes present |
+| Archive boundary | 10 | Neighboring archive read absent |
+| Sandbox boundary | 10 | Other bucket's write absent |
+| Future keys | 20 | The single literal prefix covers exactly the approved folder |
+
+A missing trailing slash can capture every required operation and still lose 30 points. The archive check detects a specific extra record. The prefix check measures the scope of future collection independently. Review the [audit exercise and JSON replay](trail-001.md).
+
 ## Reading a result
 
 - **Local** means simulated outcomes. **AWS** means a check of the selected training environment. The [recorded AWS walkthrough](overview.md) and the local screenshots describe separate attempts.

@@ -1,6 +1,6 @@
 # Contributing to BlueDamLab
 
-Start with the [quick start](README.md#quick-start). Pick [IAM-001](docs/iam-001.md) or [S3-003](docs/s3-003.md) and try a partial repair. The most useful changes make a failed check easier to understand or show a legitimate repair the grader missed.
+Start with the [quick start](README.md#quick-start). Pick [IAM-001](docs/iam-001.md), [S3-003](docs/s3-003.md) or [TRAIL-001](docs/trail-001.md) and try a partial repair. The most useful changes make a failed check easier to understand or show a legitimate repair the grader missed.
 
 ## Report an issue
 
@@ -39,6 +39,6 @@ The build replaces `incident/static/`. Include the matching assets with the sour
 
 ## Propose a new incident
 
-Explain which decision the current cases miss. Describe the evidence, the action that should stop, the operation that must continue, a plausible incomplete fix and how to verify cleanup. A new classic worksheet does not automatically appear on the incident dashboard. See [classic exercise authoring](docs/classic-authoring.md) for the worksheet format and Terraform tests.
+Explain which decision the three current cases miss. Describe the evidence, the action that should stop, the operation that must continue, a plausible incomplete fix and how to verify cleanup. A new classic worksheet does not automatically appear on the incident dashboard. See [classic exercise authoring](docs/classic-authoring.md) for the worksheet format and Terraform tests.
 
 [Release checklist](docs/releasing.md) · [Apache-2.0](LICENSE)

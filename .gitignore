@@ -35,6 +35,8 @@ s3-003-aws-*.json
 s3-003-aws-*.html
 s3-003-local-*.json
 s3-003-local-*.html
+trail-001-local-*
+trail-001-draft-*.json
 s3003-roles.json
 iam001-access.json
 BlueDamLab-*.zip

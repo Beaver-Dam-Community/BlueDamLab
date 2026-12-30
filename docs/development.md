@@ -4,7 +4,7 @@ BlueDamLab is a personal project for people who operate cloud services. Each exe
 
 ## Current milestone
 
-Support two independent solo investigations in [IAM-001](../README.md) and [S3-003](s3-003.md). The local workspace connects the original duty evaluator to a five-step investigation. See the [architecture and verification commands](architecture.md).
+Support three independent investigations in [IAM-001](iam-001.md), [S3-003](s3-003.md) and [TRAIL-001](trail-001.md). The local workspace connects the original duty evaluator to a five-step investigation. See the [architecture and verification commands](architecture.md).
 
 | Acceptance check | Evidence |
 |---|---|
