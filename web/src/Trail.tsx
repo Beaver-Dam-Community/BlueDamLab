@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react'
 import { IncidentMenu, useIncidentMenu } from './IncidentMenu'
+import { VerifyReport } from './VerifyReport'
 import { request, WorkspaceConflict } from './model'
 import { checkpoint, confirmed, discardPending, Interrupted, writeError } from './Interrupted'
 import { isDemo, scopedKey, visitStorage } from './visitStorage'
@@ -368,40 +369,6 @@ function Selectors({ s, edit, pending }: Editor & { pending: boolean }) {
   )
 }
 
-function VerifyReport({ s }: { s: Shift }) {
-  const [message, update] = useState('')
-  const check = useRef(0)
-  async function verify(file?: File) {
-    const id = ++check.current
-    if (!file) return update('')
-    const expected = JSON.stringify(snapshot(s), null, 2)
-    try {
-      const matches = file.size === new Blob([expected]).size && (await file.text()) === expected
-      if (id === check.current)
-        update(
-          matches
-            ? 'Saved report verified against this grade.'
-            : 'This file does not match the current grade. Choose the original JSON from this check.',
-        )
-    } catch {
-      if (id === check.current) update('Could not read the file. Choose the completed download.')
-    }
-  }
-  return (
-    <details className="ta-verify">
-      <summary>Verify a downloaded report</summary>
-      <p>Compare a saved JSON file with this check in your browser. Your file stays on this device.</p>
-      <input
-        type="file"
-        aria-label="Verify saved report"
-        accept=".json,application/json"
-        onChange={(e) => verify(e.currentTarget.files?.[0])}
-      />
-      <small role="status">{message}</small>
-    </details>
-  )
-}
-
 function Debrief({ s }: { s: Shift }) {
   const report = s.report
   const previous = s.history[s.history.length - 2]
@@ -500,7 +467,7 @@ function Debrief({ s }: { s: Shift }) {
           Regrade the JSON offline with <code>python lab.py review report.json</code> using your actual
           filename. The log contains only delivered verification events.
         </small>
-        <VerifyReport s={s} />
+        <VerifyReport snapshot={snapshot(s)} />
       </section>
     </>
   )

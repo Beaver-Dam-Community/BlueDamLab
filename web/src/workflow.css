@@ -171,6 +171,25 @@ main {
   padding: 0 16px 16px;
   flex-wrap: wrap;
 }
+.exports > .verify-report {
+  padding: 0 16px 16px;
+}
+.verify-report summary {
+  font-size: 14px;
+  font-weight: 620;
+  cursor: pointer;
+  color: var(--green);
+}
+.verify-report input {
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  font-size: 14px;
+  padding-block: 8px;
+}
+.verify-report small {
+  font-weight: 650;
+}
 .dock {
   position: sticky;
   bottom: 0;

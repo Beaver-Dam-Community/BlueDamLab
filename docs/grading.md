@@ -59,6 +59,7 @@ A missing trailing slash can capture every required operation and still lose 30 
 ## Reading a result
 
 - **Local** means simulated outcomes. **AWS** means a check of the selected training environment. The [recorded AWS walkthrough](overview.md) and the local screenshots describe separate attempts.
+- To check a download, open **Verify a downloaded report** in IAM or TRAIL. For S3, choose **Verify saved report** after requesting the download. The browser compares the selected file with the current export byte for byte. This checks that your copy matches, including formatting. It does not rerun the grader.
 - A score describes one snapshot. Run the checks again after editing in the console. If the server cannot complete an inspection, resolve the reported issue before relying on a saved result.
 - Reopening local practice recalculates the current result without adding a history entry. If it differs from the saved grade, the dashboard shows **Recheck needed**. Open the incident and run the check again. Earlier entries remain historical snapshots.
 - Recalculate a local IAM, S3 or TRAIL JSON report with `python lab.py review report.json --json`. The command ignores the exported score and checks the supplied exercise inputs. A passing recalculation does not authenticate the author, prove the inputs were unchanged or attest to an AWS state.

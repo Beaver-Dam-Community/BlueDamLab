@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
 
 test('Investigate, repair in two steps and resume a case', async ({ page }) => {
   const errors: string[] = []
@@ -169,8 +170,31 @@ test('Investigate, repair in two steps and resume a case', async ({ page }) => {
   const report = JSON.parse(readFileSync(await file.path(), 'utf8'))
   expect(report.report.score).toBe(100)
   expect(report.draft.event).toBe('EV-004')
+  const recalculated = JSON.parse(
+    execFileSync('python', ['-E', '-S', '../lab.py', 'review', await file.path(), '--json'], { encoding: 'utf8' }),
+  )
+  expect(recalculated).toEqual(report.report)
+  const verify = page.getByLabel('Verify saved report')
+  const details = page.locator('.exports .verify-report')
+  await details.locator('summary').click({ timeout: 5000 })
+  const original = readFileSync(await file.path())
+  const edited = Buffer.from(original.toString().replace('EV-004', 'EV-003'))
+  expect(edited).toHaveLength(original.length)
+  expect(edited.equals(original)).toBe(false)
+  await verify.setInputFiles({ name: 'other.json', mimeType: 'application/json', buffer: edited })
+  await expect(details).toContainText('does not match')
+  await verify.setInputFiles(await file.path())
+  await expect(details).toContainText('Saved report verified')
   await page.reload()
   await expect(page.getByLabel('Handoff to the release lead')).toHaveValue('Review the release log.')
+  await page.getByText('Export and print').click()
+  await details.locator('summary').click()
+  await expect(details).not.toContainText('Saved report verified')
+  await verify.setInputFiles(await file.path())
+  await expect(details).toContainText('Saved report verified')
+  await page.setViewportSize({ width: 320, height: 800 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  await page.setViewportSize({ width: 1440, height: 900 })
   await button('Overview').click()
   await expect(page.getByText('Case resolved')).toBeVisible()
   await button('Restart lab').click()

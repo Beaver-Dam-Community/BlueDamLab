@@ -83,10 +83,16 @@ test('Audit a gap, test an overbroad repair, export a passing log and resume', a
   expect(recalculated.checks).toEqual(report.report.checks)
   await page.getByText('Verify a downloaded report').click()
   const verify = page.getByLabel('Verify saved report')
+  await verify.setInputFiles({
+    name: 'report.json.crdownload', mimeType: 'application/json', buffer: await readFile(path),
+  })
+  await expect(page.locator('.verify-report')).toContainText('Wait for the download')
   await verify.setInputFiles({ name: 'old.json', mimeType: 'application/json', buffer: Buffer.from('{}') })
-  await expect(page.locator('.ta-verify')).toContainText('does not match')
+  await expect(page.locator('.verify-report')).toContainText('does not match')
   await verify.setInputFiles(path)
-  await expect(page.locator('.ta-verify')).toContainText('Saved report verified')
+  await expect(page.locator('.verify-report')).toContainText('Saved report verified')
+  await verify.setInputFiles([])
+  await expect(page.locator('.verify-report')).not.toContainText('Saved report verified')
   await page.emulateMedia({ media: 'print' })
   await expect(page.locator('nav')).toBeHidden()
   await expect(page.locator('.ta-score')).toBeVisible()

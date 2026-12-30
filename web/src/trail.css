@@ -265,15 +265,6 @@
 .ta-download {
   margin-block: 18px;
 }
-.ta .ta-verify input {
-  width: 100%;
-  height: auto;
-  font-size: 14px;
-  padding-block: 8px;
-}
-.ta .ta-verify small {
-  font-weight: 650;
-}
 .ta .ta-delivered pre {
   overflow-wrap: anywhere;
 }
@@ -332,7 +323,6 @@
   }
 }
 @media print {
-  .ta .ta-verify,
   .ta .ta-delivered,
   .ta aside,
   .ta header,

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { scopedKey } from './visitStorage'
+import { compareReport } from './VerifyReport'
 import { Download, FileText } from 'lucide-react'
 import type { Session } from './Recovery'
 import { reportBytes, reportName, type Format } from './recoveryReport'
@@ -87,20 +88,9 @@ export function ExportStatus({ s, transfer, start }: { s: Session; transfer: Tra
   useEffect(() => {
     if (!file) return
     let active = true
-    const expected = reportBytes(s, format)
-    if (file.size !== expected.length || /\.(tmp|crdownload|part)$/i.test(file.name)) {
-      verify(false)
-      return
-    }
-    file
-      .arrayBuffer()
-      .then((buffer) => {
-        const bytes = new Uint8Array(buffer)
-        if (active) verify(expected.every((b, i) => b === bytes[i]))
-      })
-      .catch(() => {
-        if (active) verify(false)
-      })
+    compareReport(file, reportBytes(s, format)).then((result) => {
+      if (active) verify(result === 'match')
+    })
     return () => {
       active = false
     }

@@ -16,6 +16,7 @@ import { useDesk } from './Workbench'
 import { AccessMap } from './Investigation'
 import { ServiceReview } from './Desk'
 import { Analysis } from './Analysis'
+import { VerifyReport } from './VerifyReport'
 import { ConsolePanel } from './ConsolePanel'
 import { AwsCheck } from './AwsCheck'
 import type { AwsProps } from './AwsCheck'
@@ -267,6 +268,16 @@ export function Debrief({ file, state, draft, go, validate, busy, ...aws }: Prop
     })
   }
   const passed = report?.checks.filter((c) => c.passed).length
+  const snapshot = {
+    scenario: 'iam-001',
+    seed: file.seed,
+    attempt: state.attempt,
+    revision: state.revision,
+    draft,
+    report,
+    live: state.live,
+    console: state.console ? { phase: state.console.phase, cleanup: state.console.cleanup } : undefined,
+  }
   return (
     <>
       <div className="heading">
@@ -457,26 +468,7 @@ export function Debrief({ file, state, draft, go, validate, busy, ...aws }: Prop
             <summary>Export and print</summary>
 
             <div className="group">
-              <button
-                className="secondary"
-                onClick={() =>
-                  download(
-                    {
-                      scenario: 'iam-001',
-                      seed: file.seed,
-                      attempt: state.attempt,
-                      revision: state.revision,
-                      draft,
-                      report,
-                      live: state.live,
-                      console: state.console
-                        ? { phase: state.console.phase, cleanup: state.console.cleanup }
-                        : undefined,
-                    },
-                    'report',
-                  )
-                }
-              >
+              <button className="secondary" onClick={() => download(snapshot, 'report')}>
                 <Download />
                 Report
               </button>
@@ -489,6 +481,7 @@ export function Debrief({ file, state, draft, go, validate, busy, ...aws }: Prop
                 Print
               </button>
             </div>
+            <VerifyReport snapshot={snapshot} />
           </details>
           <div className="dock no-print">
             <button className="link" onClick={() => go(1)}>
