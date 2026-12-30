@@ -13,7 +13,7 @@ class AttemptEditTest(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
-        self.workspace = Path(temporary.name)
+        self.workspace = Path(temporary.name).resolve()  # Windows TEMP may use a short alias such as RUNNER~1.
         self.folder = lab.discover()["s3-001"]
         self.active = self.workspace / "s3-001/settings.json"
         self.active.parent.mkdir()

@@ -13,7 +13,7 @@ class WorkspaceTest(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
-        self.parent = Path(temporary.name)
+        self.parent = Path(temporary.name).resolve()  # Windows TEMP may use a short alias such as RUNNER~1.
         self.course = self.parent / "practice space"
         self.default = self.parent / "unused"
 
