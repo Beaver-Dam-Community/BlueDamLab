@@ -19,6 +19,7 @@ import { Brief } from './Brief'
 import { Evidence, Findings } from './Evidence'
 import { Debrief, Remedy, download } from './Remedy'
 import { IncidentMenu, useIncidentMenu } from './IncidentMenu'
+import { stepLabel } from './GradeReview'
 import { request, running, WorkspaceConflict } from './model'
 import { checkpoint, confirmed, discardPending, Interrupted, writeError } from './Interrupted'
 import type { Data, Attempt, Draft, ConsoleAction } from './model'
@@ -267,7 +268,12 @@ function App({ data }: { data: Data }) {
               </div>
             </div>
           </header>
-          <main id="main" tabIndex={-1} className={page === 0 ? 'first-step' : 'working-step'}>
+          <main
+            id="main"
+            tabIndex={-1}
+            className={page === 0 ? 'first-step' : 'working-step'}
+            {...stepLabel(file.id, screens[page].title, page === 4 && !!state.report)}
+          >
             <div className="work-column">
               <Interrupted key={state.attempt} scenario="iam-001" state={state} viewGrade={() => go(4)} />
               <div className="compact-status">

@@ -22,6 +22,7 @@ import {
   Copy,
 } from 'lucide-react'
 import { IncidentMenu, useIncidentMenu } from './IncidentMenu'
+import { GradeReview, reviewItem, stepLabel } from './GradeReview'
 import { request } from './model'
 import { changedSinceGrade, RecoveryReview, RecoveryLessons, type Inventory } from './RecoveryReview'
 import { ConsoleRecovery, SetupTimer, EndLab, ResumeGuide, useSetupSeconds } from './RecoveryConsole'
@@ -268,7 +269,8 @@ function Debrief({ s, act, ask, start }: { s: Session; act: Act; ask: Confirm; s
   const r = s.report
   const previous = s.history.at(-2)
   const delta = r && previous ? r.score - previous.score : 0
-  const finished = s.mode === 'aws' && r?.passed && !changedSinceGrade(s)
+  const stale = !!changedSinceGrade(s)
+  const finished = s.mode === 'aws' && r?.passed && !stale
   return (
     <>
       <div className="heading">
@@ -287,7 +289,7 @@ function Debrief({ s, act, ask, start }: { s: Session; act: Act; ask: Confirm; s
                 {r.score} <small>/ 100</small>
               </strong>
               <h2>
-                {changedSinceGrade(s)
+                {stale
                   ? 'Previous grade · bucket changed'
                   : r.passed
                     ? 'Recovery verified'
@@ -299,6 +301,7 @@ function Debrief({ s, act, ask, start }: { s: Session; act: Act; ask: Confirm; s
                   {delta})
                 </small>
               )}
+              <GradeReview report={r} aws={s.mode === 'aws'} stale={stale} />
             </div>
             <div>
               <b>
@@ -312,11 +315,16 @@ function Debrief({ s, act, ask, start }: { s: Session; act: Act; ask: Confirm; s
             {previous && !previous.points && (
               <small className="rr-legacy">Only the total was saved for the previous check.</small>
             )}
-            {r.checks.map((c) => {
+            {r.checks.map((c, i) => {
               const before = previous?.points?.[c.name]
               const change = before === undefined ? 0 : c.points - before
+              const detail = 'recovery-detail-' + i
               return (
-                <div key={c.name} className={change > 0 ? 'rr-gain' : change < 0 ? 'rr-loss' : ''}>
+                <div
+                  key={c.name}
+                  className={change > 0 ? 'rr-gain' : change < 0 ? 'rr-loss' : ''}
+                  {...reviewItem(c, detail, stale)}
+                >
                   {c.passed ? <CheckCircle2 className="good" /> : <CircleAlert className="bad" />}
                   <div>
                     <b>{c.name}</b>
@@ -325,7 +333,7 @@ function Debrief({ s, act, ask, start }: { s: Session; act: Act; ask: Confirm; s
                         {before} → {c.points} pts
                       </span>
                     )}
-                    <small>{c.detail}</small>
+                    <small id={detail}>{c.detail}</small>
                   </div>
                   <code>
                     {c.points}/{c.max}
@@ -578,7 +586,7 @@ export function Recovery() {
             )}
           </div>
         </header>
-        <main id="main" tabIndex={-1}>
+        <main id="main" tabIndex={-1} {...stepLabel('S3-003', steps[page], page === 3 && !!s.report)}>
           {issue}
           {s.mode === 'local' && <Interrupted key={s.attempt} scenario="s3-003" state={s} viewGrade={() => go(3)} />}
           <fieldset className="screen" disabled={busy || (s.mode === 'local' && !!error)}>

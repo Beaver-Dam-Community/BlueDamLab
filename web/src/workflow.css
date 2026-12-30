@@ -190,6 +190,31 @@ main {
 .verify-report small {
   font-weight: 650;
 }
+.review-missed {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  margin-top: 10px;
+  padding: 8px 12px;
+  border: 1px solid #79b4a7;
+  border-radius: 8px;
+  background: transparent;
+  color: #dcfff4;
+  font-size: 14px;
+}
+.review-missed:hover,
+.review-missed:focus-visible {
+  background: #dcfff4;
+  color: var(--pine);
+  outline-color: #dcfff4;
+}
+[data-review-item]:focus {
+  outline: 3px solid var(--green);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
 .dock {
   position: sticky;
   bottom: 0;

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Label each practice step for assistive technology. Jump from a partial score to the first missed check and navigate the remaining items by keyboard.
+
 - Point the quick start to all three incidents on main. Check the extracted app on loopback and explain how to recover from an unavailable port or workspace.
 - Recover interrupted local edits, recheck saved grades and replay new S3 JSON reports offline. Verify completed report downloads in every incident.
 

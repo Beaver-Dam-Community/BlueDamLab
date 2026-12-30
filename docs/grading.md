@@ -58,6 +58,8 @@ A missing trailing slash can capture every required operation and still lose 30 
 
 ## Reading a result
 
+When a grade is below 100, the **Review** button in the score panel jumps to the first item that lost points. Use Tab or Shift+Tab to move between these items and any controls within them. IAM groups points by category, so a partial category is included even if some of its decisions passed. S3 and TRAIL list individual checks. If a refreshed S3 inventory differs from the last grade, check recovery again before reviewing the new state.
+
 - **Local** means simulated outcomes. **AWS** means a check of the selected training environment. The [recorded AWS walkthrough](overview.md) and the local screenshots describe separate attempts.
 - To check a download, open **Verify a downloaded report** in IAM or TRAIL. For S3, choose **Verify saved report** after requesting the download. The browser compares the selected file with the current export byte for byte. This checks that your copy matches, including formatting. It does not rerun the grader.
 - A score describes one snapshot. Run the checks again after editing in the console. If the server cannot complete an inspection, resolve the reported issue before relying on a saved result.

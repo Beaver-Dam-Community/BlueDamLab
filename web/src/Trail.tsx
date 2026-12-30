@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import { IncidentMenu, useIncidentMenu } from './IncidentMenu'
 import { VerifyReport } from './VerifyReport'
+import { GradeReview, reviewItem, stepLabel } from './GradeReview'
 import { request, WorkspaceConflict } from './model'
 import { checkpoint, confirmed, discardPending, Interrupted, writeError } from './Interrupted'
 import { isDemo, scopedKey, visitStorage } from './visitStorage'
@@ -399,12 +400,13 @@ function Debrief({ s }: { s: Shift }) {
               {delta} since last check
             </small>
           )}
+          <GradeReview report={report} />
         </div>
       </section>
       <section className="card pad">
         <h2>Verification checks</h2>
         {report.checks.map((c, i) => (
-          <div className="ta-check" key={c.name}>
+          <div className="ta-check" key={c.name} {...reviewItem(c, 'audit-detail-' + i)}>
             {c.passed ? (
               <CircleCheck aria-label="Passed" />
             ) : (
@@ -412,7 +414,7 @@ function Debrief({ s }: { s: Shift }) {
             )}
             <div>
               <b>{c.name}</b>
-              <small>{c.detail}</small>
+              <small id={'audit-detail-' + i}>{c.detail}</small>
             </div>
             <b>
               {c.points}/{c.max}
@@ -632,7 +634,7 @@ export function Trail() {
             {error ? 'Unsaved' : pending ? 'Saving…' : isDemo ? 'Temporary demo' : 'Saved locally'}
           </div>
         </header>
-        <main id="main" tabIndex={-1}>
+        <main id="main" tabIndex={-1} {...stepLabel('TRAIL-001', steps[page], page === 3 && !!s.report)}>
           <Interrupted key={s.attempt} scenario="trail-001" state={s} viewGrade={() => go(3)} />
           {error && (
             <div role="alert" className="notice">

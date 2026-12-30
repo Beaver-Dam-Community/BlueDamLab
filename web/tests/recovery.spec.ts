@@ -36,6 +36,15 @@ test('Investigate, recover, retain the evidence, export and start a new register
   await widths('bucket')
   await b('Check recovery').click()
   await expect(page.locator('.rr-result')).toContainText('50 / 100')
+  const main = page.getByRole('main', { name: 'S3-003 · Debrief' })
+  await expect(main).toBeFocused()
+  await expect(main).toHaveAccessibleDescription('Local score 50 out of 100. 3 checks need review.')
+  await b('Review 3 checks').press('Enter')
+  await expect(page.getByRole('group', { name: 'Approved contents, 0 of 30 points' })).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('group', { name: 'New current version, 0 of 10 points' })).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('group', { name: 'Dispatch reader, 0 of 10 points' })).toBeFocused()
   await b('Review recovery').click()
   const original = incident.versions.at(-1)!
   await b('Copy ' + original.version + ' as current').click()
@@ -49,6 +58,7 @@ test('Investigate, recover, retain the evidence, export and start a new register
   await b('Check recovery').click()
   await expect(page.locator('.rr-result')).toContainText('100 / 100')
   await expect(page.locator('.rr-decisions .good')).toHaveCount(7)
+  await expect(main).toHaveAccessibleDescription('Local score 100 out of 100. Passed.')
   await expect(page.locator('.rr-score-change')).toContainText('60 → 100 (+40)')
   await expect(page.locator('.rr-gain .rr-points')).toHaveText(['0 → 30 pts', '0 → 10 pts'])
   await expect(page.locator('.rr-track li')).toHaveCount(5)
@@ -315,6 +325,9 @@ test('Debrief refresh keeps the grade and ending the lab requires confirmation',
   observation.current = 'unknown-id'
   await button('Refresh AWS state').click()
   await expect(page.getByRole('alert')).toContainText('differs from the graded snapshot')
+  await expect(page.getByRole('main')).toHaveAccessibleDescription(
+    'Earlier AWS score 100 out of 100. Bucket changed. Recheck needed.',
+  )
   await expect(button('Check recovery')).toBeVisible()
   await expect(page.locator('.rr-review')).toContainText('does not exactly match')
   await button('End S3 lab').click()

@@ -26,6 +26,8 @@ On Windows you can use `py -3 lab.py web`. On macOS or Linux, use `python3 lab.p
 
 On narrow screens choose **Open menu** to switch steps. Use Tab or Shift+Tab to move within the menu. Escape returns to the menu button. Choosing a step moves focus to the case. On a wider screen the sidebar stays visible. Use **Skip to case** to move past it.
 
+After grading, focus moves to the debrief. The main landmark includes the score and the number of checks or categories that lost points. Use the **Review** button beside the score to jump to the first one. Tab moves through the remaining items and any available hints.
+
 ### Try the recorded case on main
 
 Run `python lab.py demo` from the **main branch** to start the same East-to-West investigation every time. Open the printed address and choose **S3-003**. Download your report before pressing Ctrl+C. The demo uses a temporary folder and leaves your regular attempts alone.

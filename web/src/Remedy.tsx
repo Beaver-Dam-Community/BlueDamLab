@@ -17,6 +17,7 @@ import { AccessMap } from './Investigation'
 import { ServiceReview } from './Desk'
 import { Analysis } from './Analysis'
 import { VerifyReport } from './VerifyReport'
+import { GradeReview, reviewItem } from './GradeReview'
 import { ConsolePanel } from './ConsolePanel'
 import { AwsCheck } from './AwsCheck'
 import type { AwsProps } from './AwsCheck'
@@ -348,10 +349,11 @@ export function Debrief({ file, state, draft, go, validate, busy, ...aws }: Prop
                   <span> / 100</span>
                 </strong>
                 <div>{passed} of 6 duties verified</div>
+                <GradeReview report={report} aws={!!report.console} />
               </div>
               <div className="scores">
                 {report.categories.map((c) => (
-                  <div key={c.name}>
+                  <div key={c.name} {...reviewItem(c)}>
                     <div className="row">
                       <b>{c.name}</b>
                       <span>
