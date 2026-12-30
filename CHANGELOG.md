@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Point the quick start to all three incidents on main. Check the extracted app on loopback and explain how to recover from an unavailable port or workspace.
+- Recover interrupted local edits, recheck saved grades and replay new S3 JSON reports offline. Verify completed report downloads in every incident.
+
 - Share keyboard navigation across all three mobile menus. Keep focus inside the open menu, restore it on dismissal and leave the workspace usable after a resize.
 - Keep UI files together for each running server. A rebuild on disk takes effect on the next launch.
 

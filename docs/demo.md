@@ -42,6 +42,6 @@ The real AWS walkthrough is separate. Never repeat the removal step against a li
 
 ## Between visitors
 
-Press Ctrl+C in the terminal and run `python lab.py demo` again. Open the newly printed address. Both incidents start blank. **Restart lab** within the app draws a new case instead. Closing the browser tab alone leaves the server running.
+Press Ctrl+C in the terminal and run `python lab.py demo` again. Open the newly printed address. All three incidents start blank. **Restart lab** within the app draws a new case instead. Closing the browser tab alone leaves the server running.
 
 A normal stop removes the temporary database. Browser notes stay in that tab's session storage until the tab is closed. Downloaded files remain on the device. Remove any copies you no longer need. For persistent practice, switch to [the regular dashboard](../README.md#quick-start).

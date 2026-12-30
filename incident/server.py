@@ -1,5 +1,6 @@
 """Loopback-only transport for the bundled incident UI and its workspace."""
 
+import errno
 import json
 import os
 import sqlite3
@@ -192,7 +193,13 @@ def make_server(workspace, port=0, *, aws=None, console=False, recovery_aws=None
                 except (Conflict, sqlite3.OperationalError):
                     pass  # Retry after an in-flight grade or timer change.
 
-    server = Server(("127.0.0.1", port), Handler)
+    try:
+        server = Server(("127.0.0.1", port), Handler)
+    except OSError as exc:
+        if port and (exc.errno in (errno.EADDRINUSE, errno.EACCES) or getattr(exc, "winerror", None) == 10013):
+            raise ValueError(f"Port {port} is busy or unavailable. Choose another port or omit --port "
+                             "to let BlueDamLab select one.") from exc
+        raise
     server.store = store
     return server
 
@@ -204,7 +211,18 @@ def serve_demo(port=0):
 
 def serve(workspace, port=0, *, aws=None, console=False, recovery=False, recovery_aws=None, iam=False,
           demo=False, audit=False):
-    with make_server(workspace, port, aws=aws, console=console, recovery_aws=recovery_aws, demo=demo) as server:
+    try:
+        server = make_server(workspace, port, aws=aws, console=console, recovery_aws=recovery_aws, demo=demo)
+    except (sqlite3.Error, FileExistsError, NotADirectoryError, PermissionError) as exc:
+        if demo:
+            raise ValueError("Cannot open the temporary demo. Check that the temporary folder is writable.") from exc
+        if aws or recovery_aws:
+            raise ValueError("Cannot open the training workspace. Preserve .lab and restore access to the "
+                             "original folder before resuming or cleaning up AWS resources.") from exc
+        raise ValueError("Cannot open the practice workspace. Keep the existing .lab folder and check "
+                         "directory permissions. To start separately, choose a new writable folder with "
+                         "python lab.py --workspace ../practice-two web.") from exc
+    with server:
         route = "trail-001" if audit else "s3-003" if recovery else "iam-001" if iam or aws else ""
         print(f"Open http://127.0.0.1:{server.server_port}/{route}", flush=True)
         if demo:

@@ -36,7 +36,7 @@ def main():
 
     output = ROOT / "dist"
     output.mkdir(exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=output) as tmp:
+    with tempfile.TemporaryDirectory(dir=output, prefix="First run ") as tmp:
         temp = Path(tmp)
         version = json.loads(git("show", f"{tree}:web/package.json"))["version"]
         if not re.fullmatch(r"\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?", version):
@@ -52,7 +52,8 @@ def main():
         root = temp / name
         # No virtual environment dependencies or site packages in the learner path.
         python = [sys.executable, "-E", "-S", "-B"]
-        for suite in ("test_release.py", "test_demo.py", "test_audit_incident.py", "test_interrupted.py"):
+        for suite in ("test_release.py", "test_first_run.py", "test_demo.py", "test_audit_incident.py",
+                      "test_interrupted.py"):
             subprocess.run([*python, "-m", "unittest", "discover", "-s", "tests", "-p", suite],
                            cwd=root, check=True)
         subprocess.run([*python, "lab.py", "verify"], cwd=root, check=True)

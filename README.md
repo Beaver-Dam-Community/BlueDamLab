@@ -8,13 +8,17 @@
 
 ## Quick start
 
-[Download the alpha ZIP](https://github.com/Beaver-Dam-Community/BlueDamLab/releases/download/v0.1.0-alpha/BlueDamLab-0.1.0-alpha.zip) and extract it, or use a checkout. In the folder containing `lab.py`, run the following command with **Python 3.9+ and SQLite**. The browser app is bundled. Local practice needs no cloud credentials, package installation, build step or LLM.
+[Download the main branch ZIP](https://github.com/Beaver-Dam-Community/BlueDamLab/archive/refs/heads/main.zip) for **IAM-001, S3-003 and TRAIL-001**. Extract it into a writable folder and open a terminal in the directory containing `lab.py`. If you already have a checkout of main, start there.
+
+Use **Python 3.9+ with SQLite**. The browser app is bundled. Local practice needs no cloud credentials, package installation, build step or LLM.
 
 ```console
 python lab.py web
 ```
 
-On Windows you can use `py -3 lab.py web`. On macOS or Linux, use `python3 lab.py web` if needed. Open the `http://127.0.0.1:…/` address printed in the terminal. The dashboard should say **Local practice**.
+On Windows you can use `py -3 lab.py web`. On macOS or Linux, use `python3 lab.py web` if needed. Leave the terminal running and open the full `http://127.0.0.1:…/` address it prints. Look for **Local practice** and three incident cards. Start with [S3-003](#try-the-first-check). Press Ctrl+C in the terminal to stop. Your work stays in `.lab/`.
+
+**Only two incident cards?** The [original v0.1.0-alpha ZIP](https://github.com/Beaver-Dam-Community/BlueDamLab/releases/download/v0.1.0-alpha/BlueDamLab-0.1.0-alpha.zip) predates the new audit investigation and the repeatable demo. Extract main into a separate folder to keep your existing practice intact.
 
 ![Main branch dashboard showing IAM-001, S3-003 and TRAIL-001](docs/screenshots/dashboard.png)
 
@@ -26,7 +30,7 @@ On narrow screens choose **Open menu** to switch steps. Use Tab or Shift+Tab to 
 
 Run `python lab.py demo` from the **main branch** to start the same East-to-West investigation every time. Open the printed address and choose **S3-003**. Download your report before pressing Ctrl+C. The demo uses a temporary folder and leaves your regular attempts alone.
 
-The new TRAIL-001 investigation is local only. Use the [main branch ZIP](https://github.com/Beaver-Dam-Community/BlueDamLab/archive/refs/heads/main.zip) for the three-incident dashboard. The original v0.1.0-alpha ZIP supports `python lab.py web` with randomized records. See the [five-minute guide](docs/demo.md) for both paths.
+TRAIL-001 runs locally. See the [five-minute guide](docs/demo.md) for the demo walkthrough and instructions for the original release.
 
 ### Try the first check
 
@@ -54,6 +58,15 @@ Open the same workspace to continue from the last server save. If the connection
 - **View saved grade** opens a completed check after a lost response. If no grade was recorded, review the answers and check again.
 
 The browser removes acknowledged backups and ignores pending backups older than seven days. Normal saves still work with browser storage disabled. A temporary demo keeps recovery data in its tab and discards the workspace when the server stops. AWS sessions do not use this retry flow.
+
+### If the dashboard does not open
+
+| What you see | What to do |
+| --- | --- |
+| Python cannot find `lab.py` | Extract the ZIP and open the terminal inside the folder that contains `lab.py`. |
+| A port is busy or unavailable | Try `python lab.py web` without a fixed port. Open the new address printed in the terminal. Pending browser backups remain tied to the old address. |
+| The practice workspace cannot open | Preserve the original `.lab/` folder. Check write access and close other copies using it. To start separate local practice, choose a new folder with `python lab.py --workspace ../practice-two web`. |
+| The browser cannot connect | Keep the terminal open. Copy the full printed address, including the port, into a browser on the same computer. |
 
 ## What a grade tells you
 

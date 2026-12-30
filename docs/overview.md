@@ -2,7 +2,7 @@
 
 **Practice the fix. Prove the service still works.**
 
-BlueDamLab is a solo AWS defense lab. Investigate synthetic evidence, repair IAM permissions or recover an S3 file, and test whether legitimate work can continue. Each check explains what changed and how it affected the score.
+BlueDamLab is a solo AWS defense lab. Investigate synthetic evidence, repair IAM permissions, recover an S3 file or close a gap in audit coverage. Each check explains what changed and how it affected the score.
 
 ## A question for the operator
 
@@ -27,16 +27,17 @@ In a real AWS walkthrough, the learner identified the incident and source before
 
 The last check uses a separate reader role in AWS mode. It requests the register without a version ID, just as dispatch would. The grader checks a snapshot of these specific operations. It cannot tell whether identical bytes arrived by copy or re-upload.
 
-## Two incidents, one approach
+## Three incidents on main
 
 - **IAM-001 · The Forgotten Permission.** Two desks inherited excessive access after a handover. Restore least privilege. Four required operations must still succeed and two cross-desk writes must fail. Multiple policy arrangements can pass.
 - **S3-003 · The Last Approved Register.** Compare the incident timeline with the signed receipt, recover a version, preserve evidence and verify the dispatch read. Export the result and cleanup details in JSON or printable HTML.
+- **[TRAIL-001 · The Missing Audit Trail](trail-001.md).** Compare six receipts with the logged activity. Correct the selector and check a new batch for both missing and unwanted events. This investigation runs locally.
 
-The browser presents the case. Python grades it with deterministic checks and SQLite saves progress. The practice records are fictional. AWS mode uses real training resources and dedicated roles. Neither exercise sends evidence to an LLM.
+The browser presents the case. Python grades it with deterministic checks and SQLite saves progress. The practice records are fictional. AWS mode uses real training resources and dedicated roles. No exercise sends evidence to an LLM.
 
 ## Try it locally
 
-From the project directory, run `python lab.py web` and open the printed address. Choose either incident. Use **All incidents** to return to the dashboard. Both cases work offline with Python 3.9+ and SQLite. No cloud credentials are needed for local practice.
+Follow the [quick start](../README.md#quick-start), run `python lab.py web` and open the printed address. Use **All incidents** to return to the dashboard. All three cases work offline with Python 3.9+ and SQLite. No cloud credentials are needed for local practice.
 
 For an optional live session, use a dedicated training account and follow the [IAM](iam-console.md) or [S3](s3-003.md) setup guide. Budget at least 15 minutes for S3 versioning setup. Charges may apply until cleanup. Keep exported account and resource identifiers private.
 

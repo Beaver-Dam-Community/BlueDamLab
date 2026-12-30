@@ -1,6 +1,6 @@
 # Preparing a BlueDamLab pre-release
 
-The source ZIP includes the offline app, both incident workspaces, classic exercises, English guides, tests, third-party notices and license. It excludes learner progress. Publishing a repository and creating a GitHub release are separate maintainer actions.
+The main branch source ZIP includes the offline app, all three incident workspaces, classic exercises, English guides, tests, third-party notices and license. It excludes learner progress. Publishing a repository and creating a GitHub release are separate maintainer actions.
 
 ## Review the candidate
 
@@ -19,7 +19,7 @@ python lab.py --version
 python tools/package_release.py
 ```
 
-The script creates a source ZIP and a matching SHA-256 file in `dist/`. It replaces earlier files of the same name after testing the extracted copy without site packages. This includes the temporary demo workspace, score progression and catalog checks. No commit, tag, network upload or AWS deployment is performed.
+The script creates a source ZIP and a matching SHA-256 file in `dist/`. It replaces earlier files of the same name after testing the extracted copy without site packages. It starts the real `web` and `demo` commands on loopback, checks the bundled files and all three incidents, and confirms that a saved TRAIL grade survives a restart and stays out of the demo. It also checks score progression and the catalog. No commit, tag, network upload or AWS deployment is performed.
 
 Verify the digest before unpacking. From `dist/`, use `sha256sum -c BlueDamLab-0.1.0-alpha.zip.sha256` on Linux. In PowerShell compare the output of `Get-FileHash .\BlueDamLab-0.1.0-alpha.zip -Algorithm SHA256` with the digest in the adjacent file.
 
