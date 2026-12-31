@@ -4,6 +4,10 @@
 
 This checkout includes four local incidents. The [published alpha](docs/releases/v0.1.0-alpha.md) includes IAM and S3. Follow the documentation that comes with your copy.
 
+### Project planning
+
+- Add a [roadmap](ROADMAP.md) separating playable investigations from proposed cases and describing how to review each candidate.
+
 ### Start a case
 
 - List the available incidents and their direct commands in the quick start. Check the extracted app on loopback and explain how to recover from an unavailable port or workspace.

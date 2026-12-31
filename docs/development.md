@@ -33,12 +33,14 @@ Ask a first-time visitor to work without the walkthrough. Watch where they stop,
 
 ### Candidate incidents
 
-These are proposals for future local practice. The current dashboard contains the four incidents above. Before adding another case, [describe a distinct decision](../CONTRIBUTING.md#propose-a-new-incident) and show how an offline check can distinguish a partial repair from a working one.
+See the [January and February roadmap](../ROADMAP.md) for the proposed schedule and release checks. The current dashboard contains the four incidents above. Before adding another case, [describe a distinct decision](../CONTRIBUTING.md#propose-a-new-incident) and show how an offline check can distinguish a partial repair from a working one.
 
 | Topic | Possible decision | Service outcome to preserve |
 | --- | --- | --- |
 | VPC | Restrict a service's network access to the intended callers. | Required application traffic and health checks still succeed. |
 | GuardDuty | Decide which fictional finding needs follow-up and what evidence would justify closing it. | An unrelated routine job continues and a recurring finding remains visible for review. |
+| Backup | Choose a recovery point using the incident timeline and integrity records. | A restored workload completes a normal task and the recovery points survive. |
+| EventBridge | Identify why a recorded event failed to alert the response team. | The intended team receives one alert for each relevant event. |
 
 ## S3-003 · Register recovery
 

@@ -141,7 +141,7 @@ The server listens on loopback. Keep it on the learner's device. See [architectu
 
 ## Contribute
 
-- [Contribution guide](CONTRIBUTING.md) · [Development plan](docs/development.md) · [Changelog](CHANGELOG.md)
+- [Contribution guide](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Development plan](docs/development.md) · [Changelog](CHANGELOG.md)
 - [Research and sources](docs/research/README.md) · [Classic editor and CLI](REFERENCE.md) · [Classic exercise authoring](docs/classic-authoring.md)
 
 BlueDamLab is an independent personal project. Original code, training material and artwork are available under the [Apache License 2.0](LICENSE). Bundled dependencies retain their [third-party notices](web/THIRD_PARTY_NOTICES.txt).
