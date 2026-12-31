@@ -8,10 +8,11 @@ export function restartNotice() {
   return 'Find earlier checks in Workspace history. Your other incidents stay unchanged.'
 }
 
-type Incident = 'iam' | 's3' | 'trail'
+type Incident = 'iam' | 's3' | 'trail' | 'kms'
 const startingPoint = {
   iam: 'Keep the same events and duty roster. Reset findings, notes and permissions.',
   s3: 'Keep the same receipt and start again with the three original versions.',
+  kms: 'Keep the same desk and receipts. Reset the grants and start at batch 1.',
   trail: 'Keep the same audit gap and receipts. Reset the selectors and start at batch 1.',
 }
 

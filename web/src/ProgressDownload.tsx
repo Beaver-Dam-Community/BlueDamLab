@@ -11,7 +11,7 @@ type Props = {
   refresh: () => void
 }
 
-const incidents = ['iam-001', 's3-003', 'trail-001'] as const
+const incidents = ['iam-001', 's3-003', 'trail-001', 'kms-001'] as const
 
 function savedPositions(attempts: Attempts) {
   return Object.fromEntries(incidents.map(id => {
@@ -113,7 +113,7 @@ export function ProgressDownload({ workspace, attempts, refresh }: Props) {
     <div className="progress-download no-print">
       <p id="progress-help">{isDemo
         ? 'Save all graded answers from current attempts. The ZIP excludes drafts, notes and earlier attempts.'
-        : 'Save a printable summary of all three incidents. Answers and browser backups stay out.'}</p>
+        : 'Save a printable summary of all four incidents. Answers and browser backups stay out.'}</p>
       <button id={isDemo ? 'demo-reports' : undefined} className="secondary" aria-describedby="progress-help" disabled={busy} onClick={save}>
         <Download aria-hidden="true" /> {busy ? 'Checking progress…' : isDemo ? 'Download demo reports' : 'Download progress'}
       </button>

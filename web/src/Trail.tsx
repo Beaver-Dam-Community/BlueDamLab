@@ -1,35 +1,21 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import {
-  ArrowLeft,
-  ArrowRight,
   BookOpen,
-  Check,
   CircleCheck,
-  CircleHelp,
   CircleX,
   ClipboardCheck,
   Download,
   FileText,
   ListFilter,
-  Monitor,
   Printer,
-  RotateCcw,
-  ScanSearch,
-  X,
 } from 'lucide-react'
-import { IncidentMenu, useIncidentMenu } from './IncidentMenu'
 import { VerifyReport } from './VerifyReport'
-import { ReopenedReport } from './ReopenedReport'
-import { RestartChoice, restartNotice } from './RestartChoice'
 import { historyWarning, scoreLine, type ScoreRecord } from './scoreHistory'
 import { CheckChanges } from './CheckChanges'
 import { HandoffPractice } from './HandoffPractice'
 import { TrailGuide } from './TrailGuide'
-import { GradeReview, reviewItem, stepLabel } from './GradeReview'
-import { useGradeWatch } from './GradeWatch'
-import { request } from './model'
-import { checkpoint, confirmed, ReloadWorkspace, Interrupted, WorkspaceUnavailable, writeError } from './Interrupted'
-import { initialStep, isDemo, workspaceKey, visitStorage } from './visitStorage'
+import { GradeReview, reviewItem } from './GradeReview'
+import { BatchLab, type SaveStatus } from './BatchLab'
 import './trail.css'
 
 type Rule = { management: boolean; read: boolean; write: boolean; prefix: string }
@@ -69,10 +55,7 @@ type Shift = {
   history: (ScoreRecord & { points: number[] })[]
   report: Report | null
 }
-const steps = ['Briefing', 'Evidence', 'Selectors', 'Debrief']
-const icons = [FileText, ScanSearch, ListFilter, ClipboardCheck]
-export const trailKey = (s: Pick<Shift, 'attempt' | 'seed'>, workspace?: string) =>
-  workspaceKey('trail-001/' + s.seed + '/' + s.attempt, workspace)
+
 const delivered = (rows: Row[]) => rows.filter((r) => r.recorded).map((r) => r.event)
 const result = (recorded: boolean) => (recorded ? 'Recorded' : 'Skipped')
 
@@ -365,7 +348,8 @@ function Results({ rows, target, baseline }: { rows: Row[]; target: string; base
   )
 }
 
-function Selectors({ s, edit, pending }: Editor & { pending: boolean }) {
+function Selectors({ s, edit, status }: Editor & { status: SaveStatus }) {
+  const pending = status === 'saving'
   const p = s.draft.prefix
   const [onlyChanges, setOnlyChanges] = useState(false)
   const [cleaned, setCleaned] = useState(false)
@@ -442,7 +426,11 @@ function Selectors({ s, edit, pending }: Editor & { pending: boolean }) {
             <Original s={s} />
           </details>
         </section>
-        <section className="card pad" aria-busy={pending}>
+        {status === 'unsaved' && <section className="card pad">
+          <h2>Replay unavailable</h2>
+          <p>Save interrupted. Reload to refresh the replay.</p>
+        </section>}
+        <section className="card pad" hidden={status === 'unsaved'} aria-busy={pending}>
           <div className="row">
             <h2>Replay · before → after</h2>
             <small role="status">
@@ -467,7 +455,8 @@ function Selectors({ s, edit, pending }: Editor & { pending: boolean }) {
         </section>
       </div>
       <div className="ta-note">
-        {s.draft.event && s.draft.cause ? 'Diagnosis saved' : 'Diagnosis incomplete'} ·{' '}
+        {!s.draft.event || !s.draft.cause ? 'Diagnosis incomplete'
+          : status === 'saved' ? 'Diagnosis saved' : pending ? 'Saving diagnosis…' : 'Diagnosis unconfirmed'} ·{' '}
         {s.draft.event || 'No record selected'} · {s.causes[s.draft.cause] || 'No cause selected'}
         <p>Each check uses six fresh operations. Files, subfolders and event order change. The same eight checks apply.</p>
       </div>
@@ -657,221 +646,16 @@ function Debrief({ s }: { s: Shift }) {
 }
 
 export function Trail() {
-  const [s, set] = useState<Shift>()
-  const [page, change] = useState(0)
-  const [pending, wait] = useState(false)
-  const [busy, lock] = useState(false)
-  const [error, fail] = useState('')
-  const menu = useIncidentMenu()
-  const guide = useRef<HTMLDialogElement>(null)
-  const dialog = useRef<HTMLDialogElement>(null)
-  const [repeat, chooseRepeat] = useState(false)
-  const saved = useRef<Shift | null>(null)
-  const queue = useRef(Promise.resolve())
-  const version = useRef(0)
-  const failed = useRef(false)
-  const reloading = useRef(false)
-  useEffect(() => {
-    request<Shift>('trail')
-      .then((data) => {
-        saved.current = data
-        set(data)
-        change(initialStep(trailKey(data), 'trail-001', data))
-      })
-      .catch(() => fail('Could not open the audit workspace. Check the local server and reload.'))
-  }, [])
-  useEffect(() => {
-    if (!s || (!pending && !error)) return
-    const warn = (e: BeforeUnloadEvent) => {
-      if (reloading.current) return
-      e.preventDefault()
-      e.returnValue = true
-    }
-    window.addEventListener('beforeunload', warn)
-    return () => window.removeEventListener('beforeunload', warn)
-  }, [pending, error, !!s])
-  function go(step: number, next = s) {
-    change(step)
-    try {
-      if (next) visitStorage().setItem(trailKey(next), String(step))
-    } catch {
-      /* Optional visit state */
-    }
-    menu.goToStep()
-  }
-  function submit(action: 'save' | 'grade' | 'restart', draft: Draft | null) {
-    if (!s || busy || failed.current) return
-    const ticket = ++version.current
-    const backup = action === 'save' && draft
-      ? checkpoint('trail-001', saved.current || s, { action, draft }) : undefined
-    wait(true)
-    if (action !== 'save') lock(true)
-    else if (draft) set({ ...s, draft, report: null })
-    queue.current = queue.current
-      .then(async () => {
-        if (!saved.current || failed.current) return
-        const { attempt, revision } = saved.current
-        const writing = action === 'grade' ? checkpoint('trail-001', saved.current, { action, draft: draft ?? undefined }) : backup
-        const next = await request<Shift>('trail', {
-          action, attempt, revision, draft, sameShift: action === 'restart' && repeat || undefined,
-        })
-        confirmed(writing, next)
-        saved.current = next
-        if (ticket === version.current) {
-          set(next)
-          if (action !== 'save') go(action === 'grade' ? 3 : 0, next)
-        }
-      })
-      .catch((e) => {
-        failed.current = true
-        fail(writeError(e))
-      })
-      .finally(() => {
-        if (ticket === version.current) {
-          wait(false)
-          lock(false)
-        }
-      })
-  }
-  function confirmRestart() {
-    chooseRepeat(false)
-    menu.showDialog(dialog.current)
-  }
-  const grade = useGradeWatch('trail', page === 3 && !pending && !error ? s : undefined)
-  if (!s) return error ? <WorkspaceUnavailable /> : <main role="status">Opening the audit workspace…</main>
-  const edit = (patch: Partial<Draft>) => submit('save', { ...s.draft, ...patch })
-  const next = ['Review evidence', 'Edit selectors', 'Check coverage', 'Review selectors'][page]
   return (
-    <div className="shell ta">
-      <IncidentMenu menu={menu} busy={pending}>
-        <div className="aside-case">
-          <span>Step {page + 1} of 4 · Easy</span>
-          <b>TRAIL-001</b>
-          <div>The Missing Audit Trail</div>
-        </div>
-        <nav aria-label="Audit workflow">
-          {steps.map((name, index) => {
-            const Icon = icons[index]
-            return (
-              <button
-                key={name}
-                disabled={busy || grade.blocked}
-                aria-current={page === index ? 'step' : undefined}
-                onClick={() => go(index)}
-              >
-                <Icon />
-                {name}
-                {index === 3 && s.report && !grade.blocked && <span className="count">{s.report.score}</span>}
-              </button>
-            )
-          })}
-        </nav>
-        <div className="aside-base">
-          <button {...menu.dialogButton(() => menu.showDialog(guide.current))}>
-            <CircleHelp /> Practice guide
-          </button>
-          <button disabled={pending || !!error || grade.blocked} {...menu.dialogButton(confirmRestart)}>
-            <RotateCcw /> Restart lab
-          </button>
-          <div className="local">
-            <Monitor />
-            <div>
-              <b>{isDemo ? 'Offline demo' : 'Local practice'}</b>
-              <small>Attempt {s.attempt} · Offline</small>
-            </div>
-            <i />
-          </div>
-        </div>
-      </IncidentMenu>
-      <div className="workspace" inert={menu.open}>
-        <header>
-          <div className="crumb">
-            {menu.button}
-            <BookOpen />
-            <button disabled={busy || grade.blocked} onClick={() => go(0)}>
-              TRAIL-001
-            </button>{' '}
-            / <strong>{steps[page]}</strong>
-          </div>
-          <div className="saved" role="status">
-            {error || grade.blocked ? <X /> : <Check />}
-            {grade.blocked ? 'Reload needed' : error ? 'Unsaved' : pending ? 'Saving…' : isDemo ? 'Temporary demo' : 'Saved locally'}
-          </div>
-        </header>
-        <main id="main" tabIndex={-1} {...stepLabel('TRAIL-001', steps[page], page === 3 && !!s.report && !grade.blocked)}>
-          {grade.notice}
-          {page === 3 && !grade.blocked && <ReopenedReport scenario="trail-001" state={s} />}
-          <Interrupted key={'backup-' + s.attempt} scenario="trail-001" state={s} causes={s.causes}
-            reviewWork={page === 2 ? undefined : () => go(2)}
-            blocked={pending || busy || !!error || grade.blocked} viewGrade={() => go(3)} />
-          {error && (
-            <div role="alert" className="notice">
-              {error}
-              <button className="secondary" onClick={() => download(s, 'draft')}>
-                Download draft
-              </button>
-              <ReloadWorkspace path="trail" className="secondary" beforeReload={() => { reloading.current = true }} />
-            </div>
-          )}
-          <fieldset hidden={grade.blocked} key={page} className="screen" disabled={busy || !!error}>
-            {page === 0 ? (
-              <Briefing s={s} />
-            ) : page === 1 ? (
-              <Evidence s={s} edit={edit} />
-            ) : page === 2 ? (
-              <Selectors s={s} edit={edit} pending={pending} />
-            ) : (
-              <Debrief s={s} />
-            )}
-            <div className={page === 0 ? 'row ta-actions dock' : 'row ta-actions'}>
-              {page > 0 && page < 3 ? (
-                <button className="secondary" onClick={() => go(page - 1)}>
-                  <ArrowLeft />
-                  {steps[page - 1]}
-                </button>
-              ) : page === 3 ? (
-                <button className="secondary" onClick={() => go(1)}>
-                  Review evidence
-                </button>
-              ) : (
-                <small>Attempt {s.attempt} · Fictional records</small>
-              )}
-              <button
-                className="primary"
-                onClick={() => (page === 2 ? submit('grade', s.draft) : go(page === 3 ? 2 : page + 1))}
-              >
-                {next}
-                <ArrowRight />
-              </button>
-            </div>
-          </fieldset>
-        </main>
-      </div>
-      <TrailGuide dialog={guide} page={page} />
-      <dialog ref={dialog} aria-labelledby="ta-dialog">
-        <div className="row">
-          <h2 id="ta-dialog">Restart this lab?</h2>
-          <button aria-label="Close dialog" onClick={() => dialog.current?.close()}>
-            <X />
-          </button>
-        </div>
-        <p>{restartNotice()}</p>
-        <RestartChoice incident="trail" repeat={repeat} choose={chooseRepeat} />
-        <div className="group">
-          <button className="secondary" onClick={() => dialog.current?.close()}>
-            Cancel
-          </button>
-          <button
-            className="primary"
-            onClick={() => {
-              dialog.current?.close()
-              submit('restart', null)
-            }}
-          >
-            Start new attempt
-          </button>
-        </div>
-      </dialog>
-    </div>
+    <BatchLab<Shift> path="trail" title="The Missing Audit Trail" workflow="Audit workflow"
+      editor="Selectors" editorIcon={ListFilter} gradeAction="Check coverage"
+      Guide={TrailGuide} downloadDraft={s => download(s, 'draft')}>
+      {(s, page, edit, status) => {
+        if (page === 0) return <Briefing s={s} />
+        if (page === 1) return <Evidence s={s} edit={edit} />
+        if (page === 2) return <Selectors s={s} edit={edit} status={status} />
+        return <Debrief s={s} />
+      }}
+    </BatchLab>
   )
 }

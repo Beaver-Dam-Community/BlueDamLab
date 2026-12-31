@@ -161,6 +161,15 @@
   .handout .pair-title {
     margin-top: 6pt;
   }
+  /* Keep both sides of the KMS trade-off together on A4 and Letter paper. */
+  .handout .pair-usage,
+  .handout .pair-result:has(.pair-usage) ul {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8pt;
+    break-inside: avoid;
+  }
+  .handout .pair-result:has(.pair-usage) li { margin-block: 1pt; }
   .handout .pair-edits {
     margin-block: 8pt;
   }

@@ -1,4 +1,4 @@
-"""Check the handouts and original six reports in a captured BlueDamLab kit."""
+"""Check the handouts and original reports in a captured BlueDamLab kit."""
 
 import argparse
 from io import BytesIO
@@ -9,30 +9,33 @@ import sqlite3
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
-from incident.catalog import local_store
+from incident.catalog import INCIDENT_IDS, local_store
 from incident.demo_reports import GUIDE, MAX_BYTES, demo_reports
 from incident.demo_review import review_bundle
+from incident.kms import original_evidence
 from incident.review import comparable
 from incident.worksheet import prepare_worksheet
-from lab_json import canonical
+from lab_json import canonical, decode_json
 
 
-def check_pdf(folder, kind):
+# Fixed workshop desks exercise three different starting permissions.
+KMS_SHIFTS = {"Dispatch": 0, "Claims": 4, "Returns": 8}
+
+
+def check_pdf(path, title, pages):
     # These markers describe Chromium's print output from web/tests/guide.ts.
     # This is a build check, not a general PDF parser or visual review.
-    path = folder / f"BlueDamLab-{kind}.pdf"
     data = path.read_bytes()
-    title = f"BlueDamLab worksheet - {kind.capitalize()}"
     if not data.startswith(b"%PDF-") or not data.rstrip().endswith(b"%%EOF"):
         raise ValueError(f"Incomplete PDF. Regenerate {path.name}.")
     if not re.search(rb"/Title\s*\(" + re.escape(title.encode("ascii")) + rb"\)", data):
-        raise ValueError(f"Unexpected document title. Check the questions and answers in {path.name}.")
-    if len(re.findall(rb"/Type\s*/Page\b", data)) != 3:
-        raise ValueError(f"Expected three printed pages in {path.name}.")
+        raise ValueError(f"Unexpected document title. Check {path.name}.")
+    if len(re.findall(rb"/Type\s*/Page\b", data)) != pages:
+        raise ValueError(f"Expected {pages} printed page(s) in {path.name}.")
 
 
 def expected_download():
-    """Rebuild the six unmodified checks with this copy of the local grader."""
+    """Rebuild the unmodified checks with this copy of the local grader."""
     with TemporaryDirectory(prefix="BlueDamLab teaching check ") as temp:
         root = Path(temp)
         examples = prepare_worksheet(root)
@@ -54,8 +57,8 @@ def check_reports(folder):
     with (folder / "BlueDamLab-demo-reports.zip").open("rb") as stream:
         raw = stream.read(MAX_BYTES + 1)
     result = review_bundle(raw)
-    if result["status"] != "verified" or result["total"] != 6:
-        raise ValueError("Expected six verified reports from a fresh worksheet.")
+    if result["status"] != "verified" or result["total"] != 2 * len(INCIDENT_IDS):
+        raise ValueError(f"Expected {2 * len(INCIDENT_IDS)} verified reports from a fresh worksheet.")
     with ZipFile(BytesIO(raw)) as saved, ZipFile(BytesIO(expected_download())) as original:
         if set(saved.namelist()) != set(original.namelist()) or saved.read(GUIDE) != original.read(GUIDE):
             raise ValueError("The ZIP and guide differ from a fresh worksheet.")
@@ -66,8 +69,15 @@ def check_reports(folder):
 
 def check_materials(folder):
     for kind in ("questions", "answers"):
-        check_pdf(folder, kind)
+        check_pdf(folder / f"BlueDamLab-{kind}.pdf", f"BlueDamLab worksheet - {kind.capitalize()}", len(INCIDENT_IDS))
     check_reports(folder)
+    for desk, seed in KMS_SHIFTS.items():
+        check_pdf(folder / f"KMS-001-{desk}.pdf", f"BlueDamLab KMS-001 - {desk}", 1)
+        path = folder / f"KMS-001-{desk}.json"
+        with path.open("rb") as stream:
+            raw = stream.read(65537)
+        if len(raw) > 65536 or canonical(decode_json(raw, path.name)) != canonical(original_evidence(seed)):
+            raise ValueError(f"{path.name} differs from the original case. Regenerate the teaching files.")
 
 
 def main():
@@ -78,8 +88,9 @@ def main():
         check_materials(args.folder)
     except (OSError, sqlite3.Error, ValueError) as exc:
         parser.exit(1, f"Could not verify the teaching files. {exc}\n")
-    print("[PASS] Questions and answers have distinct titles and three pages each.")
-    print("[PASS] All six saved answers and grades match a fresh worksheet.")
+    print(f"[PASS] Questions and answers have distinct titles and {len(INCIDENT_IDS)} pages each.")
+    print(f"[PASS] All {2 * len(INCIDENT_IDS)} saved answers and grades match a fresh worksheet.")
+    print("[PASS] Three KMS investigation sheets have matching original cases and no submitted answers in JSON.")
     print("Check the printed layout and keep the answers separate from participant copies.")
 
 

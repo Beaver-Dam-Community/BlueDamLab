@@ -1,6 +1,6 @@
 # Contributing to BlueDamLab
 
-Start with the [quick start](README.md#quick-start). Pick [IAM-001](docs/iam-001.md), [S3-003](docs/s3-003.md) or [TRAIL-001](docs/trail-001.md) and try a partial repair. The most useful changes make a failed check easier to understand or show a legitimate repair the grader missed.
+Start with the [quick start](README.md#quick-start). Pick [IAM-001](docs/iam-001.md), [S3-003](docs/s3-003.md), [TRAIL-001](docs/trail-001.md) or [KMS-001](docs/kms-001.md) and try a partial repair. The most useful changes make a failed check easier to understand or show a legitimate repair the grader missed.
 
 ## Report an issue
 
@@ -37,7 +37,7 @@ npm test
 
 Run `npm run check:bundle` to type-check the client and compare a temporary build against every file in `incident/static/`. This leaves the served files untouched. If you changed the client, run `npm run build` to replace the bundle, then repeat the checks. Include the matching assets with the source and lockfile. Each server keeps its own copy of the UI in memory so rebuilding does not interrupt another attempt. Restart the local server to test a new bundle. Keep [dependency notices](web/THIRD_PARTY_NOTICES.txt) in sync.
 
-The browser suite uses loopback ports 18772–18777. Run one suite at a time. Each run creates its own temporary folder for practice and demo databases and removes it when the test runner exits normally. Traces for failed tests stay under `dist/browser-tests/`. GitHub Actions checks the shipped bundle and runs all three investigations in Chromium on Ubuntu. Set `CDL_SCREENSHOTS=1` for the test process to generate examples in `dist/`. Review the captures for private details before copying them to [the documentation](docs/screenshots/).
+The browser suite uses loopback ports 18772–18777. Run one suite at a time. Each run creates its own temporary folder for practice and demo databases and removes it when the test runner exits normally. Traces for failed tests stay under `dist/browser-tests/`. GitHub Actions checks the shipped bundle and runs the browser investigations in Chromium on Ubuntu. Set `CDL_SCREENSHOTS=1` for the test process to generate examples in `dist/`. Review the captures for private details before copying them to [the documentation](docs/screenshots/).
 
 ## Add a regression test
 
@@ -45,6 +45,6 @@ Use the [change review table](docs/development.md#how-to-review-a-change) to fin
 
 ## Propose a new incident
 
-Read the [candidate incidents](docs/development.md#candidate-incidents) and explain which decision the three current cases miss. Describe the evidence, the action that should stop, the operation that must continue, a plausible incomplete fix and how to verify cleanup. A new classic worksheet does not automatically appear on the incident dashboard. See [classic exercise authoring](docs/classic-authoring.md) for the worksheet format and Terraform tests.
+Read the [candidate incidents](docs/development.md#candidate-incidents) and explain which decision the four current cases miss. Describe the evidence, the action that should stop, the operation that must continue, a plausible incomplete fix and how to verify cleanup. A new classic worksheet does not automatically appear on the incident dashboard. See [classic exercise authoring](docs/classic-authoring.md) for the worksheet format and Terraform tests.
 
 [Release checklist](docs/releasing.md) · [Apache-2.0](LICENSE)

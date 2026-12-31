@@ -3,17 +3,20 @@ import { expect, test } from '@playwright/test'
 // No shared attempts are edited by these checks. The picker has a separate server.
 test.use({ baseURL: 'http://127.0.0.1:18774', viewport: { width: 390, height: 800 } })
 
-test('The dashboard fits three complete cards on tablets and short laptop screens', async ({ page }) => {
+test('The dashboard keeps the first row usable and shows all four cards on laptops', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
   const cards = page.locator('a.incident-entry')
-  await expect(cards).toHaveCount(3)
+  await expect(cards).toHaveCount(4)
   await page.evaluate(() => document.fonts.ready)
   for (const [width, height] of [[320, 568], [390, 780], [761, 640], [800, 600], [1024, 640], [1280, 720]]) {
     await page.setViewportSize({ width, height })
     await page.evaluate(() => window.scrollTo(0, 0))
-    for (let index = 0; index < (width < 761 ? 1 : 3); index++) {
-      await expect(cards.nth(index).locator('.incident-open')).toBeInViewport({ ratio: 1 })
+    const columns = width < 761 ? 1 : width < 1200 ? 2 : 4
+    for (let index = 0; index < 4; index++) {
+      const start = cards.nth(index).locator('.incident-open')
+      if (index >= columns) await start.scrollIntoViewIfNeeded()
+      await expect(start).toBeInViewport({ ratio: 1 })
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
   }
@@ -21,7 +24,7 @@ test('The dashboard fits three complete cards on tablets and short laptop screen
 
 test('Each briefing offers an unobstructed first action before scrolling', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  for (const path of ['iam-001', 's3-003', 'trail-001']) {
+  for (const path of ['iam-001', 's3-003', 'trail-001', 'kms-001']) {
     await page.goto('/' + path)
     const action = page.getByRole('button', { name: /^(Open|Review) evidence$/ })
     await expect(action).toBeVisible()
@@ -68,6 +71,15 @@ for (const { path, api, title, hints } of [
       ['Evidence', 'Which omission needs attention?'],
       ['Selectors', 'What does the prefix match?'],
       ['Debrief', 'What does this check prove?'],
+    ],
+  },
+  {
+    path: 'kms-001', api: 'kms', title: 'Backup key practice guide',
+    hints: [
+      ['Briefing', 'What does the key protect?'],
+      ['Evidence', 'Which read needs an explanation?'],
+      ['Grants', 'Can two grants allow one job?'],
+      ['Debrief', 'What does a fresh batch prove?'],
     ],
   },
 ]) {
@@ -146,6 +158,23 @@ for (const { path, api, title, hints } of [
       } else {
         await expect(body.getByText('Try a sample copy')).toHaveCount(0)
       }
+      if (api === 'kms' && (step === 'Evidence' || step === 'Grants')) {
+        await expect(body).toContainText('Eight checks · 100 points')
+        await expect(body).not.toContainText('KR-')
+        await body.getByText('Try a sample context').press('Enter')
+        const result = body.getByRole('status')
+        await expect(result).toContainText('Opened.')
+        for (const [name, outcome] of [
+          [/Use Equals/, 'Denied.'], [/Omit Tile/, 'Context mismatch.'],
+          [/Store an extra Tile/, 'Opened.'], [/Store an extra Tile/, 'Context mismatch.'],
+          [/Omit Tile/, 'Denied.'], [/Use Equals/, 'Opened.'],
+        ] as const) {
+          await body.getByRole('checkbox', { name }).press('Space')
+          await expect(result).toContainText(outcome)
+        }
+      } else {
+        await expect(body.getByText('Try a sample context')).toHaveCount(0)
+      }
       if (step === 'Selectors') {
         await expect(body).toContainText('Eight checks · 100 points')
         await expect(body).not.toContainText('arn:aws:')
@@ -175,7 +204,7 @@ for (const { path, api, title, hints } of [
   })
 }
 
-for (const route of ['iam-001', 's3-003', 'trail-001']) {
+for (const route of ['iam-001', 's3-003', 'trail-001', 'kms-001']) {
   test(route + ' keeps keyboard focus in the mobile menu and restores it on close', async ({ page }) => {
     await page.goto('/' + route)
     const open = page.getByRole('button', { name: 'Open menu' })

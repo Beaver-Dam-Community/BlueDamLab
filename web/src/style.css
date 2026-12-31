@@ -1,7 +1,20 @@
+/* Fixed weights also work in engines that load variable fonts at their thinnest weight. */
 @font-face {
   font-family: Public;
-  src: url('@fontsource-variable/public-sans/files/public-sans-latin-wght-normal.woff2') format('woff2');
-  font-weight: 100 900;
+  src: url('@fontsource/public-sans/files/public-sans-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: Public;
+  src: url('@fontsource/public-sans/files/public-sans-latin-600-normal.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: Public;
+  src: url('@fontsource/public-sans/files/public-sans-latin-700-normal.woff2') format('woff2');
+  font-weight: 700;
   font-display: swap;
 }
 :root {

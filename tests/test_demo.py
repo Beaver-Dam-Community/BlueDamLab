@@ -36,6 +36,49 @@ class DemoTest(unittest.TestCase):
             self.assertNotEqual(*roots)
             self.assertIn("Ctrl+C discards", output.getvalue())
 
+    def test_named_demos_start_in_a_fresh_case_without_importing_or_persisting_answers(self):
+        from incident.catalog import INCIDENT_IDS
+        from incident.kms import Kms, blank, case_file
+        roots = []
+
+        def inspect(server):
+            folder = Path(server.store.db).parent
+            roots.append(folder)
+            state = Kms(folder, initialize=False).state()
+            self.assertEqual((state["seed"], state["revision"], state["history"]), (0, 0, []))
+            self.assertEqual(state["draft"], blank(case_file(0)))
+            raise KeyboardInterrupt
+
+        with TemporaryDirectory() as tmp, patch("incident.server.ThreadingHTTPServer.serve_forever", inspect):
+            saved = Path(tmp) / ".lab"
+            for case in INCIDENT_IDS:
+                with self.subTest(case=case), redirect_stdout(io.StringIO()) as out:
+                    self.assertEqual(lab.main(["demo", case, "--port", "0"], workspace=saved), 0)
+                    lines = out.getvalue().splitlines()
+                    self.assertRegex(lines[0], r"^Open http://127\.0\.0\.1:\d+/" + case + "$")
+                    self.assertIn(case.upper() + " | Offline demo", lines[1])
+                    self.assertIn("Ctrl+C discards", lines[1])
+                    self.assertFalse(saved.exists())
+                    self.assertFalse(roots[-1].exists())
+        self.assertEqual(len(set(roots)), len(INCIDENT_IDS))
+
+    def test_named_demos_reject_mixed_sources_and_unknown_incidents_before_starting(self):
+        from incident.server import serve_demo
+        with redirect_stderr(io.StringIO()), patch("incident.server.serve") as serve:
+            for options in (["--check"], ["--worksheet"], ["--from-evidence", "a.json"],
+                            ["--from-report", "b.zip"], ["--from-draft", "c.json"]):
+                for args in (["kms-001", *options], [*options, "kms-001"]):
+                    with self.subTest(args=args), self.assertRaises(SystemExit) as error:
+                        lab.main(["demo", *args])
+                    self.assertEqual(error.exception.code, 2)
+            with self.assertRaises(SystemExit):
+                lab.main(["demo", "unknown"])
+            with self.assertRaisesRegex(ValueError, "one source"):
+                serve_demo(incident="kms-001", worksheet=True)
+            with self.assertRaisesRegex(ValueError, "local incident"):
+                serve_demo(incident="unknown")
+            serve.assert_not_called()
+
     def test_demo_refuses_persistent_and_aws_options(self):
         with TemporaryDirectory() as tmp, redirect_stderr(io.StringIO()):
             root = Path(tmp) / "practice"
@@ -48,7 +91,7 @@ class DemoTest(unittest.TestCase):
                     make_server(root, demo=True, **options)
             self.assertFalse(root.exists())
 
-    def test_worksheet_uses_six_local_grades_and_cleans_up_on_interrupt(self):
+    def test_worksheet_uses_eight_local_grades_and_cleans_up_on_interrupt(self):
         from incident.rehearsal import request_demo
         roots = []
         serve = ThreadingHTTPServer.serve_forever
@@ -62,10 +105,10 @@ class DemoTest(unittest.TestCase):
                 self.assertIn(b'data-worksheet="true"', request("/"))
                 self.assertEqual(request("/handout"), request("/"))
                 examples = request("/api/handout")
-                self.assertEqual(set(examples), {"s3-003", "iam-001", "trail-001"})
+                self.assertEqual(set(examples), {"s3-003", "iam-001", "trail-001", "kms-001"})
                 dashboard = request("/api/dashboard")
                 for name, scenario, score in (("s3", "s3-003", 60), ("iam", "iam-001", 80),
-                                              ("trail", "trail-001", 50)):
+                                              ("trail", "trail-001", 50), ("kms", "kms-001", 85)):
                     self.assertEqual(dashboard[name]["score"], score)
                     args = dict(scenario=scenario, attempt=1)
                     history = request("/api/history", args)
@@ -79,7 +122,11 @@ class DemoTest(unittest.TestCase):
                                      [c["revision"] for c in history["checks"]])
                     pair = request("/api/history", dict(args, baseline=sheet["baseline"], current=sheet["current"]))
                     self.assertEqual(pair["status"], "verified")
-                    self.assertEqual(pair["changes"], [])
+                    if scenario == "kms-001":
+                        self.assertEqual([(r["name"], r["after"] - r["before"]) for r in pair["changes"]],
+                                         [("Incremental restore", -15), ("Other record type", 15)])
+                    else:
+                        self.assertEqual(pair["changes"], [])
                     self.assertNotIn("worksheet", pair)
                     self.assertEqual(examples[scenario], {"card": sheet, "pair": pair})
                 self.assertEqual(request("/api/dashboard"), dashboard)
@@ -173,7 +220,7 @@ class DemoTest(unittest.TestCase):
         def open_server(root, port, **options):
             phase = len(roots) % 3
             self.assertEqual(options, {"demo": True, "worksheet": phase == 1,
-                                       "reopened": ("s3-003", "iam-001", "trail-001") if phase == 2 else None})
+                                       "reopened": ("s3-003", "iam-001", "trail-001", "kms-001") if phase == 2 else None})
             roots.append(root)
             return create(root, port, **options)
 
@@ -193,9 +240,9 @@ class DemoTest(unittest.TestCase):
                     self.assertEqual(marker.read_bytes(), b"existing practice")
             self.assertEqual(len(roots), 6)
             self.assertEqual(len(set(roots)), 6)
-            for message in ("50 -> 60 -> 100 -> 80", "80 -> 100", "70 -> 100", "Three comparisons replayed",
-                            "All three shifts repeated", "Worksheet pairs replayed", "Handout and interactive worksheet",
-                            "All six reports in the demo ZIP replayed", "Reopened all three latest repairs"):
+            for message in ("50 -> 60 -> 100 -> 80", "80 -> 100", "70 -> 100", "85 -> 100", "Four comparisons replayed",
+                            "All four shifts repeated", "Worksheet pairs replayed", "Handout and interactive worksheet",
+                            "All eight reports in the demo ZIP replayed", "Reopened all four latest repairs"):
                 self.assertEqual(output.getvalue().count(message), 2)
             self.assertNotIn("Open http", output.getvalue())
 

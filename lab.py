@@ -482,8 +482,9 @@ def main(argv=None, *, workspace: Path = ROOT / ".lab") -> int:
     # A classic worksheet export can contain only top-level modules and scenarios.
     has_incidents = (ROOT / "incident" / "catalog.py").is_file()
     if has_incidents:
-        from incident.catalog import QUICK_START as introduction
+        from incident.catalog import INCIDENT_IDS as demo_cases, QUICK_START as introduction
     else:
+        demo_cases = ()
         introduction = "BlueDamLab | Run python lab.py list to discover classic worksheets."
     if not (sys.argv[1:] if argv is None else argv):
         print(introduction)
@@ -498,18 +499,24 @@ def main(argv=None, *, workspace: Path = ROOT / ".lab") -> int:
                                               "as JSON. Plain --json preserves the classic worksheet format.")
     listing.add_argument("--json", action="store_true", help="Print scenario titles and document paths as JSON")
     demo = commands.add_parser("demo", help="Run an offline demo in a temporary workspace",
-                               description="Try the shipping register case in a fresh, offline workspace. "
+                               description="Open the dashboard or start one repeatable incident in a fresh offline workspace. "
                                            "Stop with Ctrl+C to discard demo progress.")
     demo_start = demo.add_mutually_exclusive_group()
+    demo_start.add_argument("incident", nargs="?", choices=demo_cases, metavar="INCIDENT",
+                            help="Start at the briefing for " + ", ".join(demo_cases) if demo_cases else argparse.SUPPRESS)
     demo_start.add_argument("--check", action="store_true",
-                            help="Rehearse all three local grading paths in a temporary folder, then exit")
+                            help="Rehearse all local grading paths in a temporary folder, then exit")
     demo_start.add_argument("--worksheet", action="store_true",
                             help="Compare two equal-scoring repairs per incident and improve the second one")
     demo_start.add_argument("--from-report", type=Path, metavar="FILE",
                             help="Reopen a local JSON grade or the latest graded answers from each incident in a demo ZIP")
+    demo_start.add_argument("--from-draft", type=Path, metavar="FILE",
+                            help="Continue an ungraded KMS-001 grant plan in a new temporary demo")
+    demo_start.add_argument("--from-evidence", type=Path, metavar="FILE",
+                            help="Start a fresh KMS-001 challenge from its original evidence JSON")
     demo.add_argument("--port", type=int, default=0, help="Local port (default: choose an available port)")
     browser = commands.add_parser("web", help="Open the BlueDamLab incident dashboard",
-                                  description="Choose an incident in the browser or open iam-001, s3-003 or trail-001 directly. "
+                                  description="Choose an incident in the browser or open iam-001, s3-003, trail-001 or kms-001 directly. "
                                               "Practice is offline unless you supply AWS options.")
     browser.add_argument("--aws-console", action="store_true", help="Deploy and grade the selected AWS console lab")
     browser.add_argument("--aws-profile", help="Enable temporary AWS verification using this CLI profile")
@@ -521,7 +528,8 @@ def main(argv=None, *, workspace: Path = ROOT / ".lab") -> int:
     acknowledge.add_argument("stack", help="Exact stack name after independently confirming deletion")
     if has_incidents:
         reports = commands.add_parser("reports", help="List verified local checks or recover a submitted report")
-        reports.add_argument("scenario", choices=("iam-001", "s3-003", "trail-001"))
+        from incident.catalog import INCIDENT_IDS
+        reports.add_argument("scenario", choices=INCIDENT_IDS)
         reports.add_argument("--attempt", type=int, metavar="N", help="Limit the list to one saved attempt")
         reports.add_argument("--revision", type=int, metavar="N", help="Select a check within that attempt for export")
         reports.add_argument("--output", type=Path, metavar="FILE.json", help="Save the verified check to a new file")
@@ -542,9 +550,11 @@ def main(argv=None, *, workspace: Path = ROOT / ".lab") -> int:
                                    description="Inspect saved local attempts. Use --incidents with --json or --html "
                                                "for the browser dashboard. Without it, those formats cover classic worksheets.")
     classic.add_argument("--all", action="store_true", help="Include exercises outside the core course")
+    incident_help = ("Only dashboard incidents (" + ", ".join(case.upper() for case in demo_cases) + ")"
+                     if demo_cases else "Dashboard incidents require the complete BlueDamLab source folder")
     for target in (listing, progress):
         scope = target.add_mutually_exclusive_group()
-        scope.add_argument("--incidents", action="store_true", help="Only IAM-001, S3-003 and TRAIL-001 in the local dashboard")
+        scope.add_argument("--incidents", action="store_true", help=incident_help)
         scope.add_argument("--classic", action="store_true", help="Only the core classic worksheets")
         scope.add_argument("--all", action="store_true", help="List all classic worksheets")
     progress_format = progress.add_mutually_exclusive_group()
@@ -624,7 +634,8 @@ def main(argv=None, *, workspace: Path = ROOT / ".lab") -> int:
                 from incident.rehearsal import check_demo
                 return check_demo(args.port)
             from incident.server import serve_demo
-            return serve_demo(args.port, report=args.from_report, worksheet=args.worksheet)
+            return serve_demo(args.port, incident=args.incident, report=args.from_report, worksheet=args.worksheet,
+                              evidence=args.from_evidence, draft=args.from_draft)
         if args.workspace is not None:
             workspace = args.workspace.expanduser().resolve() / ".lab"
         catalog = discover(include_incomplete=args.command == "verify")
@@ -688,6 +699,13 @@ def main(argv=None, *, workspace: Path = ROOT / ".lab") -> int:
                 return 3
             return 0 if result["passed"] else 1
         if args.command == "web":
+            if args.scenario == "kms-001":
+                if args.aws_console or args.aws_profile is not None or args.region is not None:
+                    raise ValueError("KMS-001 is local only. Omit AWS options.")
+                if args.classic or args.all or args.predict_first or args.edit_workspace:
+                    raise ValueError("KMS-001 uses the incident workspace. Use web kms-001.")
+                from incident.server import serve
+                return serve(workspace, args.port, kms=True)
             if args.scenario == "trail-001" and not (args.classic or args.all or args.edit_workspace or args.predict_first):
                 if args.aws_console or args.aws_profile is not None or args.region is not None:
                     raise ValueError("TRAIL-001 is local only. Omit AWS options.")

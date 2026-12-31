@@ -667,7 +667,7 @@ class LocalChecks(unittest.TestCase):
                 self.assertEqual(db.execute(f"SELECT data FROM {table}").fetchone()[0], original)
 
     def test_report_and_grade_are_atomic(self):
-        for module, fn in (("incident.recovery", lambda: self.recovery("grade")), ("incident.trail", self.audit)):
+        for module, fn in (("incident.recovery", lambda: self.recovery("grade")), ("incident.batches", self.audit)):
             with patch(module + ".record_grade", side_effect=ValueError("Interrupted")):
                 with self.assertRaises(ValueError):
                     fn()

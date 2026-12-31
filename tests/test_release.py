@@ -59,9 +59,11 @@ class ReleaseContents(unittest.TestCase):
                      "trail-001-local-replay-a1-r2-score100.json",
                      "s3-003-local-NL-3017-a1-g4-20261230T111111Z-score80.json", "s3-003-aws-test-closed.html",
                      "trail-001-local-report-a1-g1-score70.json", "trail-001-local-journal-a1-g2.jsonl",
-                     "trail-001-draft-a2-g0.json", "trail-001-interrupted-a2 (1).json"):
+                     "trail-001-draft-a2-g0.json", "trail-001-interrupted-a2 (1).json",
+                     "kms-001-local-replay-a1-r2-score85.json", "kms-001-local-report-a1-g3-score100.json",
+                     "kms-001-local-evidence-dispatch-a1.json", "kms-001-interrupted-a2 (1).json", "kms-001-draft-a2-g0.json"):
             self.assertTrue(package_release.learner_export(Path("examples") / name), name)
-        for name in ("docs/iam-001.md", "docs/s3-003.md", "docs/trail-001.md", "incident/review.py"):
+        for name in ("docs/iam-001.md", "docs/s3-003.md", "docs/trail-001.md", "docs/kms-001.md", "incident/review.py"):
             self.assertFalse(package_release.learner_export(Path(name)), name)
 
     def test_archive_review_identifies_renamed_learner_json_without_echoing_answers(self):
@@ -77,6 +79,9 @@ class ReleaseContents(unittest.TestCase):
                        dict(scenario="iam-001", attempt=4, draft={}, report=None),
                        dict(scenario="trail-001", mode="local", report={}),
                        dict(scenario="trail-001", seed=0, draft={}),
+                       dict(scenario="kms-001", schema="bluedamlab.kms.evidence.v1"),
+                       dict(scenario="kms-001", seed=0, draft={}),
+                       dict(scenario="kms-001", mode="local", report={}),
                        dict(scenario="iam-001", seed=0, draft={}),
                        dict(scenario="s3-003", action="copy", attempt=1, revision=0)):
             with self.subTest(fields=fields), self.assertRaises(SystemExit) as error:
@@ -179,7 +184,7 @@ class ReleaseContents(unittest.TestCase):
                         self.assertIn(anchor, ids)
         for art in ("docs/architecture.svg", "docs/brand/bluedamlab.svg", "web/public/mark.svg"):
             self.assertTrue(ET.parse(ROOT / art).getroot().tag.endswith("}svg"))
-        for name in ("dashboard", "iam-changes", "s3-debrief", "trail-replay", "worksheet"):
+        for name in ("dashboard", "iam-changes", "s3-debrief", "trail-replay", "kms-grants", "worksheet"):
             image = ROOT / "docs/screenshots" / f"{name}.png"
             body = image.read_bytes()
             with self.subTest(screenshot=name):

@@ -8,9 +8,9 @@
 
 **Tagline** — Practice the fix. Prove the service still works.
 
-**One sentence** — BlueDamLab is an open-source AWS defense lab where you can practice repairing permissions, restoring files and closing audit gaps on your own.
+**One sentence** — BlueDamLab is an open-source AWS defense lab where you can practice repairing permissions, restoring files, closing audit gaps and narrowing backup key access on your own.
 
-**Short description** — Can dispatch trust the restored file? Can both desks still do their jobs? Can an auditor see the right activity without collecting unrelated records? In three solo investigations, follow fictional evidence, make a repair and see which checks pass. Compare two saved results to understand what changed, even when the score stays the same. All three run offline. IAM and S3 also support dedicated roles in a training account.
+**Short description** — Can dispatch trust the restored file? Can the backup team read the next part without opening another desk’s data? BlueDamLab offers four solo investigations in IAM, S3, CloudTrail and KMS. Follow fictional evidence, make a repair and check which jobs still work. Compare two saved results to see what changed, even when the score stays the same. All four run offline. IAM and S3 also support dedicated roles in a training account.
 
 ## Demo Labs positioning
 

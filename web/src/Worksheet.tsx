@@ -32,6 +32,13 @@ export const questions = {
     answer: 2,
     reason: 'Intake writes to claims/north/ in both batches. B covers the reviewer’s signed file and misses the intake folder.',
   },
+  'kms-001': {
+    caption: 'Restore requests under two grant plans',
+    prompt: 'Plan B closes the manifest. Which required read also stops working?',
+    choices: ['Full restore', 'Incremental restore', 'Neither restore'],
+    answer: 1,
+    reason: 'Plan B requires exactly two context pairs. An incremental backup includes Part as a third pair. Both plans open the full backup.',
+  },
 }
 
 export function EvidenceTable({ scenario, sheet }: Pick<Prediction, 'scenario' | 'sheet'>) {

@@ -49,7 +49,7 @@ aside .aside-base {
 }
 .dashboard-bar,
 .dashboard main {
-  width: min(1080px, 89%);
+  width: min(1248px, 92%);
   margin: auto;
   padding: 0;
 }
@@ -144,8 +144,11 @@ aside .aside-base {
 .incident-list {
   margin-top: 18px;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(18px, 2.4vw, 32px);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(16px, 1.5vw, 24px);
+}
+@media (min-width: 761px) and (max-width: 1199px) {
+  .incident-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .incident-entry {
   --tone: #0c6152;
@@ -166,6 +169,10 @@ aside .aside-base {
 .incident-entry.trail {
   --tone: #8b5115;
   --wash: #ffebc8;
+}
+.incident-entry.kms {
+  --tone: #59418e;
+  --wash: #ece6fa;
 }
 .incident-entry.s3 {
   --tone: #18577a;

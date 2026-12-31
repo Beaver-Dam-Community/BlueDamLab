@@ -3,6 +3,7 @@ import type { CaseFile } from './model'
 export type AnswerLabels = {
   file?: Pick<CaseFile, 'roles' | 'operations' | 'guardrails'>
   causes?: Record<string, string>
+  grants?: Record<string, string>
 }
 
 type Values = Record<string, unknown>
@@ -21,7 +22,7 @@ function describe(value: unknown, label?: (id: string) => string) {
   return 'Check the backup data'
 }
 
-export function DraftChanges({ saved, backup, file, causes }: AnswerLabels & {
+export function DraftChanges({ saved, backup, file, causes, grants }: AnswerLabels & {
   saved: object | undefined
   backup: object
 }) {
@@ -50,6 +51,13 @@ export function DraftChanges({ saved, backup, file, causes }: AnswerLabels & {
         }
       }
     }
+  } else if (grants) {
+    add('First unexpected read', before.event, after.event)
+    add('Grant behind the read', before.grant, after.grant, id => typeof grants[id] === 'string' ? grants[id] : id)
+    for (const [key, name] of Object.entries(grants)) add(name + ' grant', before[key], after[key])
+    add('Recovery match', before.match, after.match)
+    add('Require Desk', before.desk, after.desk)
+    add('Require Kind', before.kind, after.kind)
   } else if (causes) {
     add('First missing record', before.event, after.event)
     add('Root cause', before.cause, after.cause, id => typeof causes[id] === 'string' ? causes[id] : id)

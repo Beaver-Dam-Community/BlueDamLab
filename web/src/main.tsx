@@ -36,6 +36,7 @@ import { isDemo } from './visitStorage'
 import { ReopenedReport } from './ReopenedReport'
 import { RestartChoice, restartNotice } from './RestartChoice'
 import { Trail } from './Trail'
+import { Kms } from './Kms'
 import { Dashboard } from './Dashboard'
 import { Handout, type Examples } from './Handout'
 
@@ -396,6 +397,9 @@ if (location.pathname === '/iam-001') {
 } else if (location.pathname === '/trail-001') {
   document.title = 'TRAIL-001 · BlueDamLab'
   root.render(<Trail />)
+} else if (location.pathname === '/kms-001') {
+  document.title = 'KMS-001 · BlueDamLab'
+  root.render(<Kms />)
 } else if (location.pathname === '/handout') {
   document.title = 'Practice handout · BlueDamLab'
   request<Examples>('handout')

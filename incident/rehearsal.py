@@ -55,7 +55,7 @@ def request_demo(port):
 def check_ui(request):
     home = request("/")
     require(b"data-demo=" in home, "Expected the temporary demo page.")
-    for route in ("/iam-001", "/s3-003", "/trail-001"):
+    for route in ("/iam-001", "/s3-003", "/trail-001", "/kms-001"):
         require(request(route) == home, f"Unexpected page for {route}.")
     assets = ui_assets(home)
     for suffix in (".js", ".css", ".svg"):
@@ -66,10 +66,10 @@ def check_ui(request):
             for font in ui_fonts(body):
                 request(font)
     cards = request("/api/dashboard")
-    require(set(cards) == {"iam", "s3", "trail"} and
+    require(set(cards) == {"iam", "s3", "trail", "kms"} and
             all(c["mode"] == "local" and c["score"] is None and not c["edited"] for c in cards.values()),
-            "Expected three blank local incidents.")
-    print("[PASS] Local pages, bundled assets and three fresh incidents")
+            "Expected four blank local incidents.")
+    print("[PASS] Local pages, bundled assets and four fresh incidents")
 
 
 def check_pair(request, scenario, before, after, scores):
@@ -80,6 +80,8 @@ def check_pair(request, scenario, before, after, scores):
             record["schema"] = "bluedamlab.s3.v1"
         if scenario == "trail-001":
             record["schema"] = "bluedamlab.trail.v2"
+        if scenario == "kms-001":
+            record["schema"] = "bluedamlab.kms.v1"
         downloads[label] = json.dumps(record)
     replay = request("/api/review", dict(report=downloads["current"]))
     require(replay["status"] == "reviewed" and replay["comparison"]["matches"]
@@ -89,7 +91,7 @@ def check_pair(request, scenario, before, after, scores):
     require(result["status"] == "verified" and (result["before"], result["after"]) == scores,
             f"{scenario.upper()} replay did not match the walkthrough.")
     field = {"iam-001": "Policies for Release operator", "s3-003": "Removed versions",
-             "trail-001": "Object ARN starts with"}[scenario]
+             "trail-001": "Object ARN starts with", "kms-001": "Recovery match"}[scenario]
     require([edit["name"] for edit in result.get("edits", [])] == [field],
             f"{scenario.upper()} did not identify the submitted change.")
     selection = dict(scenario=scenario, attempt=after["attempt"])
@@ -131,7 +133,7 @@ def check_s3(request):
     require(initial["report"]["score"] == 50 and wrong["report"]["score"] == 60 and
             result["dispatch"] == [True, True] and result["onlyInBaseline"] == ["local-r03"],
             "S3-003 did not distinguish dispatch from original version preservation.")
-    positions = {"s3-003": [1, loss["revision"]], "iam-001": [1, 0], "trail-001": [1, 0]}
+    positions = {"s3-003": [1, loss["revision"]], "iam-001": [1, 0], "trail-001": [1, 0], "kms-001": [1, 0]}
     bundle = review_bundle(request("/api/demo-reports", positions), comparisons=True)
     require(bundle["status"] == "verified" and bundle["total"] == 4 and not bundle["passed"],
             "The first demo ZIP should include all four recovery checks.")
@@ -169,19 +171,36 @@ def check_trail(request):
     print("[PASS] TRAIL-001 70 -> 100               Archive excluded in the next batch")
 
 
+def check_kms(request):
+    first = request("/api/kms")
+    draft = dict(first["draft"], event="KR-103", grant="legacy", legacy=False, kind=True, match="equals")
+    strict = request("/api/kms", dict(action="grade", attempt=1, revision=0, draft=draft))
+    draft["match"] = "subset"
+    repaired = request("/api/kms", dict(action="grade", attempt=1, revision=strict["revision"], draft=draft))
+    result = check_pair(request, "kms-001", strict, repaired, (85, 100))
+    require(result["batches"] == [1, 2] and result["keyUsage"] == [
+        dict(label="Incremental restore", expected="Opened", before="Denied", after="Opened",
+             previousGrants=[], currentGrants=["Recovery"])],
+        "KMS-001 did not reopen just the incremental backup.")
+    print("[PASS] KMS-001   85 -> 100               Incremental restore works and the manifest stays closed")
+
+
 def starting_points(request):
     iam = request("/api/incident")
     s3 = request("/api/recovery")
     audit = request("/api/trail")
+    key = request("/api/kms")
     return (iam["case"], iam["state"]["draft"],
             s3["receipt"], s3["objects"], s3["events"], s3["replay"],
-            audit["baseline"], audit["target"], audit["draft"])
+            audit["baseline"], audit["target"], audit["draft"],
+            key["baseline"], key["alias"], key["draft"])
 
 
 def repeat_shifts(request, expected):
     """Check a second visitor can start from the same evidence without prior answers."""
     for path, options in (("incident", {}), ("recovery", {"action": "restart", "value": "confirm"}),
-                          ("trail", {"action": "restart", "draft": None})):
+                          ("trail", {"action": "restart", "draft": None}),
+                          ("kms", {"action": "restart", "draft": None})):
         saved = request("/api/" + path)
         if path == "incident":
             saved = saved["state"]
@@ -209,10 +228,10 @@ def check_demo_reports(request, handout):
     """Replay the downloaded files without extracting them or trusting the ZIP names."""
     positions = {case: [1, example["card"]["current"]] for case, example in handout.items()}
     raw = request("/api/demo-reports", positions)
-    message = "The demo ZIP is incomplete. Check all six worksheet reports."
+    message = "The demo ZIP is incomplete. Check all eight worksheet reports."
     try:
         with ZipFile(BytesIO(raw)) as archive:
-            require(len(archive.namelist()) == 7, message)
+            require(len(archive.namelist()) == 9, message)
             guide = archive.read("BlueDamLab-demo-guide.txt").decode("utf-8")
             for scenario, example in handout.items():
                 card = example["card"]
@@ -224,8 +243,8 @@ def check_demo_reports(request, handout):
                 require(request("/api/compare", files) == example["pair"],
                         f"{scenario.upper()} reports in the demo ZIP disagree with the worksheet.")
         summary = review_bundle(raw)
-        require(summary["status"] == "verified" and summary["total"] == 6 and not summary["passed"],
-                "The demo ZIP should contain six reproducible grades with work left to do.")
+        require(summary["status"] == "verified" and summary["total"] == 8 and not summary["passed"],
+                "The demo ZIP should contain eight reproducible grades with work left to do.")
     except (BadZipFile, KeyError, UnicodeError) as exc:
         raise ValueError("Demo check failed. " + message) from exc
     return raw
@@ -237,8 +256,8 @@ def check_worksheet(request):
     require(b'data-worksheet="true"' in page and page == request("/"),
             "Could not load the worksheet handout.")
     handout = request("/api/handout")
-    scores = {"s3-003": 60, "iam-001": 80, "trail-001": 50}
-    require(set(handout) == set(scores), "Expected three worksheet examples.")
+    scores = {"s3-003": 60, "iam-001": 80, "trail-001": 50, "kms-001": 85}
+    require(set(handout) == set(scores), "Expected four worksheet examples.")
     pairs = {}
     for scenario, score in scores.items():
         selection = dict(scenario=scenario, attempt=1)
@@ -263,16 +282,20 @@ def check_worksheet(request):
         dict(actor="Intake", operation="PutObject", before="recorded", after="missing"),
         dict(actor="Reviewer", operation="PutObject", before="missing", after="recorded")],
         "The worksheet no longer shifts the audit gap between the two writes.")
+    usage = pairs["kms-001"]["keyUsage"]
+    require([(r["label"], r["before"], r["after"]) for r in usage] ==
+            [("Incremental restore", "Opened", "Denied"), ("Other record type", "Opened", "Denied")],
+            "The worksheet no longer trades manifest access for a failed incremental restore.")
     return check_demo_reports(request, handout)
 
 
 def check_resumed_demo(request):
     """Continue the latest worksheet submissions, then verify the new download."""
     home = request("/")
-    require(b'data-bundle="true"' in home and b'data-reopened="s3-003 iam-001 trail-001"' in home
+    require(b'data-bundle="true"' in home and b'data-reopened="s3-003 iam-001 trail-001 kms-001"' in home
             and b"data-worksheet=" not in home, "The reopened ZIP did not start a new demo.")
     dashboard = request("/api/dashboard")
-    for key, score in (("s3", 60), ("iam", 80), ("trail", 50)):
+    for key, score in (("s3", 60), ("iam", 80), ("trail", 50), ("kms", 85)):
         state = dashboard[key]
         require((state["attempt"], state["revision"], state["score"]) == (1, 1, score),
                 f"Expected one new grade for {key.upper()} after reopening the demo ZIP.")
@@ -281,9 +304,11 @@ def check_resumed_demo(request):
     s3 = request("/api/recovery")
     iam = request("/api/incident")["state"]
     audit = request("/api/trail")
+    key = request("/api/kms")
     require([s3["versions"][i]["ref"] for i in s3["replay"]["copies"]] == ["r03", "r02"]
             and iam["draft"]["policy"]["policies"]["shift-handover"] == ["view-status"]
-            and audit["batch"] == 2 and audit["draft"]["prefix"] == audit["target"] + "east/signed/",
+            and audit["batch"] == 2 and audit["draft"]["prefix"] == audit["target"] + "east/signed/"
+            and key["batch"] == 2 and key["draft"]["match"] == "equals" and key["draft"]["kind"],
             "The latest graded answers did not survive reopening the demo ZIP.")
     copied = request("/api/recovery", dict(action="copy", value="local-r01", attempt=1, revision=1))
     recovered = request("/api/recovery", dict(action="grade", value="", attempt=1, revision=copied["revision"]))
@@ -294,13 +319,16 @@ def check_resumed_demo(request):
     coverage = request("/api/trail", dict(action="grade", attempt=1, revision=1,
                                           draft=dict(audit["draft"], prefix=audit["target"])))
     require(coverage["batch"] == 3, "TRAIL-001 did not continue to the next verification batch.")
+    grants = request("/api/kms", dict(action="grade", attempt=1, revision=1,
+                                      draft=dict(key["draft"], match="subset")))
+    require(grants["batch"] == 3, "KMS-001 did not continue to the next verification batch.")
     positions = {name: [state["attempt"], state["revision"]] for name, state in (
-        ("s3-003", recovered), ("iam-001", policy), ("trail-001", coverage))}
+        ("s3-003", recovered), ("iam-001", policy), ("trail-001", coverage), ("kms-001", grants))}
     summary = review_bundle(request("/api/demo-reports", positions))
     require(summary["status"] == "verified" and summary["passed"] and
             [[c["score"] for c in incident["checks"]] for incident in summary["incidents"]]
-            == [[60, 100], [80, 100], [50, 100]],
-            "The new ZIP must contain three passing repairs and their original starting grades.")
+            == [[60, 100], [80, 100], [50, 100], [85, 100]],
+            "The new ZIP must contain four passing repairs and their original starting grades.")
 
 
 def check_demo(port=0):
@@ -313,9 +341,10 @@ def check_demo(port=0):
                 check_s3(request)
                 check_iam(request)
                 check_trail(request)
+                check_kms(request)
                 dashboard = request("/api/dashboard")
-                require([dashboard[name]["score"] for name in ("s3", "iam", "trail")] == [80, 100, 100],
-                        "The dashboard did not retain all three final grades.")
+                require([dashboard[name]["score"] for name in ("s3", "iam", "trail", "kms")] == [80, 100, 100, 100],
+                        "The dashboard did not retain all four final grades.")
                 repeat_shifts(request, original)
             worksheet = Path(temp) / "worksheet"
             worksheet.mkdir()
@@ -333,12 +362,12 @@ def check_demo(port=0):
         raise ValueError("Cannot check the temporary demo. Check local port and temporary folder access.") from exc
     except (KeyError, TypeError, IndexError) as exc:
         raise ValueError("Demo data differs from the walkthrough. Extract a fresh copy and retry.") from exc
-    print("[PASS] Three comparisons replayed. Workspace history matched the downloaded reports.")
-    print("[PASS] All three shifts repeated with the original evidence and fresh answers.")
-    print("[PASS] Worksheet pairs replayed at 60/60, 80/80 and 50/50 points.")
-    print("[PASS] Handout and interactive worksheet agree on all three comparisons.")
-    print("[PASS] All six reports in the demo ZIP replayed in their original pairs.")
-    print("[PASS] Reopened all three latest repairs from ZIP and verified a new ZIP at 100/100 for each.")
+    print("[PASS] Four comparisons replayed. Workspace history matched the downloaded reports.")
+    print("[PASS] All four shifts repeated with the original evidence and fresh answers.")
+    print("[PASS] Worksheet pairs replayed at 60/60, 80/80, 50/50 and 85/85 points.")
+    print("[PASS] Handout and interactive worksheet agree on all four comparisons.")
+    print("[PASS] All eight reports in the demo ZIP replayed in their original pairs.")
+    print("[PASS] Reopened all four latest repairs from ZIP and verified a new ZIP at 100/100 for each.")
     print("[PASS] Temporary servers closed and practice folder untouched.")
     print("Start a fresh walkthrough with python lab.py demo")
     return 0

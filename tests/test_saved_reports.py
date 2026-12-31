@@ -52,7 +52,8 @@ class SavedReports(unittest.TestCase):
         self.assertEqual(before, {p: p.read_bytes() for p in self.root.iterdir() if p.is_file()})
 
     def test_damaged_drafts_do_not_prevent_reading_earlier_checks(self):
-        for name, table in [("iam-001", "attempt"), ("s3-003", "runs"), ("trail-001", "shifts")]:
+        for name, table in [("iam-001", "attempt"), ("s3-003", "runs"), ("trail-001", "shifts"),
+                            ("kms-001", "shifts")]:
             store = local_store(self.root, name)
             with self.subTest(name=name), closing(sqlite3.connect(store.db)) as db, db:
                 if name == "iam-001":
@@ -92,7 +93,7 @@ class SavedReports(unittest.TestCase):
             db.execute("""INSERT INTO aws_check(attempt,revision,phase,stack,region)
                 VALUES(1,2,'complete','fixture','fixture')""")
         self.assertEqual([r["revision"] for r in self.call("reports", "iam-001")["checks"]], [1])
-        for name in ("s3-003", "trail-001"):
+        for name in ("s3-003", "trail-001", "kms-001"):
             number = self.pairs[name]["card"]["baseline"]
             with closing(sqlite3.connect(local_store(self.root, name).db)) as db, db:
                 row = db.execute("SELECT data FROM local_reports WHERE revision=?", (number,)).fetchone()

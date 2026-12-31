@@ -1,6 +1,6 @@
 // All scenes share the same river and shoreline. The foreground depicts the task.
-export function IncidentArt({ access, audit }: { access: boolean; audit?: boolean }) {
-  const pattern = audit ? 'audit-grid' : access ? 'access-grid' : 'recovery-grid'
+export function IncidentArt({ access, audit, backup }: { access: boolean; audit?: boolean; backup?: boolean }) {
+  const pattern = backup ? 'backup-grid' : audit ? 'audit-grid' : access ? 'access-grid' : 'recovery-grid'
   return (
     <svg className="incident-art" viewBox="0 0 520 162" aria-hidden="true" fill="none">
       <defs>
@@ -9,8 +9,8 @@ export function IncidentArt({ access, audit }: { access: boolean; audit?: boolea
         </pattern>
       </defs>
       <path fill={'url(#' + pattern + ')'} d="M0 0h520v162H0z" />
-      <circle cx={access ? 392 : 118} cy="63" r="27" fill="#fffae4" />
-      <g transform={access ? undefined : 'translate(520 0) scale(-1 1)'}>
+      <circle cx={access || backup ? 392 : 118} cy="63" r="27" fill="#fffae4" />
+      <g transform={access || backup ? undefined : 'translate(520 0) scale(-1 1)'}>
         <path
           fill="currentColor"
           opacity=".12"
@@ -49,7 +49,21 @@ export function IncidentArt({ access, audit }: { access: boolean; audit?: boolea
         <path d="M62 42h53m-35-6h21m322 2h38m-26-6h13" stroke="white" strokeWidth="3" strokeLinecap="round" />
       </g>
       <g stroke="#153e43" strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round">
-        {audit ? (
+        {backup ? (
+          <>
+            <path d="M132 82h247" strokeDasharray="4 7" />
+            <path d="M184 45v74c0 24 114 24 114 0V45" fill="#fffdf7" />
+            <path d="M184 69c0 24 114 24 114 0v25c0 24-114 24-114 0z" fill="#b8a8ef" />
+            <ellipse cx="241" cy="45" rx="57" ry="19" fill="#d7ccfa" />
+            <ellipse cx="241" cy="45" rx="31" ry="8" fill="#fffdf7" />
+            <path d="M198 72l7 2m-7 25 7 2m-7 23 7 2" strokeWidth="4" />
+            <g transform="translate(318 65) rotate(-42)">
+              <path fill="#ffcc6c" d="M-26 -9h-73l-11 10 9 9h14v-8h9v8h12v-8h9v8h31a29 29 0 1 0 0-19z" />
+              <circle cx="10" r="10" fill="#fffdf7" />
+              <path d="M-94 -3h62" stroke="#fff7df" strokeWidth="3" />
+            </g>
+          </>
+        ) : audit ? (
           <>
             <path d="M123 81h277" strokeDasharray="4 7" />
             <rect x="186" y="24" width="128" height="113" rx="12" fill="#fffdf7" />

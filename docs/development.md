@@ -4,13 +4,14 @@ BlueDamLab is a solo practice tool for cloud defenders. Each incident starts wit
 
 ## Current milestone
 
-A learner should be able to investigate, repair and check all three incidents offline, then explain the result to someone else. Start with [local practice](../README.md#quick-start). For a repeatable review, use [the same-score worksheet](demo.md#compare-two-repairs-with-the-same-score).
+A learner should be able to investigate, repair and check all four incidents offline, then explain the result to someone else. Start with [local practice](../README.md#quick-start). For a repeatable review, use [the same-score worksheet](demo.md#compare-two-repairs-with-the-same-score).
 
 | Incident | Question to ask before grading | What to look for after grading |
 | --- | --- | --- |
 | [S3-003](s3-003.md) | If both copies earn 60, which field still disagrees with the signed receipt in each one? | Match the new current version to the receipt, verify every original ID and confirm the dispatch reader gets the approved file. |
 | [IAM-001](iam-001.md) | If both repairs earn 80, which policy still gives the release operator an extra write? | Trace each remaining grant to a desk and check both blocked writes and all four legitimate duties. |
 | [TRAIL-001](trail-001.md) | If both selectors earn 50, which writer is missing from each batch? | Match receipts by actor and operation, check the production boundary and account for future keys. |
+| [KMS-001](kms-001.md) | If both grant plans earn 85, which one breaks the next restore? | Trace an original read to a grant and distinguish a grant constraint from the context required to open a particular copy. |
 
 ### How to review a change
 
@@ -18,12 +19,12 @@ Choose the smallest relevant rehearsal, then run the [full local checks](../CONT
 
 | Change | Rehearsal | Expected result |
 | --- | --- | --- |
-| First launch or packaging | Run `python lab.py demo --check` in a fresh [snapshot](releasing.md#rehearse-locally). | The bundled pages load and all three local graders agree with their saved reports. The rehearsal leaves no practice folder. |
+| First launch or packaging | Run `python lab.py demo --check` in a fresh [snapshot](releasing.md#rehearse-locally). | The bundled pages load and all four local graders agree with their saved reports. The rehearsal leaves no practice folder. |
 | Grading logic | Run the [contributor examples](contributing-a-check.md) and [scoring matrices](grading.md#check-the-scoring-rules-offline). | A legitimate repair passes, a partial fix loses the appropriate points and a broken service stays visible in the result. |
 | Explanation or comparison | Run `python lab.py demo --worksheet`. Predict an outcome, compare A with B and improve B. | The new check can reach 100. **Original A and B** still explains the equal scores. The prediction never changes the grade. |
 | Recovery or storage | Use a disposable workspace. [Interrupt a save](../README.md#resume-interrupted-local-practice), then reopen the same address. | Review the pending edit before applying it. A different workspace at that address cannot take over the pending edit. |
 | Report format | [Compare two downloads](grading.md#compare-downloaded-files), then [reopen one](demo.md#continue-from-a-saved-report) in a fresh demo. | Current scoring rules reproduce the evidence and totals, or explain a mismatch. The original download remains untouched. |
-| Demo save and resume | [Reopen a worksheet ZIP](demo.md#continue-from-a-demo-zip) after closing the original demo. | Each case starts with one check for B. A new repair compares against B. Replaying the original ZIP still gives the original six grades. |
+| Demo save and resume | [Reopen a worksheet ZIP](demo.md#continue-from-a-demo-zip) after closing the original demo. | Each case starts with one check for B. A new repair compares against B. Replaying the original ZIP still gives the original eight grades. |
 | Keyboard or mobile navigation | From `web/`, run `npm test -- tests/keyboard.spec.ts` after the [frontend setup](architecture.md#rebuild-and-test). | A learner using the keyboard can finish each case on a narrow screen and download a report that replays successfully. |
 
 ### Next learner review
@@ -32,11 +33,10 @@ Ask a first-time visitor to work without the walkthrough. Watch where they stop,
 
 ### Candidate incidents
 
-These are proposals for future local practice. The current dashboard contains the three incidents above. Before adding another case, [describe a distinct decision](../CONTRIBUTING.md#propose-a-new-incident) and show how an offline check can distinguish a partial repair from a working one.
+These are proposals for future local practice. The current dashboard contains the four incidents above. Before adding another case, [describe a distinct decision](../CONTRIBUTING.md#propose-a-new-incident) and show how an offline check can distinguish a partial repair from a working one.
 
 | Topic | Possible decision | Service outcome to preserve |
 | --- | --- | --- |
-| KMS | Narrow which workload can use a training key. | The approved recovery job can still read a synthetic backup. |
 | VPC | Restrict a service's network access to the intended callers. | Required application traffic and health checks still succeed. |
 | GuardDuty | Decide which fictional finding needs follow-up and what evidence would justify closing it. | An unrelated routine job continues and a recurring finding remains visible for review. |
 

@@ -416,6 +416,9 @@ class DemoReports(unittest.TestCase):
             self.assertEqual(self.snapshot(), before)
 
     def test_http_offer_requires_the_open_demo_and_exact_saved_revisions(self):
+        # Cover the four-case HTTP offer. Other tests deliberately keep the
+        # earlier three-case collections readable, including through /api/review.
+        self.positions["kms-001"] = [1, 2]
         with self.running(False) as (scope, post):
             post(scope, 403)
         with self.running(True) as (scope, post):
@@ -423,7 +426,8 @@ class DemoReports(unittest.TestCase):
             post(None, 403)
             post("another-workspace", 409)
             with ZipFile(BytesIO(post(scope, 200))) as archive:
-                self.assertEqual(len(archive.namelist()), 7)
+                self.assertEqual(len(archive.namelist()), 9)
+                self.assertIn("kms-001-local-replay-a1-r2-score85.json", archive.namelist())
             self.positions["iam-001"][1] += 1
             post(scope, 409)
             self.assertEqual(self.snapshot(), before)

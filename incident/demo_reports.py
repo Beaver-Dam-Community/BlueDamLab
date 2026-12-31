@@ -1,4 +1,4 @@
-"""Collect replayable checks from the three active attempts of a disposable demo."""
+"""Collect replayable checks from the active attempts of a disposable demo."""
 
 from io import BytesIO
 from zipfile import ZipFile
@@ -14,21 +14,39 @@ MAX_BYTES = 8 * 1024 * 1024
 TOO_LARGE = "These reports exceed 8 MiB. Download individual checks from Workspace history."
 
 
+def check_kms_batches(batches):
+    """A complete demo lists consecutive grades newest first, even after reopening.
+
+    An edit advances the revision only. A fresh demo from a saved report
+    can start at any positive batch, including one greater than its revision.
+    """
+    for newer, older in zip(batches, batches[1:]):
+        if newer != older + 1:
+            raise ValueError("Expected consecutive KMS-001 verification batches. "
+                             "Check the original demo ZIP or review individual JSON reports.")
+
+
 def demo_reports(stores, positions):
     """Return one in-memory ZIP. Never include an earlier attempt or an ungraded draft."""
     if not isinstance(positions, dict) or positions.keys() != stores.keys():
-        raise ValueError("Select all three current demo attempts.")
+        raise ValueError("Select all current demo attempts.")
     files = []
+    kms_batches = []
     output = BytesIO()
     with ZipFile(output, "w") as archive:
-        for scenario in ("s3-003", "iam-001", "trail-001"):
+        for scenario in ("s3-003", "iam-001", "trail-001", "kms-001"):
+            if scenario not in stores:
+                continue
             for copy in demo_copies(stores[scenario], scenario, positions[scenario]):
+                if scenario == "kms-001":
+                    kms_batches.append(copy["batch"])
                 score = copy["report"]["score"]
                 name = f'{scenario}-local-replay-a{copy["attempt"]}-r{copy["revision"]}-score{score}.json'
                 archive.writestr(name, canonical(copy) + b"\n")
                 files.append(name)
                 if output.tell() > MAX_BYTES:
                     raise ValueError(TOO_LARGE)
+        check_kms_batches(kms_batches)
         if not files:
             raise ValueError("Run a check in this demo before downloading reports.")
         archive.writestr(GUIDE, _guide(files))

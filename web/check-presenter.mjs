@@ -28,7 +28,9 @@ try {
     assert.ok((await stat(file)).isFile(), 'Missing local file')
   }
   await expect(page.getByText('answer sheets (PDF)')).toBeHidden()
-  for (const id of ['s3', 'iam', 'trail']) {
+  const cases = ['s3', 'iam', 'trail', 'kms']
+  await expect(page.locator('nav .score')).toHaveText(['60 / 100', '80 / 100', '50 / 100', '85 / 100'])
+  for (const id of cases) {
     await page.locator('nav a[href$="#' + id + '"]').click()
     const section = page.locator('#' + id)
     await expect(section).toBeInViewport()
@@ -36,10 +38,27 @@ try {
     await page.goto(home)
   }
 
+  const solo = page.locator('.solo')
+  await solo.locator('summary').press('Enter')
+  await expect(solo.locator('.sheet')).toHaveCount(3)
+  for (const desk of ['Dispatch', 'Claims', 'Returns']) {
+    const row = solo.locator('.sheet').filter({ hasText: desk })
+    const source = 'materials/KMS-001-' + desk
+    await expect(row.locator('a').first()).toHaveAttribute('href', source + '.pdf')
+    await expect(row.locator('a').last()).toHaveAttribute('href', source + '.json')
+    await expect(row.locator('code')).toHaveText('python lab.py demo --from-evidence "../' + source + '.json"')
+  }
+  await expect(page.locator('.notes')).toBeHidden()
+
   let card
   for (const open of [false, true]) {
     await page.emulateMedia({ media: 'screen' })
-    if (open) await page.locator('summary').press('Enter')
+    if (open) {
+      await page.locator('.presenter summary').press('Enter')
+      await expect(page.locator('.notes dt')).toHaveCount(cases.length)
+      await expect(page.locator('.notes dt').last()).toContainText('KMS-001 85 → 100')
+      await expect(page.locator('.notes dd').last()).toContainText('Subset')
+    }
     await expect(page.locator('.notes')).toBeVisible({ visible: open })
     for (const [width, height] of [[320, 568], [1024, 600], [1280, 720]]) {
       await page.setViewportSize({ width, height })
@@ -47,6 +66,7 @@ try {
         'Presenter page overflows at ' + width)
     }
     await page.emulateMedia({ media: 'print' })
+    await expect(solo).toBeHidden()
     await expect(page.locator('.notes')).toBeVisible({ visible: open })
     await expect(page.locator('.intro')).toBeVisible({ visible: !open })
     for (const format of ['A4', 'Letter']) {

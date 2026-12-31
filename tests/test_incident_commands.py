@@ -48,11 +48,11 @@ class IncidentCommands(unittest.TestCase):
             self.assertIn("python lab.py demo --worksheet", self.run_command())
             listing = self.run_command("list")
             parsed = json.loads(self.run_command("list", "--incidents", "--json"))
-            self.assertEqual([row["scenario"] for row in parsed["scenarios"]], ["iam-001", "s3-003", "trail-001"])
+            self.assertEqual([row["scenario"] for row in parsed["scenarios"]], ["iam-001", "s3-003", "trail-001", "kms-001"])
             for row in parsed["scenarios"]:
                 self.assertIn(row["command"], listing)
                 self.assertTrue((lab.ROOT / row["guide"]).is_file())
-            self.assertEqual(self.run_command("status").count("Not started"), 3)
+            self.assertEqual(self.run_command("status").count("Not started"), 4)
             for row in self.rows().values():
                 self.assertIsNone(row["attempt"])
                 self.assertIsNone(row["score"])
@@ -65,19 +65,20 @@ class IncidentCommands(unittest.TestCase):
         self.assertEqual(self.run_command("status", "--html"), self.run_command("status", "--classic", "--html"))
         self.assertFalse(self.folder.exists())
 
-    def test_three_replayed_grades_include_the_first_partial_check_without_private_data(self):
+    def test_four_replayed_grades_include_the_first_partial_check_without_private_data(self):
         self.root.mkdir(parents=True)
         prepare_worksheet(self.root)
         before = self.snapshot()
         rows = self.rows()
         self.assertEqual([(r["score"], r["review"]["name"]) for r in rows.values()],
-                         [(80, "Containment"), (60, "Approved contents"), (50, "Production reads")])
+                         [(80, "Containment"), (60, "Approved contents"), (50, "Production reads"),
+                          (85, "Incremental restore")])
         self.assertEqual(rows["iam-001"]["review"]["points"], 15)
         custom = self.run_command("--workspace", str(self.folder), "status", "--incidents", "--html")
         self.assertIn("--workspace DIR", custom)
         self.assertNotIn("python lab.py web", custom)
         page = self.run_command("status", "--incidents", "--html")
-        self.assertEqual(page.count("<article>"), 3)
+        self.assertEqual(page.count("<article>"), 4)
         self.assertIn("python lab.py web trail-001", page)
         for output in (page, custom, json.dumps(rows), self.run_command("status")):
             for text in ("private learner", "local-copy-", "arn:aws", "EV-004", "access-desk", "<script"):
@@ -106,14 +107,14 @@ class IncidentCommands(unittest.TestCase):
                     _, rejected = get("/api/progress", 409, bad)
                     self.assertEqual(set(rejected), {"error"})
                 _, snapshot = get("/api/progress", 200, token)
-                self.assertEqual(snapshot["positions"], {"s3-003": [1, 6], "iam-001": [1, 2], "trail-001": [1, 2]})
-                self.assertEqual(snapshot["grades"], {"s3-003": 60, "iam-001": 80, "trail-001": 50})
+                self.assertEqual(snapshot["positions"], {"s3-003": [1, 6], "iam-001": [1, 2], "trail-001": [1, 2], "kms-001": [1, 2]})
+                self.assertEqual(snapshot["grades"], {"s3-003": 60, "iam-001": 80, "trail-001": 50, "kms-001": 85})
                 self.assertRegex(snapshot["filename"], r"^bluedamlab-progress-\d{8}T\d{6}Z\.html$")
                 page = snapshot["html"]
-                self.assertEqual(page.count("<article>"), 3)
-                for label in ("Containment", "Production reads", "Approved contents", "Browser backups are excluded"):
+                self.assertEqual(page.count("<article>"), 4)
+                for label in ("Containment", "Production reads", "Approved contents", "Incremental restore", "Browser backups are excluded"):
                     self.assertIn(label, page)
-                for private in (token, "private learner", "EV-004", "local-copy-", "arn:aws", "access-desk",
+                for private in (token, "private learner", "EV-004", "KR-103", "alias/training", "local-copy-", "arn:aws", "access-desk",
                                 "<script", "127.0.0.1", "python lab.py"):
                     self.assertNotIn(private, page)
                 self.assertEqual(self.snapshot(), before)
@@ -180,7 +181,7 @@ class IncidentCommands(unittest.TestCase):
         self.assertEqual(rows["s3-003"]["status"], "unavailable")
         self.assertEqual(rows["trail-001"]["status"], "recheck_needed")
         self.assertEqual(progress_download(self.root)["grades"],
-                         {"s3-003": None, "iam-001": 80, "trail-001": "recheck_needed"})
+                         {"s3-003": None, "iam-001": 80, "trail-001": "recheck_needed", "kms-001": 85})
         self.assertNotIn("private damage", json.dumps(rows))
         self.assertNotIn("100/100", self.run_command("status", "--incidents", "--html", code=2))
         self.assertEqual(self.snapshot(), before)

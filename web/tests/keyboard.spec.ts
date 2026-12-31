@@ -56,7 +56,7 @@ test('Keyboard users can choose each incident card and return through the menu',
   const { reach, press, button } = keyboard(page)
   await page.goto('/')
   const home = page.getByRole('heading', { name: 'Choose an incident' })
-  for (const id of ['S3-003', 'IAM-001', 'TRAIL-001']) {
+  for (const id of ['S3-003', 'IAM-001', 'TRAIL-001', 'KMS-001']) {
     await expect(home).toBeVisible()
     await reach(page.getByRole('link', { name: new RegExp(id) }), 6)
     await press('Enter')
@@ -98,6 +98,26 @@ test('Audit keyboard review selects a receipt, edits coverage and exports a pass
   await toggle(/Object reads/)
   await navigate('Check coverage')
   await download('Download report', 'trail-001')
+})
+
+test('Backup key investigation works with the keyboard from the first receipt to the report', async ({ page }) => {
+  const { start, reach, navigate, press, toggle, download } = keyboard(page)
+  await start('/kms-001')
+  const chooseThird = async (first: RegExp, third: RegExp) => {
+    await reach(page.getByRole('radio', { name: first }))
+    await press('ArrowDown')
+    await press('ArrowDown')
+    const selected = page.getByRole('radio', { name: third })
+    await expect(selected).toBeChecked()
+    await expect(selected).toBeFocused()
+  }
+  await chooseThird(/KR-101/, /KR-103/)
+  await chooseThird(/Recovery .*Restore/, /Export .*Exporter/)
+  await navigate('Edit grants')
+  await toggle(/Require Kind/)
+  await toggle(/Export grant/)
+  await navigate('Check grants')
+  await download('Download report', 'kms-001')
 })
 
 test('IAM keyboard investigation cites events, repairs grants and exports a pass', async ({ page }) => {

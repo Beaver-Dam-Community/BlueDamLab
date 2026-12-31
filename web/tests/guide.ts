@@ -42,6 +42,17 @@ export async function guideImage(page: Page, name: string, frame: {
   }
 }
 
+// Give each answer-free sheet a distinct print title so a copied PDF
+// cannot silently switch places with a different desk in a presenter kit.
+export async function guideCase(page: Page, desk: string, original: string) {
+  if (!directory) return
+  const name = 'KMS-001-' + desk
+  await page.evaluate(label => { document.title = 'BlueDamLab KMS-001 - ' + label }, desk)
+  const pdf = await page.pdf({ format: 'A4', tagged: true })
+  await writeFile(join(directory, name + '.pdf'), pdf, { flag: 'wx' })
+  await copyFile(original, join(directory, name + '.json'), constants.COPYFILE_EXCL)
+}
+
 export async function guideReports(verifiedZip: string) {
   if (directory) {
     await copyFile(verifiedZip, join(directory, 'BlueDamLab-demo-reports.zip'), constants.COPYFILE_EXCL)

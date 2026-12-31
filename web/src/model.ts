@@ -169,7 +169,7 @@ export function pageWorkspace(response: Response) {
   return response.headers.get('X-Lab-Workspace') || ''
 }
 
-export type LocalPath = 'incident' | 'recovery' | 'trail'
+export type LocalPath = 'incident' | 'recovery' | 'trail' | 'kms'
 export type GradeSnapshot = {
   attempt: number
   revision: number
@@ -234,7 +234,7 @@ export async function request<T>(path: string, body?: object, signal?: AbortSign
   if (!body && !workspaceId) workspaceId = pageWorkspace(res)
   if (body && workspaceId) {
     try {
-      gradeChannel()?.postMessage(path === 'trail' || path === 'recovery' ? path : 'incident')
+      gradeChannel()?.postMessage(path === 'trail' || path === 'kms' || path === 'recovery' ? path : 'incident')
     } catch {
       // A notification failure must never turn a completed write into a retry.
     }

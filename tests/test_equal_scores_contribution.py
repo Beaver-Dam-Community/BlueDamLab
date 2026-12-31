@@ -3,7 +3,7 @@
 import json
 import unittest
 
-from incident import iam, recovery, trail
+from incident import iam, kms, recovery, trail
 from incident.review import pair_review
 
 
@@ -51,6 +51,24 @@ class EqualTotals(unittest.TestCase):
         self.assertEqual(pair["changes"], [
             dict(name="Incident evidence", before=0, after=10),
             dict(name="Recovery source", before=10, after=0),
+        ])
+
+    def test_kms_excluding_a_manifest_can_also_exclude_an_incremental_backup(self):
+        def report(batch, kind, match):
+            draft = dict(kms.case_file(0)["starter"], event="KR-103", grant="legacy",
+                         legacy=False, kind=kind, match=match)
+            return dict(scenario="kms-001", mode="local", seed=0, schema=kms.SCHEMA,
+                        batch=batch, draft=draft, report=kms.evaluate(0, draft, batch))
+
+        pair = compare(report(1, False, "subset"), report(2, True, "equals"))
+        self.assertEqual((pair["before"], pair["after"]), (85, 85))
+        self.assertEqual(pair["changes"], [
+            dict(name="Incremental restore", before=15, after=0),
+            dict(name="Other record type", before=0, after=15),
+        ])
+        self.assertEqual([(r["label"], r["before"], r["after"], r["expected"]) for r in pair["keyUsage"]], [
+            ("Incremental restore", "Opened", "Denied", "Opened"),
+            ("Other record type", "Opened", "Denied", "Denied"),
         ])
 
     def test_trail_correcting_the_diagnosis_can_still_lose_a_record(self):

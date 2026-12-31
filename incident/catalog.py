@@ -9,12 +9,15 @@ INCIDENTS = (
     ("iam-001", "The Forgotten Permission", "Remove both unexpected writes and keep four duties working."),
     ("s3-003", "The Last Approved Register", "Restore the signed register without losing any original versions."),
     ("trail-001", "The Missing Audit Trail", "Record required activity and keep unrelated events out of the log."),
+    ("kms-001", "The Backup Key", "Keep full and incremental restores working while limiting key use."),
 )
+INCIDENT_IDS = tuple(row[0] for row in INCIDENTS)
 
 QUICK_START = """BlueDamLab | Solo cloud defense practice
 
-  python lab.py web                Start or resume the three local incidents
-  python lab.py demo               Try the same shipping register case each time
+  python lab.py web                Start or resume the four local incidents
+  python lab.py demo               Open all four repeatable cases in a temporary demo
+  python lab.py demo kms-001       Start the backup key case from the beginning
   python lab.py demo --worksheet   Compare two repairs and improve the second
   python lab.py demo --check       Rehearse the graders and exit
   python lab.py list               Find an incident and its launch command
@@ -26,11 +29,12 @@ These commands need no AWS credentials. Run python lab.py --help for all command
 
 
 def local_store(root, scenario):
+    from .kms import Kms
     from .recovery import Recovery
     from .store import Workspace
     from .trail import Trail
 
-    model = {"iam-001": Workspace, "s3-003": Recovery, "trail-001": Trail}[scenario]
+    model = {"iam-001": Workspace, "s3-003": Recovery, "trail-001": Trail, "kms-001": Kms}[scenario]
     return model(root, initialize=False)
 
 

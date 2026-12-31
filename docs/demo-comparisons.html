@@ -147,7 +147,7 @@
 <header>
   <nav aria-label="Jump to a comparison">
     <div class="identity"><img src="../web/public/mark.svg" alt="" width="38" height="38">BlueDamLab</div>
-    <div class="cases"><a href="#s3">S3-003</a><a href="#iam">IAM-001</a><a href="#trail">TRAIL-001</a></div>
+    <div class="cases"><a href="#s3">S3-003</a><a href="#iam">IAM-001</a><a href="#trail">TRAIL-001</a><a href="#kms">KMS-001</a></div>
   </nav>
 </header>
 <main>
@@ -286,9 +286,53 @@
     </div>
     <a class="return" href="#top">Back to cases</a>
   </article>
+  <article id="kms" tabindex="-1" aria-labelledby="kms-title">
+    <div class="case-title">
+      <h2 id="kms-title">KMS-001 · The backup key</h2>
+      <span class="score">Both scored 85/100</span>
+    </div>
+    <p class="question">Restore needs both backups, but the manifest belongs to another record type. Can the team recover every part?</p>
+    <table class="wide" aria-label="Restore requests under two grant plans">
+      <thead><tr><th scope="col">Request</th><th scope="col">Required</th><th scope="col">Grant plan A</th><th scope="col">Grant plan B</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Full restore</th><td>Opened</td><td>Opened</td><td>Opened</td></tr>
+        <tr><th scope="row">Incremental restore</th><td>Opened</td><td>Opened</td><td>Denied</td></tr>
+        <tr><th scope="row">Other record type</th><td>Denied</td><td>Opened</td><td>Denied</td></tr>
+      </tbody>
+    </table>
+    <form class="prediction screen-only" autocomplete="off">
+      <fieldset>
+        <legend>Plan B closes the manifest. Which required read also stops working?</legend>
+        <div class="choices">
+          <label><input type="radio" name="kms">Full restore</label>
+          <label><input type="radio" name="kms" class="match">Incremental restore</label>
+          <label><input type="radio" name="kms">Neither restore</label>
+          <button type="reset">Clear choice</button>
+        </div>
+      </fieldset>
+    </form>
+    <details>
+      <summary>Explain the lost restore</summary>
+      <p class="verdict"><b class="right">Correct prediction. </b><b class="review">Check the evidence. </b>Plan B requires exactly two context pairs. An incremental backup includes Part as a third pair. Both plans open the full backup.</p>
+      <p>A checks the desk alone, so a manifest from the same desk opens. B gains 15 points for protecting it and loses 15 for blocking the next part.</p>
+      <h3>Reproduce the two grades</h3>
+      <ol>
+        <li>In a fresh demo choose <b>KR-103</b> and the <b>Export</b> grant. The earlier retry omitted a label and opened nothing.</li>
+        <li>For A, turn off Export. Keep the Recovery grant set to Subset with only <code>Desk=Dispatch</code> required. Check grants and save the report.</li>
+        <li>For B, also require <code>Kind=backup</code> and choose Equals. Check again and compare the incremental restore and the manifest.</li>
+        <li>To finish, switch to Subset with both requirements. Check that a new part opens and the manifest stays closed. The request still needs every stored pair.</li>
+      </ol>
+    </details>
+    <div class="response">
+      <p>Which read does plan A permit by mistake?</p>
+      <p>What changes about the next incremental backup?</p>
+      <p>How can one grant protect the manifest and allow both restores?</p>
+    </div>
+    <a class="return" href="#top">Back to cases</a>
+  </article>
   <aside id="practice" class="screen-only" tabindex="-1" aria-labelledby="practice-title">
     <h2 id="practice-title">Practice and print</h2>
-    <p>Open a terminal in the BlueDamLab folder with Python 3.9 or later. Run <code>python lab.py demo --worksheet</code> to compare all six checks and improve repair B. To recreate both repairs, run <code>python lab.py demo</code> and follow the steps in each explanation.</p>
+    <p>Open a terminal in the BlueDamLab folder with Python 3.9 or later. Run <code>python lab.py demo --worksheet</code> to compare all eight checks and improve repair B. To recreate both repairs, run <code>python lab.py demo</code> and follow the steps in each explanation.</p>
     <p>Print with explanations closed for a blank worksheet. Open them for presenter notes. Selections and feedback never appear on paper.</p>
     <a class="return" href="#top">Back to cases</a>
   </aside>

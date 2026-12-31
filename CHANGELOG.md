@@ -2,18 +2,29 @@
 
 ## Unreleased
 
-This checkout includes three local incidents. The [published alpha](docs/releases/v0.1.0-alpha.md) includes IAM and S3. Follow the documentation that comes with your copy.
+This checkout includes four local incidents. The [published alpha](docs/releases/v0.1.0-alpha.md) includes IAM and S3. Follow the documentation that comes with your copy.
 
 ### Start a case
 
-- Point the quick start to all three incidents on main. Check the extracted app on loopback and explain how to recover from an unavailable port or workspace.
+- List the available incidents and their direct commands in the quick start. Check the extracted app on loopback and explain how to recover from an unavailable port or workspace.
 - Run `python lab.py list` for launch commands and `python lab.py status` for saved scores and the first check to revisit. Use `--incidents --html` for a printable summary. Classic JSON and HTML formats still work.
-- Open **Practice guide** for a hint at the current step. Try an IAM grant, an S3 copy or a TRAIL prefix without submitting an answer. After a local pass, practice [explaining the evidence](docs/grading.md#practice-a-handoff).
+- Open **Practice guide** for a hint at the current step. Try an IAM grant, an S3 copy, a TRAIL prefix or a KMS context without submitting an answer. After a local pass, practice [explaining the evidence](docs/grading.md#practice-a-handoff).
 - Label each practice step for assistive technology. Jump from a partial score to the first missed check and navigate the remaining items by keyboard.
-- Share keyboard navigation across all three mobile menus. Keep focus inside the open menu, restore it on dismissal and leave the workspace usable after a resize.
+- Share keyboard navigation across all four mobile menus. Keep focus inside the open menu, restore it on dismissal and leave the workspace usable after a resize.
+- Bundle fixed weights of Public Sans so headings remain distinct in WebKit offline.
 - Fit the dashboard and worksheet controls on short presentation screens. Preserve focus when leaving a guide, restart dialog or S3 action.
 
 ### Investigate and repair
+
+- Launch a repeatable briefing directly with `python lab.py demo kms-001` or another incident ID. Use **Choose next shift** after a KMS pass to repeat the case or practice a different starting plan.
+- Add [KMS-001 · The Backup Key](docs/kms-001.md). Trace an unexpected read, propose grants and check the next backup and both restore jobs against a fresh batch. All eight checks use fictional records locally.
+- Print or save the original KMS investigation sheet. Use `demo --from-evidence` to repeat the case with a blank answer sheet. The printed report separates the original finding from the checked grant plan.
+- Compare two 85-point grant plans in the worksheet. The new four-page handouts and eight-check ZIP include KMS. Earlier single reports and three-case ZIPs remain readable.
+- Resume an unfinished KMS-001 grant plan in a separate demo with `demo --from-draft`. The new demo has no inherited grades.
+- Explain how the cited grant relates to the cited receipt when either answer misses the first unexpected read. Enlarge printed receipt labels while keeping the two-page report.
+- Revisit missed KMS checks by revision. After a pass, undo one change at a time on the same batch to see which jobs would fail. These comparisons never change the recorded result.
+- Use the suggested filename to reopen each KMS download. The app warns when a draft predates your edits. File selection for report verification now fits phone screens in KMS and TRAIL.
+- Hide stale previews when a KMS or TRAIL save fails. Review unsent grant edits and resume a single saved grade or the latest check of each case in a demo ZIP.
 
 - **IAM-001.** Navigate events with arrow keys, Home and End. Trace each duty through the remaining grants in Easy mode. Jump to a policy or role assignment. Print the access decisions and written handoff. Hard mode keeps decision details hidden until a pass.
 - Keep the IAM workflow on the current step until a restart has finished loading the next shift. Detect concurrent edits during the changeover.
@@ -24,7 +35,7 @@ This checkout includes three local incidents. The [published alpha](docs/release
 
 ### Compare grades and recover reports
 
-- Use **Compare saved reports** to review one download or compare two verified local grades. Check submitted answers alongside points, IAM grants, S3 reads and TRAIL coverage. A pair of equal scores can describe different service outcomes.
+- Use **Compare saved reports** to review one download or compare two verified local grades. Check submitted answers alongside points, IAM grants, S3 reads, TRAIL coverage and KMS grant decisions. A pair of equal scores can describe different service outcomes.
 - Compare a saved local grade with an independent replay using `python lab.py review report.json --compare`. Identify changed decisions even when the total stays the same.
 - Compare two downloaded local grades from the same shift with `python lab.py review after.json --against before.json`. Replay both reports before showing point changes, S3 original version IDs and dispatch reads, IAM access changes or TRAIL verification batches.
 - Compare with the preceding check in a local debrief. Use **Explain grade** in **Workspace history** to inspect and print one verified check from a current or earlier attempt. Download a replay copy after editing a draft or restarting a case. Local report filenames identify the attempt and score.
@@ -33,12 +44,12 @@ This checkout includes three local incidents. The [published alpha](docs/release
 
 ### Run a workshop
 
-- Open **Presenter notes and answers** in the local kit for a three-minute walkthrough. Packaging checks all three links and prints a separate one-page presenter PDF with answers.
+- Open **Presenter notes and answers** in the local kit for a three-minute walkthrough. Packaging checks all four case links and prints a separate one-page presenter PDF with answers.
 - Run `python lab.py demo` for a repeatable offline S3 investigation with temporary progress. Follow the [five-minute demo](docs/demo.md) through a partial repair, a full recovery and a loss of evidence.
-- Start every offline demo with the same first IAM, S3 and TRAIL cases. Try the two new presenter walkthroughs and compare the downloaded grades after switching cases.
+- Start every offline demo with the same first IAM, S3, TRAIL and KMS cases. Try the presenter walkthroughs and compare the downloaded grades after switching cases.
 - Run `python lab.py demo --check` to rehearse grading, comparisons, downloads, reopening and repeated shifts on disposable local servers. **Repeat this shift** starts a new attempt with the same evidence.
 - Use [the offline worksheet](docs/demo-comparisons.html) without a server or scripts. Select a prediction and open its explanation. Print blank questions or presenter notes without the selections.
-- Run `python lab.py demo --worksheet` to start with six graded repairs. Compare each original pair and improve B. After a pass, move to the next unfinished incident or jump to the download button after three passes. Print all three cases with or without explanations, even after making more repairs.
+- Run `python lab.py demo --worksheet` to start with eight graded repairs. Compare each original pair and improve B. After a pass, move to the next unfinished incident or jump to the download button after four passes. Print all four cases with or without explanations, even after making more repairs.
 - Save all verified checks from active demo attempts in one ZIP. Review it on the dashboard or with `python lab.py review FILE.zip`. Compare the first and latest grades and the last two repairs. The latest check determines each verdict.
 - Continue from a verified JSON report or ZIP with [`demo --from-report`](docs/demo.md#continue-from-a-saved-report). A new temporary demo starts with the latest graded answers for each included incident. The download stays intact.
 - Keep demo notes and navigation separate from regular local practice, including when reusing a browser address.
@@ -47,7 +58,7 @@ This checkout includes three local incidents. The [published alpha](docs/release
 
 - Find browser backups on the incident dashboard. Local practice shows the port to reuse after a disconnect. Temporary demos explain how to recover in the same tab.
 - Reopen interrupted work after pressing Escape or choosing Review later. The browser keeps the pending backup until you resolve it or it expires.
-- Review changed fields before restoring an IAM or TRAIL draft. Retry a save from the original tab if browser storage is unavailable. For S3, compare the requested source with the saved version before retrying a copy.
+- Review changed fields before restoring an IAM, TRAIL or KMS draft. Retry a save from the original tab if browser storage is unavailable. For S3, compare the requested source with the saved version before retrying a copy.
 - Preserve unsent edits when a different workspace appears at the same address. Keep separate IAM notes for each workspace and recover individual notebook fields. Disputed drafts remain available for download.
 - Handle a tab closing during a response without reporting a false workspace failure. A completed grade remains available when the learner returns.
 - Detect stale local grades across tabs and browser history. Keep the last snapshot labeled during connection loss and check again without resubmitting.
@@ -63,12 +74,12 @@ This checkout includes three local incidents. The [published alpha](docs/release
 
 ### Test and package a checkout
 
-- Try [twelve contributor examples](docs/contributing-a-check.md) and [50,016 scoring combinations](docs/grading.md#check-the-scoring-rules-offline) across the three incidents. The guide lists the inputs and limits of each set.
+- Try [sixteen contributor examples](docs/contributing-a-check.md) and [56,928 scoring combinations](docs/grading.md#check-the-scoring-rules-offline) across the four incidents. The guide lists the inputs and limits of each set.
 - Keep UI files together for each running server. A rebuild on disk takes effect on the next launch.
 - Check the bundled page, scripts and styles before opening practice files. Keep the old page available during a rebuild and retry startup if the bundle changes.
-- Check the bundled UI against a temporary build and exercise all three incidents in Chromium in GitHub Actions. Contributors can run `npm run check:bundle` in `web/` without replacing the running lab.
+- Check the bundled UI against a temporary build and exercise all four incidents in local Chromium tests. Contributors can run `npm run check:bundle` in `web/` without replacing the running lab.
 - Build a separate rehearsal ZIP with `python tools/package_release.py --snapshot`. Its filename identifies the commit or staged tree and keeps versioned release files separate.
-- Use [`--presenter`](docs/releasing.md#build-an-offline-presenter-kit) for an offline kit with a start page, source, two handouts and six fictional reports. Run `npm run guide` in `web/` to capture five screenshots and verify the teaching files.
+- Use [`--presenter`](docs/releasing.md#build-an-offline-presenter-kit) for an offline kit with a start page, source, two worksheet handouts, eight fictional reports and three KMS investigation sheets paired with original case files. Run `npm run guide` in `web/` to capture six screenshots and verify the teaching files.
 - Reject local grade files, browser traces, infrastructure backups and SQLite sidecars in source snapshots. Check renamed JSON reports as well as filenames.
 - Preserve non-ASCII text when redirecting HTML reports from older Windows PowerShell versions.
 - Resolve temporary directory aliases in the Windows workspace and concurrent editing tests.

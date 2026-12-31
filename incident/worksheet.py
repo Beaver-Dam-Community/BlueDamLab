@@ -1,6 +1,7 @@
-"""Reproduce the three pairs in docs/demo-comparisons.html with the local graders."""
+"""Reproduce the comparison worksheet with the local graders."""
 
 from .history import review_history
+from .kms import Kms
 from .recovery import Recovery
 from .store import Workspace
 from .trail import Trail
@@ -30,6 +31,13 @@ def _audit(store):
         state = store.action(dict(action="grade", attempt=1, revision=state["revision"], draft=draft))
 
 
+def _backup(store):
+    state = store.state()
+    first = dict(state["draft"], event="KR-103", grant="legacy", legacy=False)
+    for draft in (first, dict(first, kind=True, match="equals")):
+        state = store.action(dict(action="grade", attempt=1, revision=state["revision"], draft=draft))
+
+
 def _table(scenario, store, pair, copies):
     """Show the observations behind the comparison before explaining them."""
     if scenario == "s3-003":
@@ -43,6 +51,12 @@ def _table(scenario, store, pair, copies):
         return ["Role", "Grants after A", "Grants after B"], [
             [label, " and ".join(grants[role]["before"]), " and ".join(grants[role]["after"])]
             for role, label in roles.items()]
+
+    if scenario == "kms-001":
+        checks = [{r["duty"]: r for r in record["report"]["results"]} for record in copies]
+        return ["Request", "Required", "Grant plan A", "Grant plan B"], [
+            [checks[0][duty]["label"], checks[0][duty]["expected"],
+             *(batch[duty]["outcome"] for batch in checks)] for duty in ("full", "part", "manifest")]
 
     def write_paths(record):
         paths = {}
@@ -58,23 +72,28 @@ def _table(scenario, store, pair, copies):
 
 
 def prepare_worksheet(root):
-    """Create six grades through ordinary local actions in a disposable folder."""
+    """Create eight grades through ordinary local actions in a disposable folder."""
     if any(root.iterdir()):
         raise ValueError("The worksheet needs an empty temporary folder.")
     stores = {"s3-003": Recovery(root, demo=True), "iam-001": Workspace(root, demo=True),
-              "trail-001": Trail(root, demo=True)}
+              "trail-001": Trail(root, demo=True), "kms-001": Kms(root, demo=True)}
     _dispatch(stores["s3-003"])
     _permissions(stores["iam-001"])
     _audit(stores["trail-001"])
+    _backup(stores["kms-001"])
     results = {}
-    for scenario, score in (("s3-003", 60), ("iam-001", 80), ("trail-001", 50)):
+    for scenario, score in (("s3-003", 60), ("iam-001", 80), ("trail-001", 50), ("kms-001", 85)):
         request = dict(scenario=scenario, attempt=1)
         history = review_history(stores, request)
         checks = history["checks"]
         if history["skipped"] or [row["score"] for row in checks] != [score, score]:
             raise ValueError(f"Cannot reproduce both {scenario.upper()} worksheet grades.")
         pair = review_history(stores, dict(request, baseline=checks[1]["revision"], current=checks[0]["revision"]))
-        if pair["status"] != "verified" or pair["changes"] or not pair["edits"]:
+        # Only the KMS pair swaps two equal-weight checks. The first three
+        # keep their rubric unchanged while the underlying evidence changes.
+        expected = ([dict(name="Incremental restore", before=15, after=0),
+                     dict(name="Other record type", before=0, after=15)] if scenario == "kms-001" else [])
+        if pair["status"] != "verified" or pair["changes"] != expected or not pair["edits"]:
             raise ValueError(f"Cannot reproduce the {scenario.upper()} worksheet comparison.")
         copies = [review_history(stores, dict(request, revision=check["revision"]))["copy"]
                   for check in reversed(checks)]

@@ -1,4 +1,4 @@
-import { fromBundle, isDemo, isWorksheet, reopened, reopenedCases, visitStorage } from './visitStorage'
+import { fromBundle, initialStep, isDemo, isWorksheet, reopened, reopenedCases, visitStorage } from './visitStorage'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, CircleHelp, CircleCheck, Cloud, Monitor, X } from 'lucide-react'
 import { Brand } from './Brand'
@@ -7,7 +7,7 @@ import { ReportPair } from './ReportPair'
 import { ProgressDownload } from './ProgressDownload'
 import { IncidentArt } from './IncidentArt'
 import { hasBackup } from './Interrupted'
-import { trailKey } from './Trail'
+import { batchKey } from './BatchLab'
 import { recoveryKey } from './Recovery'
 import { visitKey } from './Workbench'
 import './dashboard.css'
@@ -23,7 +23,7 @@ type Progress = {
   previousVerification?: boolean
 }
 type Shift = Progress & { seed: number }
-type Summary = { iam: Shift | null; s3: Progress | null; trail?: Shift | null }
+type Summary = { iam: Shift | null; s3: Progress | null; trail?: Shift | null; kms?: Shift | null }
 type Snapshot = Summary & { workspace: string }
 
 async function readDashboard(): Promise<Snapshot> {
@@ -48,6 +48,13 @@ const cases = {
     task: 'A review log has gaps. Restore audit coverage without collecting unrelated activity.',
     steps: ['Briefing', 'Evidence', 'Selectors', 'Debrief'],
   },
+  kms: {
+    id: 'KMS-001',
+    topic: 'Key management',
+    title: 'The Backup Key',
+    task: 'An unexpected reader opened a record. Limit key use while keeping both backup restores working.',
+    steps: ['Briefing', 'Evidence', 'Grants', 'Debrief'],
+  },
   s3: {
     id: 'S3-003',
     topic: 'Data recovery',
@@ -58,23 +65,26 @@ const cases = {
 }
 
 function lastStep(data: Snapshot, name: keyof Summary) {
+  const { iam, s3, workspace } = data
+  if (name === 'trail' || name === 'kms') {
+    const shift = data[name]
+    return shift ? initialStep(batchKey(name, shift, workspace), routes[name], shift) : 0
+  }
+  if (name === 's3') {
+    return s3 ? initialStep(recoveryKey(s3.mode, s3.attempt, workspace), routes.s3, s3) : 0
+  }
+  if (!iam) return 0
   try {
-    const { iam, s3, trail } = data
-    const page =
-      name === 'iam' && iam
-        ? JSON.parse(visitStorage().getItem(visitKey(iam.mode === 'aws', iam.attempt, iam.seed, data.workspace)) || 'null')
-            ?.page
-        : name === 'trail' && trail
-          ? Number(visitStorage().getItem(trailKey(trail, data.workspace)))
-          : s3 ? Number(visitStorage().getItem(recoveryKey(s3.mode, s3.attempt, data.workspace))) : 0
-    if (Number.isInteger(page) && page > 0 && page < cases[name].steps.length) return page
+    const key = visitKey(iam.mode === 'aws', iam.attempt, iam.seed, workspace)
+    const page = JSON.parse(visitStorage().getItem(key) || 'null')?.page
+    if (Number.isInteger(page) && page > 0 && page < cases.iam.steps.length) return page
   } catch {
     // A browser may block storage. The server still holds the saved draft.
   }
   return 0
 }
 
-const routes = { iam: 'iam-001', s3: 's3-003', trail: 'trail-001' } as const
+const routes = { iam: 'iam-001', s3: 's3-003', trail: 'trail-001', kms: 'kms-001' } as const
 
 function cloudEnabled(data: Snapshot) {
   return [data.iam, data.s3].some(state => state && state.mode !== 'local')
@@ -92,7 +102,7 @@ function Incident({ data, name }: { data: Snapshot; name: keyof Summary }) {
       <h2>{item.title}</h2>
     </>
   )
-  const art = <IncidentArt access={name === 'iam'} audit={name === 'trail'} />
+  const art = <IncidentArt access={name === 'iam'} audit={name === 'trail'} backup={name === 'kms'} />
   if (!state) return (
     <article className={'incident-entry ' + name} aria-label={item.id}>
       {art}
@@ -234,7 +244,7 @@ export function Dashboard() {
     if (!channel) return
     // Messages only trigger a fresh read. Never take grades or drafts from another tab.
     channel.onmessage = ({ data }) => {
-      if (!document.hidden && ['incident', 'recovery', 'trail'].includes(data)) {
+      if (!document.hidden && ['incident', 'recovery', 'trail', 'kms'].includes(data)) {
         refreshStatus(value => value + 1)
       }
     }
@@ -249,6 +259,7 @@ export function Dashboard() {
     ...(data.s3 && { 's3-003': data.s3 }),
     ...(data.iam && { 'iam-001': data.iam }),
     ...(data.trail && { 'trail-001': data.trail }),
+    ...(data.kms && { 'kms-001': data.kms }),
   }
   const canDownload = !cloud && attempts && (isDemo
     ? !missing.length && Object.values(attempts).some(item => item.score !== null || item.recheck)
@@ -355,6 +366,7 @@ export function Dashboard() {
               <Incident data={data} name={isDemo ? 's3' : 'iam'} />
               <Incident data={data} name={isDemo ? 'iam' : 's3'} />
               {data.trail !== undefined && <Incident data={data} name="trail" />}
+              {data.kms !== undefined && <Incident data={data} name="kms" />}
             </div>
             {canDownload && data.workspace && attempts ? (
               <ProgressDownload workspace={data.workspace} attempts={attempts} refresh={() => refreshStatus(value => value + 1)} />

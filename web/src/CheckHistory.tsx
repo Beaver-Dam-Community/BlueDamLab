@@ -11,7 +11,7 @@ type Attempt = {
   recheck?: boolean
   previousVerification?: boolean
 }
-const worksheetOrder = ['s3-003', 'iam-001', 'trail-001'] as const
+const worksheetOrder = ['s3-003', 'iam-001', 'trail-001', 'kms-001'] as const
 export type Attempts = Partial<Record<typeof worksheetOrder[number], Attempt>>
 type AttemptSelection = {
   scenario: keyof Attempts

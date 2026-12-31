@@ -1,13 +1,8 @@
 """Local audit reconciliation. The baseline, replay and grading inputs stay on the server."""
 import json
-import secrets
-import sqlite3
-from contextlib import closing
-from datetime import datetime, timezone
 from io import StringIO
 
-from .history import PriorChecks, current_submission_matches, record_grade, restore_positions
-from .store import Conflict, attempt_row, history_offset, local_history, read_database, restore_grade_fields, saved_record, verify_report
+from .batches import BatchStore
 
 S3 = "arn:aws:s3:::"
 DESKS = (("Claims", "claims"), ("Dispatch", "manifests"), ("Returns", "returns"))
@@ -228,117 +223,17 @@ def review(record):
     return evaluate(record.get("seed"), record.get("draft"), batch)
 
 
-def committed_batches(state):
-    """A recovered history may start with one opaque entry for several grades."""
-    # Reopening check N keeps its verification events without inventing
-    # entries for the N-1 checks that were never part of this demo.
-    return state.get("batchOffset", 0) + len(state["history"]) + (history_offset(state) or 0)
-
-
-class Trail:
-    def __init__(self, root, *, demo=False, first_batch=None, initialize=True):
-        if first_batch is not None and not demo:
-            raise ValueError("Reopen an audit report in an offline demo.")
-        self.db = root / "trail-001.local.sqlite3"
-        self.prior = PriorChecks("trail-001")
-        if not initialize:
-            return
-        root.mkdir(parents=True, exist_ok=True)
-        with closing(sqlite3.connect(self.db)) as db, db:
-            db.execute("CREATE TABLE IF NOT EXISTS shifts (id INTEGER PRIMARY KEY, data TEXT NOT NULL)")
-            db.execute("BEGIN IMMEDIATE")
-            if not db.execute("SELECT 1 FROM shifts LIMIT 1").fetchone():
-                if first_batch is not None:
-                    seed, batch = first_batch
-                    self._start(db, 1, seed, batch=batch)
-                else:
-                    self._start(db, 1, 0 if demo else secrets.randbelow(2**31))
-
-    @staticmethod
-    def _start(db, attempt, seed, *, batch=1):
-        state = dict(attempt=attempt, revision=0, seed=seed, history=[], report=None, draft=blank(case_file(seed)))
-        if batch > 1:
-            state["batchOffset"] = batch - 1
-        db.execute("INSERT INTO shifts VALUES (?, ?)", (attempt, json.dumps(state)))
-        return state
-
-    @staticmethod
-    def _read(db, *, number=None):
-        row, raw = attempt_row(db, "SELECT id, data FROM shifts", number=number)
-        with saved_record(raw, row_id=row) as state:
-            validate(case_file(state["seed"]), state["draft"])
-            offset = state.get("batchOffset", 0)
-            if type(offset) is not int or not 0 <= offset < 2**31 - 1:
-                raise ValueError("Invalid initial verification batch.")
-            restore_positions(db, restore_grade_fields(state))
-            batch = state.get("batch")
-            if (type(batch) is int and committed_batches(state) < batch < 2**31
-                    and batch - offset <= state["revision"]):
-                # Older workspaces may not have an archive to locate the gap.
-                # Keep the original list intact, count only local batches, and
-                # resume after the last known batch without renumbering rows.
-                state["history"] = [{"unreadableHistory": state["history"], "priorBatches": batch - offset}]
-            return state
-
-    def state(self):
-        with closing(read_database(self.db)) as db:
-            db.execute("BEGIN")
-            return self._checked_submission(db, self._read(db))
-
-    def _checked_submission(self, db, state):
-        if not current_submission_matches(db, "trail-001", state):
-            return dict(state, report=None, history=[], needsReview=True)
-        return self._checked(self.prior.verified(db, state))
-
-    @staticmethod
-    def _checked(state):
-        # Count committed grades before incomplete history rows are hidden.
-        batch = committed_batches(state) if "batch" in state else 0
-        state = local_history(state, maxima=tuple(POINTS.values()))
-        if state["report"] is not None:
-            if type(state.get("batch", 0)) is not int or state.get("batch", 0) != batch:
-                return dict(state, report=None, needsReview=True, history=[])
-            expected = evaluate(state["seed"], state["draft"], batch)
-            expected["checked"] = state["history"][-1]["checked"]
-            return verify_report(state, expected)
-        return state
+class Trail(BatchStore):
+    scenario = "trail-001"
+    schema = "bluedamlab.trail.v2"
+    maxima = tuple(POINTS.values())
+    make_case = staticmethod(case_file)
+    make_draft = staticmethod(blank)
+    validate = staticmethod(validate)
+    evaluate = staticmethod(evaluate)
 
     @staticmethod
     def view(state):
         case = case_file(state["seed"])
         return dict(state, desk=case["desk"], target=case["target"], starter=case["starter"], causes=CAUSES,
                     baseline=replay(case["starter"], case["source"]), preview=replay(state["draft"], case["source"]))
-
-    def action(self, payload, *, same_shift=False):
-        if not isinstance(payload, dict) or payload.keys() != {"action", "attempt", "revision", "draft"}:
-            raise ValueError("Provide a trail action, attempt, revision and draft.")
-        action = payload["action"]
-        with closing(sqlite3.connect(self.db)) as db, db:
-            db.execute("BEGIN IMMEDIATE")
-            state = self._read(db)
-            if any(type(payload[k]) is not int or payload[k] != state[k] for k in ("attempt", "revision")):
-                raise Conflict("Another tab changed this attempt. Download your draft or reload the latest version.")
-            if action == "restart" and payload["draft"] is None:
-                seed = state["seed"]
-                if not same_shift:
-                    seed = secrets.randbelow(2**31 - 3) // 3 * 3 + (seed + 1) % 3
-                return self.view(self._start(db, state["attempt"] + 1, seed))
-            if action not in ("save", "grade"):
-                raise ValueError("Choose save, grade or a confirmed restart.")
-            draft = payload["draft"]
-            validate(case_file(state["seed"]), draft)
-            if action == "save" and draft == state["draft"]:
-                return self.view(self._checked_submission(db, state))
-            state.update(draft=draft, revision=state["revision"] + 1, report=None)
-            if action == "grade":
-                state["batch"] = committed_batches(state) + 1
-                report = evaluate(state["seed"], draft, state["batch"])
-                checked = datetime.now(timezone.utc).isoformat(timespec="seconds")
-                state["history"].append(dict(score=report["score"], checked=checked, revision=state["revision"],
-                                             points=[c["points"] for c in report["checks"]]))
-                state["report"] = dict(report, checked=checked)
-                record_grade(db, dict(scenario="trail-001", schema="bluedamlab.trail.v2", mode="local",
-                                      **{k: state[k] for k in ("attempt", "revision", "seed", "batch", "draft", "report")}))
-            db.execute("UPDATE shifts SET data=? WHERE id=?", (json.dumps(state), state["attempt"]))
-            checked_state = self.prior.verified(db, state)
-            return self.view(local_history(checked_state, maxima=tuple(POINTS.values())))

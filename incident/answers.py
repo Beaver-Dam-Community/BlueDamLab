@@ -39,6 +39,19 @@ def trail_answers(draft):
     }
 
 
+def kms_answers(draft, desk):
+    from .kms import GRANTS
+
+    return {
+        "First unexpected read": draft["event"] or "Not selected",
+        "Grant behind the read": GRANTS.get(draft["grant"], "Not selected"),
+        **{f"{label} grant": "Keep" if draft[key] else "Remove" for key, label in GRANTS.items()},
+        "Recovery match": draft["match"].title(),
+        f"Require Desk={desk}": "Yes" if draft["desk"] else "No",
+        "Require Kind=backup": "Yes" if draft["kind"] else "No",
+    }
+
+
 def s3_answers(replay):
     from .recovery import layout
 
@@ -66,6 +79,10 @@ def answer_changes(baseline, current):
         first, last = (iam_answers(record["draft"], case) for record in records)
     elif scenario == "trail-001":
         first, last = (trail_answers(record["draft"]) for record in records)
+    elif scenario == "kms-001":
+        from .kms import case_file
+        desk = case_file(current["seed"])["desk"]
+        first, last = (kms_answers(record["draft"], desk) for record in records)
     else:
         first, last = (s3_answers(record["replay"]) for record in records)
     return [{"name": name, "before": first[name], "after": value}

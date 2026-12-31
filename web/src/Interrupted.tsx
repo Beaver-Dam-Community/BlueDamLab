@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { downloadJson } from './downloadJson'
+import { grantDraft } from './kmsModel'
 import { request, readLocalAttempt, sameJson, WorkspaceConflict, workspaceId, type LocalPath } from './model'
 import { DraftChanges, type AnswerLabels } from './DraftChanges'
 import { isDemo, scopedKey, visitStorage } from './visitStorage'
 
-type Scenario = 'iam-001' | 'trail-001' | 's3-003'
-type Version = { attempt: number; revision: number }
+type Scenario = 'iam-001' | 'trail-001' | 's3-003' | 'kms-001'
+type Version = { attempt: number; revision: number; seed?: number }
 type Task = { action: 'save'; draft: object } | { action: 'grade'; draft?: object } |
   { action: 'copy' | 'cite' | 'choose'; value: string; copyNumber?: number }
 type Backup = Version & Task & { time: number }
@@ -16,10 +17,11 @@ const prefix = (scenario: Scenario, attempt: number, workspace = workspaceId) =>
 // One writer per document. A queued save may finish after a newer edit.
 // Only the latest acknowledgement may remove that writer's backup.
 let pending: { key: string; task: Backup } | undefined
-export function checkpoint(scenario: Scenario, { attempt, revision }: Version, task: Task) {
+export function checkpoint(scenario: Scenario, { attempt, revision, seed }: Version, task: Task) {
   if (!workspaceId) return
   const key = pending?.key ?? prefix(scenario, attempt) + crypto.randomUUID()
-  pending = { key, task: { ...task, attempt, revision, time: Date.now() } }
+  const shift = scenario === 'kms-001' ? { seed } : {}
+  pending = { key, task: { ...task, ...shift, attempt, revision, time: Date.now() } }
   persist(pending)
   return pending
 }
@@ -111,12 +113,13 @@ export function ReloadWorkspace({ path, beforeReload, className = 'link' }: {
         if (action !== 'leave' && entry?.task.action === 'save' &&
             (current.attempt !== entry.task.attempt || !backedUp())) {
           const { attempt, revision, draft } = entry.task
-          const unchanged = current.attempt === attempt && current.revision === revision
-          const saved = current.attempt === attempt && sameJson(current.draft, draft)
+          const sameShift = current.attempt === attempt && (path !== 'kms' || entry.task.seed === current.seed)
+          const unchanged = sameShift && current.revision === revision
+          const saved = sameShift && sameJson(current.draft, draft)
           if (saved && action === 'open') {
             confirmed(entry, current)
           } else if (!saved && unchanged && action === 'retry') {
-            const next = await request<Version>(path === 'incident' ? 'save' : 'trail',
+            const next = await request<Version>(path === 'incident' ? 'save' : path,
               { attempt, revision, action: 'save', draft }, controller.signal)
             confirmed(entry, next)
           } else {
@@ -232,7 +235,7 @@ type Props = AnswerLabels & {
   reviewWork?: () => void
 }
 
-export function Interrupted({ scenario, state, blocked, viewGrade, reviewWork, file, causes }: Props) {
+export function Interrupted({ scenario, state, blocked, viewGrade, reviewWork, file, causes, grants }: Props) {
   const [entries, setEntries] = useState(() => backups(scenario, state.attempt))
   const [error, fail] = useState('')
   const [busy, lock] = useState(false)
@@ -255,13 +258,14 @@ export function Interrupted({ scenario, state, blocked, viewGrade, reviewWork, f
       {reviewWork && (
         <button className="secondary" disabled={blocked} onClick={reviewWork}>
           {scenario === 'iam-001' ? 'Review saved policy' : scenario === 's3-003'
-            ? 'Review saved register' : 'Review saved selector'}
+            ? 'Review saved register' : scenario === 'kms-001' ? 'Review saved grants' : 'Review saved selector'}
         </button>
       )}
     </div>
   ) : null
   const { task, key } = entry
-  const same = state.revision === task.revision
+  const sameShift = scenario !== 'kms-001' || task.seed === undefined || state.seed === task.seed
+  const same = state.revision === task.revision && sameShift
   // Another tab can create exactly the expected number of copies. Compare
   // the simulated bytes via the inventory rather than attributing the save.
   const timeline = state.observation?.timeline
@@ -273,10 +277,10 @@ export function Interrupted({ scenario, state, blocked, viewGrade, reviewWork, f
   const different = found?.matches && source?.matches && found.matches !== source.matches
   const selected = (task.action === 'cite' && state.replay?.event === task.value) ||
     (task.action === 'choose' && state.replay?.choice === task.value)
-  // IAM and TRAIL include answers in a grade request. A different writer can
+  // IAM, KMS and TRAIL include answers in a grade request. A different writer can
   // win the same revision, even with the same total score. S3 grades server state.
   const draft = 'draft' in task && task.draft && typeof task.draft === 'object' ? task.draft : undefined
-  const unsaved = draft && !sameJson(state.draft, draft)
+  const unsaved = draft && (!sameShift || !sameJson(state.draft, draft))
   const differentGrade = task.action === 'grade' && unsaved && state.report != null && !same
   const graded = task.action === 'grade' && !unsaved && state.report != null && state.revision === task.revision + 1
   const saved = task.action === 'save' && !unsaved
@@ -306,7 +310,7 @@ export function Interrupted({ scenario, state, blocked, viewGrade, reviewWork, f
     const { attempt, revision } = task
     try {
       if (task.action === 'save') {
-        const path = scenario === 'iam-001' ? 'save' : 'trail'
+        const path = scenario === 'iam-001' ? 'save' : scenario === 'kms-001' ? 'kms' : 'trail'
         await request(path, { attempt, revision, action: 'save', draft: task.draft })
       } else {
         await request('recovery', { attempt, revision, action: task.action, value: task.value })
@@ -319,7 +323,9 @@ export function Interrupted({ scenario, state, blocked, viewGrade, reviewWork, f
     }
   }
   function download() {
-    downloadJson({ scenario, ...task }, scenario + '-interrupted-a' + task.attempt + '.json')
+    const file = scenario === 'kms-001' && draft && typeof task.seed === 'number'
+      ? grantDraft(task.seed, draft) : { scenario, ...task }
+    downloadJson(file, scenario + '-interrupted-a' + task.attempt + '.json')
   }
   return (
     <dialog key={key} ref={dialog} aria-labelledby="resume-title" onCancel={e => {
@@ -346,10 +352,12 @@ export function Interrupted({ scenario, state, blocked, viewGrade, reviewWork, f
           : 'The server did not record this action. Retry it once or keep the saved version.'}
       </p>
       {unsaved && (
-        <DraftChanges saved={state.draft} backup={draft} file={file} causes={causes} />
+        <DraftChanges saved={state.draft} backup={draft} file={file} causes={causes} grants={grants} />
       )}
       {'value' in task && <p>Requested action · {task.action} <code>{task.value}</code></p>}
       {unsaved && <small>Keep saved version discards this browser backup.</small>}
+      {unsaved && scenario === 'kms-001' && typeof task.seed === 'number' &&
+        <small>Use Download backup to keep this plan for a separate demo with <code>demo --from-draft</code>.</small>}
       {error && <p role="alert">{error}</p>}
       <div className="group">
         <button ref={later} className="secondary" disabled={busy} onClick={postpone}>Review later</button>

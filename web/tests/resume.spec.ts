@@ -31,6 +31,7 @@ test('Disputed grades open the saved work for inspection before a deliberate rec
       ['IAM-001', 'Review saved policy', 'Remediation', 'Validate changes', 'validate'],
       ['S3-003', 'Review saved register', 'Recovery', 'Check recovery', 'grade'],
       ['TRAIL-001', 'Review saved selector', 'Selectors', 'Check coverage', 'grade'],
+      ['KMS-001', 'Review saved grants', 'Grants', 'Check grants', 'grade'],
     ]) {
       await page.goto(origin)
       const card = page.getByRole('link', { name: new RegExp(id) })
@@ -123,6 +124,8 @@ test('TRAIL never restores over a newer revision and keeps the unsent draft avai
   await page.route('**/api/trail', route =>
     route.request().method() === 'POST' ? route.abort() : route.continue())
   await page.getByRole('textbox').fill('interrupted/')
+  await expect(page.getByText('Replay unavailable')).toBeVisible()
+  await expect(page.getByText('Replay · before → after')).toBeHidden()
   await page.getByRole('button', { name: 'Reload' }).click()
   await expect(page.getByRole('button', { name: 'Restore draft' })).toBeVisible()
   await deferAndReopen(page)
@@ -408,6 +411,7 @@ for (const [incident, step, check, score] of [
   ['iam-001', 'Debrief', 'Validate current draft', '.score'],
   ['s3-003', 'Recovery', 'Check recovery', '.rr-result'],
   ['trail-001', 'Selectors', 'Check coverage', '.ta-score'],
+  ['kms-001', 'Grants', 'Check grants', '.km-score'],
 ]) {
   test(incident + ' retires an open grade when another tab edits the attempt', async ({ page, context }) => {
     const observer = await context.newPage()
@@ -423,6 +427,9 @@ for (const [incident, step, check, score] of [
     } else if (incident === 's3-003') {
       await page.getByRole('button', { name: 'Recovery', exact: true }).click()
       await page.getByRole('button', { name: 'Copy local-r01 as current' }).click()
+    } else if (incident === 'kms-001') {
+      await page.getByRole('button', { name: 'Grants', exact: true }).click()
+      await page.getByRole('checkbox', { name: /Require Kind/ }).click()
     } else {
       await page.getByRole('button', { name: 'Selectors', exact: true }).click()
       await page.getByRole('textbox').fill('changed-in-another-tab/')
@@ -443,6 +450,7 @@ for (const [incident, step, check, score] of [
 for (const [incident, step, check, path, read, field] of [
   ['iam-001', 'Debrief', 'Validate current draft', 'validate', 'incident', 'guardrail'],
   ['trail-001', 'Selectors', 'Check coverage', 'trail', 'trail', 'prefix'],
+  ['kms-001', 'Grants', 'Check grants', 'kms', 'kms', 'writer'],
 ]) {
   test(incident + ' compares the actual submitted answers after a lost grade response', async ({ page }) => {
     const button = (name: string) => page.getByRole('button', { name, exact: true })
@@ -463,7 +471,7 @@ for (const [incident, step, check, path, read, field] of [
     const other = incident === 'iam-001'
       ? (await (await page.request.get('/api/incident')).json()).case.guardrails
         .find((g: { id: string }) => g.id !== original.draft.guardrail).id
-      : 'other-submission/'
+      : incident === 'kms-001' ? !original.draft.writer : 'other-submission/'
     await button(step).click()
     await page.route(url, async route => {
       const request = route.request().postDataJSON()
@@ -510,7 +518,7 @@ test('A restored grade with the same counters and score must still match the sub
   await withTemporaryLab(parent, { worksheet: true }, async (page, origin) => {
     for (const [incident, path, result, baseline] of [
       ['iam-001', 'incident', '.score', 1], ['s3-003', 'recovery', '.rr-result', 4],
-      ['trail-001', 'trail', '.ta-score', 1],
+      ['trail-001', 'trail', '.ta-score', 1], ['kms-001', 'kms', '.km-score', 1],
     ] as const) {
       const url = origin + '/api/' + path
       const original = await page.request.get(url)

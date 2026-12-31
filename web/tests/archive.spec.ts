@@ -17,6 +17,7 @@ test('A local debrief compares its previous answers in place, even when totals a
       ['iam-001', 'Grants', '1 → 2'],
       ['s3-003', 'Dispatch reader', '4 → 6'],
       ['trail-001', 'Verification batch', '1 → 2'],
+      ['kms-001', 'Incremental restore', '1 → 2'],
     ]) {
       await page.setViewportSize({ width: 1280, height: 810 })
       await page.goto(origin + '/' + id)
@@ -72,13 +73,14 @@ test('Progress downloads describe the visible saved checks without including ans
 
     const downloads: string[] = []
     page.on('download', item => downloads.push(item.suggestedFilename()))
-    for (const change of ['revision', 'score', 'recheck']) {
+    for (const change of ['revision', 'score', 'recheck', 'kms']) {
       await page.route('**/api/progress', async route => {
         const response = await route.fetch()
         const snapshot = await response.json()
         if (change === 'revision') snapshot.positions['iam-001'][1]++
         if (change === 'score') snapshot.grades['s3-003'] = 100
         if (change === 'recheck') snapshot.grades['trail-001'] = 'recheck_needed'
+        if (change === 'kms') snapshot.positions['kms-001'][1]++
         await route.fulfill({ response, json: snapshot })
       }, { times: 1 })
       const refreshed = page.waitForResponse(r => r.url() === origin + '/api/dashboard')
@@ -91,9 +93,9 @@ test('Progress downloads describe the visible saved checks without including ans
     const [file] = await Promise.all([page.waitForEvent('download'), save.click()])
     expect(downloads).toEqual([expect.stringMatching(/^bluedamlab-progress-\d{8}T\d{6}Z\.html$/)])
     const html = await readFile(await file.path(), 'utf8')
-    for (const score of [80, 60, 50]) expect(html).toContain(score + '/100')
+    for (const score of [80, 60, 50, 85]) expect(html).toContain(score + '/100')
     expect(html).toContain('Browser backups are excluded')
-    expect(html).not.toMatch(/<script|https?:|EV-004|access-desk|local-copy-/i)
+    expect(html).not.toMatch(/<script|https?:|EV-004|access-desk|local-copy-|KR-\d+|alias\/training-|Kind=backup/i)
     await expect(page.getByText('Saved progress changed')).toHaveCount(0)
     expect(await dashboard()).toEqual(before)
   })
@@ -123,7 +125,7 @@ test('Saved practice recovers earlier checks without replacing the new attempt',
   await withTemporaryLab(parent, { practice: true }, async (page, origin) => {
     const button = (name: string) => page.getByRole('button', { name, exact: true })
     const dashboard = async () => (await page.request.get(origin + '/api/dashboard')).json()
-    const checks = { 's3-003': 60, 'iam-001': 80, 'trail-001': 50 }
+    const checks = { 's3-003': 60, 'iam-001': 80, 'trail-001': 50, 'kms-001': 85 }
     const incidents = Object.keys(checks)
     for (const id of incidents) {
       await page.goto(origin + '/' + id)
@@ -136,7 +138,7 @@ test('Saved practice recovers earlier checks without replacing the new attempt',
     }
 
     const active = await dashboard()
-    for (const id of ['s3', 'iam', 'trail']) {
+    for (const id of ['s3', 'iam', 'trail', 'kms']) {
       expect(active[id]).toMatchObject({ attempt: 2, revision: 0, score: null, edited: false })
     }
     const writes: string[] = []
@@ -226,7 +228,9 @@ test('One verified check can be explained and printed directly from workspace hi
     const incident = page.getByRole('combobox', { name: 'Incident', exact: true })
     const explain = page.getByRole('button', { name: /Explain grade · Saved check/ })
     const review = page.getByRole('region', { name: 'Report review' })
-    for (const [id, state] of [['s3-003', before.s3], ['iam-001', before.iam], ['trail-001', before.trail]] as const) {
+    for (const [id, state] of [
+      ['s3-003', before.s3], ['iam-001', before.iam], ['trail-001', before.trail], ['kms-001', before.kms],
+    ] as const) {
       const { revision, score } = state
       await incident.selectOption(id)
       await expect(review).toHaveCount(0)
@@ -277,6 +281,7 @@ test('A single saved grade explains the repair and identifies disputed scores wi
       ['iam-001', 80, 'Granted by access-desk', 5],
       ['s3-003', 60, 'Differs from receipt in dock, seal', 7],
       ['trail-001', 50, 'Intake / PutObject', 8],
+      ['kms-001', 85, 'Incorrect context (missing Part=3)', 8],
     ] as const) {
       await button('Workspace history').click()
       await page.getByRole('combobox', { name: 'Incident', exact: true }).selectOption(incident)
@@ -317,7 +322,7 @@ test('A single saved grade explains the repair and identifies disputed scores wi
       await expect(result).toHaveCount(0)
       await expect(button('Compare grades')).toBeVisible()
     }
-    expect(calls.filter(p => p !== '/api/history')).toEqual(Array(6).fill('/api/review'))
+    expect(calls.filter(p => p !== '/api/history')).toEqual(Array(8).fill('/api/review'))
     expect(await (await page.request.get(origin + '/api/dashboard')).json()).toEqual(before)
   })
 })

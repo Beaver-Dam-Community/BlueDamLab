@@ -17,7 +17,7 @@ def read_report(path):
 
 def recalculate(record):
     scenario = record.get("scenario") if isinstance(record, dict) else None
-    if scenario in ("iam-001", "s3-003", "trail-001"):
+    if scenario in ("iam-001", "s3-003", "trail-001", "kms-001"):
         # Browser recovery tasks lack the case identity needed to replay them.
         # In particular, never apply the legacy IAM seed fallback to a backup.
         if "action" in record:
@@ -28,6 +28,16 @@ def recalculate(record):
                 or record.get("console") is not None
                 or isinstance(saved, dict) and saved.get("console") is not None):
             raise ValueError("Choose a local practice report. Offline replay cannot verify AWS results.")
+    if scenario == "kms-001":
+        if record.get("schema") == "bluedamlab.kms.evidence.v1":
+            raise ValueError("This is the original case file. Start it with demo --from-evidence. "
+                             "Run Check grants, then choose Download report "
+                             "in the KMS-001 debrief.")
+        if "draft" in record and "schema" not in record and "report" not in record:
+            raise ValueError("This is a grant plan. Continue with demo --from-draft. Run Check grants, then choose Download report "
+                             "in the KMS-001 debrief.")
+        from .kms import review
+        return review(record)
     if scenario == "trail-001":
         if "draft" in record and "schema" not in record and "report" not in record:
             raise ValueError("This is a selector draft. Run Check coverage, then choose Download report "
@@ -45,14 +55,14 @@ def recalculate(record):
         return grade(case_file(record.get("seed", 0)), draft)
     if isinstance(record, dict) and {"policies", "assignments"} <= record.keys():
         raise ValueError("This is a policy export. In the IAM-001 debrief, open Export and print and choose Report.")
-    raise ValueError("Choose an IAM-001, S3-003 or TRAIL-001 JSON report from the debrief.")
+    raise ValueError("Choose an IAM-001, S3-003, TRAIL-001 or KMS-001 JSON report from the debrief.")
 
 
 def comparable(scenario, grade):
     # Replaying a local simulation observes it at a different time. Do not
     # strip event times or other timestamps that are part of the exercise.
     body = grade.copy()
-    if scenario in ("s3-003", "trail-001"):
+    if scenario in ("s3-003", "trail-001", "kms-001"):
         body.pop("checked", None)
     if scenario == "s3-003" and isinstance(body.get("inventory"), dict):
         body["inventory"] = body["inventory"].copy()
@@ -90,6 +100,21 @@ def coverage_changes(before, after):
             for (actor, operation), outcome in outcomes(after) if previous[actor, operation] != outcome]
 
 
+def key_usage_changes(before, after):
+    """Pair receipts by duty. Batch-specific Part values and receipt IDs can change."""
+    from .kms import DUTIES, GRANTS
+    old, new = ({row["duty"]: row for row in g["results"]} for g in (before, after))
+    changes = []
+    for duty, label in DUTIES.items():
+        a, b = old[duty], new[duty]
+        if (a["outcome"], a["grants"]) == (b["outcome"], b["grants"]):
+            continue
+        changes.append(dict(label=label, expected=b["expected"], before=a["outcome"], after=b["outcome"],
+                            previousGrants=[GRANTS[g] for g in a["grants"]],
+                            currentGrants=[GRANTS[g] for g in b["grants"]]))
+    return changes
+
+
 def register_read(record, grade):
     """Explain the ordinary read using only replayed IDs and validated fixtures."""
     current = grade["inventory"]["current"]
@@ -108,6 +133,8 @@ def restart_limit(record):
         return "This IAM report has no shift seed. Choose a newer local JSON report."
     if record["scenario"] == "trail-001" and ("batch" not in record or record["batch"] >= 2**31 - 1):
         return "Choose a TRAIL report with a verification batch that can advance."
+    if record["scenario"] == "kms-001" and record["batch"] >= 2**31 - 1:
+        return "Choose a KMS report with a verification batch that can advance."
     return None
 
 
@@ -116,6 +143,43 @@ def point_rows(scenario, grade):
     for item in grade["categories" if iam else "checks"]:
         yield dict(name=item["name"], points=item["points"], max=item["max"],
                    detail=item["hint" if iam else "detail"])
+
+
+def key_observations(grade):
+    """Explain the checked plan and changing labels from a fresh local replay."""
+    from .kms import GRANTS, citation_note
+
+    evidence = grade["evidence"]
+    cited = evidence["selected"]
+    citation = f"{cited['id']} · {cited['actor']} · {cited['outcome']}" if cited else "No receipt"
+    selected = GRANTS.get(evidence["grant"], "None")
+    yield f"{evidence['alias']} · Verification batch · {evidence['batch']}"
+    yield f"Cited · {citation} · Selected grant · {selected}"
+    if note := citation_note(grade):
+        yield note
+
+    # Use the full backup as the reference. Show the pairs that vary on each job.
+    source = next(row["context"] for row in grade["results"] if row["duty"] == "full")
+    labels = ", ".join(f"{k}={v}" for k, v in source.items())
+    active = " + ".join(GRANTS[g] for g in evidence["active"]) or "None"
+    yield f"Full backup · {labels} · Active grants · {active}"
+    if "recovery" in evidence["active"]:
+        pairs = ", ".join(f"{k}={v}" for k, v in source.items() if evidence[k.lower()])
+        scope = evidence["match"].capitalize() + " · " + pairs if pairs else "Any context"
+        yield f"Recovery · {scope}"
+
+    for row in grade["results"]:
+        context = row["context"]
+        changed = [f"{k}={v}" for k, v in context.items() if source.get(k) != v]
+        changed.extend(f"missing {k}={v}" for k, v in row["stored"].items() if k not in context)
+        job = row["label"] + (f" ({', '.join(changed)})" if changed else "")
+        grants = " + ".join(GRANTS[g] for g in row["grants"]) or "No matching grant"
+        line = f"{row['id']} · {job} · {row['outcome']} · {grants}"
+        if row["expected"] is None:
+            line += " · Unscored retry"
+        elif row["outcome"] != row["expected"]:
+            line += f" · Expected {row['expected']}"
+        yield line
 
 
 def observations(record, grade):
@@ -142,6 +206,8 @@ def observations(record, grade):
         missing = [v["version"] for v in record["versions"] if v["ref"] not in grade["inventory"]["intact"]]
         if missing:
             yield "Missing originals · " + ", ".join(missing)
+    elif scenario == "kms-001":
+        yield from key_observations(grade)
     else:
         batch = record.get("batch") or "legacy"
         yield f"Verification batch · {batch}"
@@ -227,6 +293,9 @@ def pair_review(baseline, current):
             elif row["observed"] == "allow" and set(first["after"]) != set(row["after"]):
                 # Compare the grants after each submitted edit, not the starter policy.
                 result["retained"].append(dict(duty, before=sorted(first["after"]), after=sorted(row["after"])))
+    elif scenario == "kms-001":
+        result["keyUsage"] = key_usage_changes(before, after)
+        result["batches"] = [baseline["batch"], current["batch"]]
     else:
         result["coverage"] = coverage_changes(before, after)
         result["batches"] = [record.get("batch", 0) for record in (baseline, current)]
@@ -274,8 +343,14 @@ def pair_summary(result):
                f"{' + '.join(check['before'])} -> {' + '.join(check['after'])}")
     if "batches" in result:
         yield "Verification batch | " + " -> ".join(str(n) if n else "legacy" for n in result["batches"])
-        for row in result["coverage"]:
+        for row in result.get("coverage", []):
             yield f"{row['actor']} / {row['operation']} | {row['before']} -> {row['after']}"
+        for row in result.get("keyUsage", []):
+            previous = " + ".join(row["previousGrants"]) or "No grant"
+            current = " + ".join(row["currentGrants"]) or "No grant"
+            requirement = f"Expected {row['expected']}" if row["expected"] else "Unscored retry"
+            yield (f"{row['label']} | {row['before']} ({previous}) -> {row['after']} ({current}) "
+                   f"| {requirement}")
 
 
 def summary(scenario, result):
@@ -284,6 +359,8 @@ def summary(scenario, result):
     yield f"{scenario.upper()} | {label} | {result['score']}/100"
     for item in point_rows(scenario, result):
         yield f"{item['name']} | {item['points']}/{item['max']} {item['detail']}".rstrip()
+    if scenario == "kms-001":
+        yield from key_observations(result)
     if "comparison" in result:
         changes = result["comparison"]["differences"]
         yield "Saved grade differs | " + ", ".join(changes) if changes else "Saved grade matches the local replay."

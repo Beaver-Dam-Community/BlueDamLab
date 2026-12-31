@@ -156,7 +156,7 @@
   background: #edf9f5;
   border-color: #329181;
 }
-.ta input {
+.ta input:where([type="checkbox"], [type="radio"]) {
   width: 18px;
   height: 18px;
   accent-color: var(--green);

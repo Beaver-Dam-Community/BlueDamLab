@@ -44,6 +44,7 @@
   .cases .code { width: 5.6rem; flex: none; text-align: center; padding: .35rem .1rem; font: 600 .85rem/1.4 monospace; border-radius: .4rem; background: #fbe8c6; }
   .cases a:nth-child(2) .code { background: #cdeee8; }
   .cases a:nth-child(3) .code { background: #d8e8ff; }
+  .cases a:nth-child(4) .code { background: #ece4fb; }
   .cases .title { line-height: 1.3; }
   .cases .score { margin-left: auto; font-size: .94rem; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
   .cases .score::after { content: ' ↗'; color: var(--green); margin-left: .25rem; }
@@ -53,6 +54,13 @@
   .run .command { display: block; background: #e8f3ef; margin-top: .8rem; padding: .72rem 1rem; border-left: 3px solid var(--green); user-select: all; overflow-wrap: anywhere; }
   details { margin-top: 1.3rem; }
   summary { padding-block: .55rem; color: var(--green); cursor: pointer; font-weight: 650; }
+  .solo { padding: 0 1rem; border-left: .2rem solid #9075c3; }
+  .solo p { max-width: 69ch; margin-block: .4rem 1rem; }
+  .solo .sheet { display: flex; align-items: baseline; flex-wrap: wrap; gap: .25rem .8rem; padding-block: .8rem; border-top: 1px solid var(--line); }
+  .sheet strong { min-width: 6rem; }
+  .sheet a { padding-block: .35rem; }
+  .sheet code { user-select: all; margin-left: auto; overflow-wrap: anywhere; font-size: .88rem; }
+  @media (max-width: 58rem) { .sheet code { flex-basis: 100%; margin-left: 0; } }
   .notes { max-width: 48rem; overflow-wrap: anywhere; }
   .notes h2 { margin-block: 1rem .6rem; }
   .notes h3 { font-size: 1.05em; margin: 1.3em 0 .3em; }
@@ -99,12 +107,12 @@
     .brand { padding-bottom: .55em; }
     .brand img { width: 30px; height: 30px; }
     .intro { grid-template-columns: 1fr; }
-    main:has(details[open]) > :is(.intro, .run), summary, .print-tip { display: none; }
+    main:has(.presenter[open]) > :is(.intro, .run), summary, .solo, .print-tip { display: none; }
     details { margin: 0; }
     .notes { max-width: none; }
     .notes h2 { margin-top: .7em; }
-    .notes h3 { margin-top: .75em; }
-    .notes li, .notes dl > div { padding-block: .35em; break-inside: avoid; }
+    .notes h3 { margin-top: .65em; }
+    .notes li, .notes dl > div { padding-block: .28em; break-inside: avoid; }
     footer { padding-top: .45em; border-top: 1px solid var(--line); }
     .brand { color: var(--pine); }
     .brand span { color: var(--muted); }
@@ -147,6 +155,9 @@
       <a href="BlueDamLab/docs/demo-comparisons.html#trail">
         <span class="code">TRAIL-001</span><span class="title">The missing audit trail</span><span class="score">50 / 100</span>
       </a>
+      <a href="BlueDamLab/docs/demo-comparisons.html#kms">
+        <span class="code">KMS-001</span><span class="title">The backup key</span><span class="score">85 / 100</span>
+      </a>
     </nav>
   </div>
   <section class="run">
@@ -155,7 +166,29 @@
     <code class="command">python lab.py demo --worksheet</code>
     <p>Open the printed local address. Compare A and B, then improve B. Save your reports before Ctrl+C clears the session.</p>
   </section>
-  <details>
+  <details class="solo">
+    <summary>Practice KMS-001 from the beginning</summary>
+    <p>Choose one desk. Use the sheet to find the first unexpected read. Then run its command from the extracted <code>BlueDamLab</code> folder. The same case opens with blank answers. Each file is already in <code>materials</code>.</p>
+    <div class="sheet">
+      <strong>Dispatch</strong>
+      <a href="materials/KMS-001-Dispatch.pdf" aria-label="Dispatch investigation sheet (PDF)">Sheet (PDF)</a>
+      <a href="materials/KMS-001-Dispatch.json" download aria-label="Dispatch original case (JSON)">Case (JSON)</a>
+      <code>python lab.py demo --from-evidence "../materials/KMS-001-Dispatch.json"</code>
+    </div>
+    <div class="sheet">
+      <strong>Claims</strong>
+      <a href="materials/KMS-001-Claims.pdf" aria-label="Claims investigation sheet (PDF)">Sheet (PDF)</a>
+      <a href="materials/KMS-001-Claims.json" download aria-label="Claims original case (JSON)">Case (JSON)</a>
+      <code>python lab.py demo --from-evidence "../materials/KMS-001-Claims.json"</code>
+    </div>
+    <div class="sheet">
+      <strong>Returns</strong>
+      <a href="materials/KMS-001-Returns.pdf" aria-label="Returns investigation sheet (PDF)">Sheet (PDF)</a>
+      <a href="materials/KMS-001-Returns.json" download aria-label="Returns original case (JSON)">Case (JSON)</a>
+      <code>python lab.py demo --from-evidence "../materials/KMS-001-Returns.json"</code>
+    </div>
+  </details>
+  <details class="presenter">
     <summary>Presenter notes and answers</summary>
     <div class="notes">
       <p class="print-tip">Keep the answers off the projector. Print this page with the notes open for a one-page presenter guide.</p>
@@ -183,10 +216,14 @@
           <dt>TRAIL-001 <span>50 → 100</span></dt>
           <dd>B misses the Intake write. In <strong>Review selectors</strong>, remove only <code>east/signed/</code> from the end of the object ARN so it ends in <code>claims/</code>. Choose <strong>Check coverage</strong>. The new batch captures both writers and excludes the archive.</dd>
         </div>
+        <div>
+          <dt>KMS-001 <span>85 → 100</span></dt>
+          <dd>B protects the manifest but blocks the next incremental restore. In <strong>Review grants</strong>, keep Desk and Kind required. Choose <strong>Subset</strong> and <strong>Check grants</strong>. The next part opens with its extra label.</dd>
+        </div>
       </dl>
       <h3>Between visitors</h3>
       <p>Choose <strong>All incidents → Download demo reports</strong> to keep graded answers. Verify the ZIP under <strong>Compare saved reports → Downloaded files → Review ZIP</strong>. Press Ctrl+C, restart the worksheet and open the new address for the next visitor.</p>
-      <p>To revisit the six original grades, select <a href="materials/BlueDamLab-demo-reports.zip" download>the demo reports ZIP</a> for review. To continue from the three B repairs, run</p>
+      <p>To revisit the eight original grades, select <a href="materials/BlueDamLab-demo-reports.zip" download>the demo reports ZIP</a> for review. To continue from the four B repairs, run</p>
       <code class="commands">python lab.py demo --from-report "../materials/BlueDamLab-demo-reports.zip"</code>
     </div>
   </details>

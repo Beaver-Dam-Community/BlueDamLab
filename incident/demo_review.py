@@ -5,11 +5,11 @@ from io import BytesIO
 from zipfile import BadZipFile, ZIP_STORED, ZipFile
 
 from lab_json import decode_json
-from .demo_reports import GUIDE, MAX_BYTES
+from .demo_reports import GUIDE, MAX_BYTES, check_kms_batches
 from .review import compare_grade, grade_evidence, pair_review, recalculate, restart_limit
 from .store import valid_check_time, valid_position
 
-_NAME = re.compile(r"(s3-003|iam-001|trail-001)-local-replay-a([1-9]\d{0,15})-r([1-9]\d{0,15})"
+_NAME = re.compile(r"(s3-003|iam-001|trail-001|kms-001)-local-replay-a([1-9]\d{0,15})-r([1-9]\d{0,15})"
                    r"-score(100|[1-9]?\d)\.json", re.ASCII)
 _INVALID = "Choose the original ZIP from Download demo reports, including its guide and JSON files."
 _TOO_LARGE = "The demo ZIP exceeds 8 MiB. Review individual JSON reports instead."
@@ -66,6 +66,7 @@ def _verify_bundle(raw, *, comparisons=False):
         raise ValueError(_TOO_LARGE)
     groups, shifts, mismatches = {}, {}, []
     newest, previous, oldest = {}, {}, {}
+    kms_batches = []
     try:
         with ZipFile(BytesIO(raw)) as archive:
             names = _members(archive)
@@ -82,6 +83,8 @@ def _verify_bundle(raw, *, comparisons=False):
                 if comparisons and not checks and not differences:
                     group["latest"] = grade_evidence(record, grade)
                     group["restartLimit"] = restart_limit(record)
+                if scenario == "kms-001":
+                    kms_batches.append(record["batch"])
                 checks.append(check)
                 newest.setdefault(scenario, record)
                 if comparisons:
@@ -94,6 +97,7 @@ def _verify_bundle(raw, *, comparisons=False):
         raise ValueError(_INVALID) from exc
     if mismatches:
         return dict(status="mismatch", total=len(names), mismatches=mismatches), ()
+    check_kms_batches(kms_batches)
     # Retain only the first and last two submissions for each incident.
     # A disputed check anywhere in the archive suppresses every comparison.
     for scenario, group in groups.items():

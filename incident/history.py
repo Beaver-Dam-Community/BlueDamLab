@@ -6,14 +6,14 @@ from functools import lru_cache
 
 from lab_json import canonical, decode_json
 from .review import compare_grade, pair_review, recalculate, review_download
-from .store import (Conflict, UnreadableAttempt, read_database, same_submission, saved_record,
+from .store import (Conflict, UnreadableAttempt, history_offset, read_database, same_submission, saved_record,
                     valid_check_time, valid_position)
 
 
 def record_grade(db, record):
     """Store the inputs and outcome, never a recursive copy of the score history.
 
-    S3 and TRAIL call this inside their existing grade transaction. IAM already
+    S3, TRAIL and KMS call this inside their existing grade transaction. IAM already
     stores both halves of a validation and needs no additional copy.
     """
     db.execute("""CREATE TABLE IF NOT EXISTS local_reports (
@@ -111,6 +111,40 @@ def _check_time(scenario, record, checked):
         raise ValueError("The local inventory time differs from the check time.")
 
 
+def _kms_batches(scenario, state):
+    """Bind a check to its batch when the attempt still has reliable positions.
+
+    A new demo can start above batch one. Edits consume revisions but no
+    batches. If the original positions are unknown, standalone replays still
+    work for recovery without guessing a position from an incomplete archive.
+    """
+    rows = state.get("history")
+    if scenario != "kms-001" or not rows:
+        return {}
+    offset = history_offset(state)
+    if offset is None:
+        return {}
+    first = state.get("batchOffset", 0) + offset + 1
+    if first + len(rows) - 1 != state.get("batch"):
+        return {}
+    numbers = {}
+    previous = 0
+    for batch, row in enumerate(rows, first):
+        revision = row.get("revision") if isinstance(row, dict) else None
+        if type(revision) is not int:
+            continue
+        if not previous < revision <= state["revision"]:
+            return {}
+        numbers[revision] = batch
+        previous = revision
+    return numbers
+
+
+def _check_batch(expected, actual):
+    if expected is not None and expected != actual:
+        raise ValueError("The saved verification batch differs from this check.")
+
+
 class PriorChecks:
     """Cross-check older debrief rows against the archived submission, when available."""
 
@@ -129,32 +163,43 @@ class PriorChecks:
         if not compare_grade(record, result)["matches"]:
             raise ValueError("Saved grade differs from replay.")
         points = {check["name"]: check["points"] for check in result["checks"]}
-        if self.scenario == "trail-001":
+        if self.scenario in ("trail-001", "kms-001"):
             points = list(points.values())
-        return checked, result["score"], points
+        return checked, result["score"], points, record.get("batch")
 
-    def replay(self, state, revision, raw, *, distance):
+    def replay(self, state, revision, raw, *, distance, batch=None):
         # Scanning more entries than the LRU holds would evict each result
         # just before the next read. Only admit the most recent window.
         recent = distance < self._cached.cache_parameters()["maxsize"]
         replay = self._cached if recent and isinstance(raw, str) and len(raw) <= 65536 else self._breakdown
-        return replay(state["attempt"], state["seed"], revision, raw)
+        checked, score, points, actual = replay(state["attempt"], state["seed"], revision, raw)
+        _check_batch(batch, actual)
+        return checked, score, points
 
     def verified(self, db, state):
         rows = state["history"]
         # The newest grade is checked separately against the current inputs.
         end = len(rows) - int(state["report"] is not None)
-        if end <= 0 or not _has_reports(db):
+        if end <= 0:
+            return state
+        if not _has_reports(db):
+            if self.scenario == "kms-001":
+                return dict(state, history=[None] * end + rows[end:])
             return state
         records = dict(db.execute("""SELECT revision,data FROM local_reports
             WHERE attempt=? AND revision<? ORDER BY revision""", (state["attempt"], state["revision"])))
         # Older workspaces have no revision links. Infer a position only if
         # the entire earlier history is present. Never invent a missing check.
         order = list(records) if len(records) == end else None
+        batches = _kms_batches(self.scenario, state)
         visible = rows.copy()
         for i in range(end):
             row = rows[i]
             if not isinstance(row, dict) or "unreadableHistory" in row:
+                continue
+            # Every KMS check was archived at creation. Its summary alone is never proof.
+            if self.scenario == "kms-001" and "revision" not in row:
+                visible[i] = None
                 continue
             revision = row.get("revision", order[i] if order else None)
             if revision is None:
@@ -163,10 +208,13 @@ class PriorChecks:
                 visible[i] = None
                 continue
             if revision not in records:
+                if self.scenario == "kms-001":
+                    visible[i] = None
                 continue  # A legacy summary can survive without the archive.
             raw = records[revision]
             try:
-                checked, score, points = self.replay(state, revision, raw, distance=end - 1 - i)
+                checked, score, points = self.replay(state, revision, raw, distance=end - 1 - i,
+                                                     batch=batches.get(revision))
                 if row.get("score") != score or row.get("checked") != checked or row.get("points", points) != points:
                     visible[i] = None
             except (KeyError, ValueError, TypeError):
@@ -176,7 +224,7 @@ class PriorChecks:
         return dict(state, history=visible)
 
 
-def _report(scenario, state, row):
+def _report(scenario, state, row, *, batch=None):
     revision = row[0]
     if type(revision) is not int or not 0 < revision <= state["revision"]:
         raise ValueError("Invalid saved revision.")
@@ -188,6 +236,7 @@ def _report(scenario, state, row):
                     revision=revision, draft=decode_json(raw, "submitted answers"),
                     report=decode_json(grade, "validation")), created
     record = _local_record(scenario, state["attempt"], state["seed"], revision, row[1])
+    _check_batch(batch, record.get("batch"))
     if revision == state["revision"]:
         if scenario == "s3-003":
             inputs = ("copies", "removed", "choice", "event")
@@ -201,7 +250,7 @@ def _report(scenario, state, row):
 
 
 def current_submission_matches(db, scenario, state):
-    """Cross-check the current S3 or TRAIL inputs in the same read transaction.
+    """Cross-check the current local inputs in the same read transaction.
 
     A legacy check may only have a grade in the attempt. In that case the
     ordinary deterministic replay is still available, without an archive.
@@ -210,9 +259,12 @@ def current_submission_matches(db, scenario, state):
         return True
     row = next(_rows(db, scenario, state["attempt"], (state["revision"],)), None)
     if row is None:
-        return True
+        return scenario != "kms-001"
     try:
-        _report(scenario, state, row)
+        record, _ = _report(scenario, state, row)
+        if scenario == "kms-001":
+            return (canonical(record["report"]) == canonical(state["report"])
+                    and compare_grade(record, recalculate(record))["matches"])
     except (KeyError, ValueError, TypeError):
         return False
     return True
@@ -226,6 +278,7 @@ def _replay_copy(record, checked):
         "iam-001": ("seed", "draft"),
         "s3-003": ("schema", "receipt", "signed", "events", "versions", "replay"),
         "trail-001": ("schema", "seed", "batch", "draft"),
+        "kms-001": ("schema", "seed", "batch", "draft"),
     }[record["scenario"]]
     keys = ("scenario", "mode", "attempt", "revision", "report", *fields)
     copy = {key: record[key] for key in keys}
@@ -260,7 +313,7 @@ def recover_checks(store, scenario, attempt=None, revision=None):
         raise ValueError("Choose a positive attempt number.")
     if revision is not None and (not valid_position(attempt, revision) or revision == 0):
         raise ValueError("Choose an attempt and a submitted revision.")
-    table = {"iam-001": "attempt", "s3-003": "runs", "trail-001": "shifts"}[scenario]
+    table = {"iam-001": "attempt", "s3-003": "runs", "trail-001": "shifts", "kms-001": "shifts"}[scenario]
     result = {"checks": [], "skipped": 0, "unavailable": [], "partial": []}
     with closing(read_database(store.db)) as db:
         db.execute("BEGIN")
@@ -281,13 +334,14 @@ def recover_checks(store, scenario, attempt=None, revision=None):
                 continue
             if limited:
                 result["partial"].append(number)
+            batches = _kms_batches(scenario, state)
             requested = () if revision is None else (revision,)
             for row in _rows(db, scenario, number, requested):
                 if limited and row[0] == state["revision"]:
                     result["skipped"] += 1
                     continue
                 try:
-                    record, checked = _report(scenario, state, row)
+                    record, checked = _report(scenario, state, row, batch=batches.get(row[0]))
                     _check_time(scenario, record, checked)
                     copy = _replay_copy(record, checked)["copy"]
                 except (KeyError, ValueError, TypeError, IndexError, AttributeError):
@@ -377,6 +431,7 @@ def review_history(stores, request, *, allow_earlier=False):
             if choices and not revisions:
                 summary["earlierAttempts"] = choices
         summary["readRevision"] = state["revision"]
+        batches = _kms_batches(scenario, state)
         older = 0
         for row in _rows(db, scenario, attempt, revisions):
             try:
@@ -385,10 +440,11 @@ def review_history(stores, request, *, allow_earlier=False):
                 if (not revisions and scenario != "iam-001" and store.prior is not None
                         and type(row[0]) is int and 0 < row[0] < state["revision"]):
                     older += 1
-                    checked, score, _ = store.prior.replay(state, row[0], row[1], distance=older - 1)
+                    checked, score, _ = store.prior.replay(state, row[0], row[1], distance=older - 1,
+                                                            batch=batches.get(row[0]))
                     summary["checks"].append(dict(revision=row[0], checked=checked, score=score))
                     continue
-                record, checked = _report(scenario, state, row)
+                record, checked = _report(scenario, state, row, batch=batches.get(row[0]))
                 _check_time(scenario, record, checked)
                 if "explain" in request:
                     review = review_download(record)

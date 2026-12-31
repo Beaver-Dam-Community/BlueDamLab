@@ -16,7 +16,12 @@ async function repairB(page: Page, id: string) {
     await button('Review policy').click()
     await page.getByRole('checkbox', { name: 'Release operator / access-desk' }).uncheck()
     await button('Validate changes').click()
+  } else if (id === 'kms-001') {
+    await button('Review grants').click()
+    await page.getByRole('radio', { name: /Subset/ }).check()
+    await button('Check grants').click()
   } else {
+    expect(id).toBe('trail-001')
     await button('Review selectors').click()
     const prefix = page.getByRole('textbox', { name: 'Object ARN starts with' })
     await prefix.fill((await prefix.inputValue()).replace('east/signed/', ''))
@@ -34,6 +39,7 @@ test('A handoff separates verified outcomes from guesses without submitting answ
       { id: 's3-003', api: 'recovery', correct: [1, 0, 2], evidence: ['local-copy-3', 'EV-004', '08:46:00'] },
       { id: 'iam-001', api: 'incident', correct: [0, 2, 1], evidence: ['release-desk', 'two rostered roles', 'access-desk'] },
       { id: 'trail-001', api: 'trail', correct: [2, 1, 0], evidence: ['EV-103', 'EV-144', 'EV-145'] },
+      { id: 'kms-001', api: 'kms', correct: [0, 1, 2], evidence: ['opened with Part=', 'was denied', 'why the caller omitted Part'] },
     ]
     for (const { id, api, correct, evidence } of tasks) {
       const snapshot = async () => {
@@ -86,13 +92,13 @@ test('The equal-score worksheet runs from the source folder without a server', a
   })
   await page.goto(pathToFileURL(resolve('../docs/demo-comparisons.html')).href)
   const sections = page.getByRole('article')
-  await expect(sections).toHaveCount(3)
+  await expect(sections).toHaveCount(4)
   await expect(page.locator('nav img')).toHaveJSProperty('complete', true)
   expect(await page.locator('nav img').evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
   await page.setViewportSize({ width: 1280, height: 720 })
   await expect(sections.first().getByRole('radio').last()).toBeInViewport({ ratio: 1 })
   await expect(sections.first().locator('summary')).toBeInViewport({ ratio: 1 })
-  const scores = [60, 80, 50]
+  const scores = [60, 80, 50, 85]
   for (const [index, score] of scores.entries()) {
     const section = sections.nth(index)
     await expect(section).toContainText('Both scored ' + score + '/100')
@@ -101,7 +107,7 @@ test('The equal-score worksheet runs from the source folder without a server', a
   }
   await page.emulateMedia({ media: 'print' })
   await expect(page.locator('summary:visible')).toHaveCount(0)
-  await expect(page.locator('.response:visible')).toHaveCount(3)
+  await expect(page.locator('.response:visible')).toHaveCount(4)
   if (process.env.CDL_SCREENSHOTS) await page.pdf({ path: '../dist/questions.pdf', format: 'A4' })
   await page.emulateMedia({ media: 'screen' })
   for (const section of await sections.all()) {
@@ -118,10 +124,12 @@ test('The equal-score worksheet runs from the source folder without a server', a
     }
   }
   await page.getByRole('link', { name: 'TRAIL-001' }).click()
+  await expect(sections.nth(2).getByRole('heading').first()).toBeInViewport()
+  await page.getByRole('link', { name: 'KMS-001' }).click()
   await expect(sections.last().getByRole('heading').first()).toBeInViewport()
   await page.setViewportSize({ width: 1100, height: 900 })
   await page.emulateMedia({ media: 'print' })
-  await expect(page.locator('ol:visible')).toHaveCount(3)
+  await expect(page.locator('ol:visible')).toHaveCount(4)
   await expect(page.locator('.response:visible')).toHaveCount(0)
   if (process.env.CDL_SCREENSHOTS) await page.pdf({ path: '../dist/presenter.pdf', format: 'A4' })
   expect(external).toEqual([])
@@ -138,7 +146,7 @@ test.describe('Offline worksheet with scripts disabled', () => {
     await page.goto(target)
     const initial = [...requests]
     const articles = page.getByRole('article')
-    for (const [index, correct] of ['Seal', 'access-desk', 'Intake'].entries()) {
+    for (const [index, correct] of ['Seal', 'access-desk', 'Intake', 'Incremental restore'].entries()) {
       const article = articles.nth(index)
       const answer = article.getByRole('radio', { name: correct, exact: true })
       const verdict = article.locator('.verdict')
@@ -163,7 +171,7 @@ test.describe('Offline worksheet with scripts disabled', () => {
     }
     await page.emulateMedia({ media: 'print' })
     await expect(page.locator('.prediction:visible, .verdict b:visible')).toHaveCount(0)
-    await expect(page.locator('ol:visible')).toHaveCount(3)
+    await expect(page.locator('ol:visible')).toHaveCount(4)
     expect(requests).toEqual(initial)
     expect(page.url()).toBe(target)
   })
@@ -179,7 +187,7 @@ test('Worksheet progress follows current grades and keeps the download explicit'
   await withTemporaryLab(parent, { worksheet: true }, async (page, origin) => {
     const button = (name: string) => page.getByRole('button', { name, exact: true })
     const incident = page.getByRole('combobox', { name: 'Incident', exact: true })
-    const progress = page.getByRole('status').filter({ hasText: /of 3 incidents passed/ })
+    const progress = page.getByRole('status').filter({ hasText: /of 4 incidents passed/ })
     const reports = page.getByRole('link', { name: 'Go to demo reports' })
     const downloads: string[] = []
     page.on('download', file => downloads.push(file.suggestedFilename()))
@@ -187,7 +195,7 @@ test('Worksheet progress follows current grades and keeps the download explicit'
     await expect(incident).toHaveValue('s3-003')
     await expect(progress).toHaveCount(0)
     // Starting out of order must skip the case we already finished.
-    const tasks = ['iam-001', 's3-003', 'trail-001']
+    const tasks = ['iam-001', 's3-003', 'trail-001', 'kms-001']
     await incident.selectOption(tasks[0])
     for (const [index, id] of tasks.entries()) {
       await expect(incident).toHaveValue(id)
@@ -198,7 +206,7 @@ test('Worksheet progress follows current grades and keeps the download explicit'
       await repairB(page, id)
       await expect(page.getByRole('main')).toHaveAccessibleDescription('Local score 100 out of 100. Passed.')
       let earlyLink: boolean | undefined
-      if (index === 2) {
+      if (index === tasks.length - 1) {
         await page.route('**/api/history', async route => {
           earlyLink = await reports.isVisible()
           await route.continue()
@@ -206,11 +214,11 @@ test('Worksheet progress follows current grades and keeps the download explicit'
       }
       await page.getByRole('link', { name: 'All incidents' }).click()
       await expect(incident).toHaveValue(id)
-      await expect(progress).toHaveText((index + 1) + ' of 3 incidents passed')
-      if (index === 2) expect(earlyLink).toBe(false)
+      await expect(progress).toHaveText((index + 1) + ' of 4 incidents passed')
+      if (index === tasks.length - 1) expect(earlyLink).toBe(false)
       await page.setViewportSize({ width: 320, height: 568 })
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
-      if (index < 2) {
+      if (index < tasks.length - 1) {
         await expect(reports).toHaveCount(0)
         const next = button('Next · ' + tasks[index + 1].toUpperCase())
         // Move focus while the replay is in flight. Its arrival must leave the keyboard alone.
@@ -241,7 +249,7 @@ test('Worksheet progress follows current grades and keeps the download explicit'
     await button('Start new attempt').click()
     await expect(button('Start new attempt')).toHaveCount(0)
     await page.getByRole('link', { name: 'All incidents' }).click()
-    await expect(incident).toHaveValue('trail-001')
+    await expect(incident).toHaveValue('kms-001')
     await expect(progress).toHaveCount(0)
     await expect(reports).toHaveCount(0)
     expect(downloads).toEqual([])
@@ -269,6 +277,7 @@ test('Every printed worksheet pair replays in the browser and accepts an indepen
       { id: 's3-003', score: 60, prediction: 'Seal', message: 'Correct prediction' },
       { id: 'iam-001', score: 80, prediction: 'shift-handover', message: 'Check the evidence' },
       { id: 'trail-001', score: 50, prediction: '', message: 'What to notice' },
+      { id: 'kms-001', score: 85, prediction: 'Incremental restore', message: 'Correct prediction' },
     ]
     for (const [index, task] of tasks.entries()) {
       const { id, score, prediction, message } = task
@@ -360,7 +369,7 @@ test('Every printed worksheet pair replays in the browser and accepts an indepen
   })
 })
 
-test('The handout prints three original questions or explanations without changing practice', { tag: '@guide' }, async ({ page: parent }) => {
+test('The handout prints four original questions or explanations without changing practice', { tag: '@guide' }, async ({ page: parent }) => {
   for (const path of ['/handout', '/api/handout']) expect((await parent.request.get(path)).status()).toBe(404)
   await withTemporaryLab(parent, { worksheet: true }, async (page, origin) => {
     await page.goto(origin)
@@ -378,7 +387,7 @@ test('The handout prints three original questions or explanations without changi
     await page.goto(origin + '/handout')
     const articles = page.getByRole('article')
     const explanations = page.getByRole('checkbox', { name: 'Include explanations' })
-    await expect(articles).toHaveCount(3)
+    await expect(articles).toHaveCount(4)
     await expect(explanations).not.toBeChecked()
     await page.evaluate(() => document.fonts.ready)
     const original = []
@@ -390,16 +399,16 @@ test('The handout prints three original questions or explanations without changi
     for (const mode of ['questions', 'answers']) {
       if (mode === 'answers') {
         await explanations.press('Space')
-        await expect(page.locator('.worksheet-answer')).toHaveCount(3)
-        await expect(page.locator('.pair-edits')).toHaveCount(3)
+        await expect(page.locator('.worksheet-answer')).toHaveCount(4)
+        await expect(page.locator('.pair-edits')).toHaveCount(4)
       }
       for (const width of [320, 760, 1280]) {
         await page.setViewportSize({ width, height: 740 })
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
       }
       await page.emulateMedia({ media: 'print' })
-      await expect(page.getByRole('button', { name: 'Print all three' })).toBeHidden()
-      await expect(page.locator('.handout-lines:visible')).toHaveCount(mode === 'questions' ? 6 : 0)
+      await expect(page.getByRole('button', { name: 'Print all four' })).toBeHidden()
+      await expect(page.locator('.handout-lines:visible')).toHaveCount(mode === 'questions' ? 8 : 0)
       for (const [i, article] of (await articles.all()).entries()) {
         expect(await evidence(article.getByRole('table').first())).toEqual(original[i])
         await expect(article).toContainText('python lab.py demo --worksheet')
@@ -458,9 +467,9 @@ test('A demo ZIP contains verified checks after the cards refresh, without editi
       { encoding: 'utf8' })
     expect(replay.status, replay.stderr || replay.stdout).toBe(1)
     const summary = JSON.parse(replay.stdout)
-    expect(summary).toMatchObject({ total: 6, status: 'verified', passed: false })
+    expect(summary).toMatchObject({ total: 8, status: 'verified', passed: false })
     expect(summary.incidents.map((group: { checks: { score: number }[] }) => group.checks.map(c => c.score)))
-      .toEqual([[60, 60], [80, 80], [50, 50]])
+      .toEqual([[60, 60], [80, 80], [50, 50], [85, 85]])
     expect(await dashboard()).toEqual(before)
     await expect(page.getByText('Saved progress changed')).toHaveCount(0)
     await guideReports(path)
@@ -526,13 +535,13 @@ test('Resume all latest graded repairs from a demo ZIP and retry to full marks',
     await page.setViewportSize({ width: 320, height: 640 })
     await page.goto(origin)
     await expect(page.getByRole('heading', { name: 'Continue your demo' })).toBeVisible()
-    await expect(page.getByText(/Reopened from ZIP/)).toContainText('S3-003, IAM-001, TRAIL-001')
+    await expect(page.getByText(/Reopened from ZIP/)).toContainText('S3-003, IAM-001, TRAIL-001, KMS-001')
     await expect(page.getByText('Print handout')).toHaveCount(0)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
     await page.getByRole('button', { name: 'How it works' }).click()
     await expect(page.getByRole('dialog')).toContainText('Keep the original ZIP')
     await page.keyboard.press('Escape')
-    for (const [id, score] of Object.entries({ 's3-003': 60, 'iam-001': 80, 'trail-001': 50 })) {
+    for (const [id, score] of Object.entries({ 's3-003': 60, 'iam-001': 80, 'trail-001': 50, 'kms-001': 85 })) {
       const card = page.getByRole('link', { name: new RegExp(id.toUpperCase()) })
       await expect(card).toContainText('Last grade ' + score + '/100')
       await card.click()
@@ -557,7 +566,7 @@ test('Resume all latest graded repairs from a demo ZIP and retry to full marks',
     const replay = spawnSync('python', ['-E', '-S', '-B', '../lab.py', 'review', revised, '--compare', '--json'],
       { encoding: 'utf8' })
     expect(replay.status, replay.stderr || replay.stdout).toBe(0)
-    expect(JSON.parse(replay.stdout)).toMatchObject({ total: 6, status: 'verified', passed: true })
+    expect(JSON.parse(replay.stdout)).toMatchObject({ total: 8, status: 'verified', passed: true })
   })
   expect(await readFile(path)).toEqual(original)
 })
@@ -619,8 +628,8 @@ test('Reopen a completed ZIP in a different session and inspect the equal-score 
   await baseline.setInputFiles([])
   await button('Review ZIP').click()
   await expect(review).toBeFocused()
-  await expect(review).toContainText('6 saved grades match local replay')
-  for (const [scenario, score] of [['S3-003', 60], ['IAM-001', 80], ['TRAIL-001', 50]] as const) {
+  await expect(review).toContainText('8 saved grades match local replay')
+  for (const [scenario, score] of [['S3-003', 60], ['IAM-001', 80], ['TRAIL-001', 50], ['KMS-001', 85]] as const) {
     const scores = review.getByRole('list', { name: scenario + ' scores' })
     await expect(scores.getByRole('listitem')).toHaveCount(2)
     await expect(scores).toContainText(score + '/100')

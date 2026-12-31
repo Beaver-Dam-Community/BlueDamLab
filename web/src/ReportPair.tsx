@@ -24,6 +24,10 @@ export type Pair = {
   access?: { role: string; duty: string; before: string; after: string; required: string }[]
   retained?: { role: string; duty: string; before: string[]; after: string[]; required: string }[]
   batches?: number[]
+  keyUsage?: {
+    label: string; expected: string | null; before: string; after: string
+    previousGrants: string[]; currentGrants: string[]
+  }[]
   coverage?: { actor: string; operation: string; before: string; after: string }[]
 }
 
@@ -145,6 +149,19 @@ export function Difference({ result, handout = false, inline = false }: {
       ))}
       {result.batches && (
         <p>Verification batch · {result.batches.map(n => n || 'legacy').join(' → ')}. Different batches can use different events.</p>
+      )}
+      {result.keyUsage && result.keyUsage.length > 0 && (
+        <div className="pair-usage">
+          {result.keyUsage.map(row => (
+            <div className="pair-grant" key={row.label}>
+              <strong>{row.label}</strong>
+              <p className={!row.expected ? '' : row.after === row.expected ? 'good' : 'bad'}>
+                {row.before} → {row.after} · {row.expected ? 'Expected ' + row.expected : 'Unscored retry'}
+              </p>
+              <p>Grants · {row.previousGrants.join(' + ') || 'None'} → {row.currentGrants.join(' + ') || 'None'}</p>
+            </div>
+          ))}
+        </div>
       )}
       {result.coverage?.map(c => (
         <p key={c.actor + '/' + c.operation}>

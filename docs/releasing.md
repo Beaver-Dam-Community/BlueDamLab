@@ -1,6 +1,6 @@
 # Preparing a BlueDamLab pre-release
 
-The main branch source ZIP includes the offline app, all three incident workspaces, classic exercises, English guides, tests, third-party notices and license. It excludes learner progress. Publishing a repository and creating a GitHub release are separate maintainer actions.
+A source ZIP built from this checkout includes the offline app, all four incident workspaces, classic exercises, English guides, tests, third-party notices and license. It excludes learner progress. Publishing a repository and creating a GitHub release are separate maintainer actions.
 
 ## Review the candidate
 
@@ -19,17 +19,17 @@ python lab.py --version
 python tools/package_release.py --snapshot
 ```
 
-After extraction, run [the presenter check](demo.md#before-a-presentation) with `python lab.py demo --check` from the extracted folder. This checks the three incident walkthroughs. The separate `python lab.py verify` command checks the classic catalog.
+After extraction, run [the presenter check](demo.md#before-a-presentation) with `python lab.py demo --check` from the extracted folder. This checks the four incident walkthroughs. The separate `python lab.py verify` command checks the classic catalog.
 
 The script creates a source ZIP and matching SHA-256 file in `dist/`. A clean checkout produces `BlueDamLab-local-<commit>.zip`. If the index contains staged changes, the name is `BlueDamLab-local-tree-<tree>.zip`. Both names use the first 12 characters of the relevant Git identifier. Keep that name when sharing a test result. The CLI version can be identical across different development builds.
 
 The packaging check also examines staged paths that Git would normally ignore. It rejects browser downloads, SQLite sidecars and backups, local test traces and infrastructure state. If it names a file you staged by accident, unstage that path and review the remaining changes. The check leaves local files intact. It can recognize supported JSON exports under other names. Review any other formats manually.
 
-The script replaces earlier files of the same name only after testing the extracted copy without site packages. It starts the real `web` and `demo` commands on loopback, checks the bundled files and all three incidents, and confirms that a saved TRAIL grade survives a restart and stays out of the demo. It also saves two local S3 reports and stops the demo. The command line and a new practice server must agree on the 100-to-80 score change and the missing original, without importing the demo attempt. The rehearsal also checks the catalog. No commit, tag, network upload or AWS deployment is performed.
+The script replaces earlier files of the same name only after testing the extracted copy without site packages. It starts the real `web` and `demo` commands on loopback, checks the bundled files and all four incidents, and confirms that saved TRAIL and KMS grades survive a restart and stay out of the demo. It also saves two local S3 reports and stops the demo. The command line and a new practice server must agree on the 100-to-80 score change and the missing original, without importing the demo attempt. The rehearsal also checks the catalog. No commit, tag, network upload or AWS deployment is performed.
 
 Verify the digest before unpacking. From `dist/`, replace `FILE.zip` with the printed name. On Linux, run `sha256sum -c FILE.zip.sha256`. In PowerShell compare the output of `Get-FileHash .\FILE.zip -Algorithm SHA256` with the digest in the adjacent file.
 
-Extract into an empty folder. Run `python lab.py web` from the folder containing `lab.py`. Confirm **Local practice**, all three incidents at **Not started** and a working **How it works** dialog. Open each briefing. Check the [audit walkthrough](trail-001.md) in a separate demo workspace and regrade the JSON export. Complete the [S3 quick start](../README.md#try-the-first-check), download the report and confirm the dashboard reflects the grade. Stop with Ctrl+C.
+Extract into an empty folder. Run `python lab.py web` from the folder containing `lab.py`. Confirm **Local practice**, all four incidents at **Not started** and a working **How it works** dialog. Open each briefing. Check the [audit](trail-001.md) and [backup key](kms-001.md) walkthroughs in a separate demo workspace and regrade their JSON exports. Complete the [S3 quick start](../README.md#try-the-first-check), download the report and confirm the dashboard reflects the grade. Stop with Ctrl+C.
 
 ## Build an offline presenter kit
 
@@ -41,9 +41,9 @@ python tools/package_release.py --presenter
 
 This option creates a local source ZIP, `BlueDamLab-presenter-<id>.zip` and a one-page `BlueDamLab-presenter-<id>.pdf` for the facilitator. Each file has a separate SHA-256 file in `dist/`. The presenter PDF contains answers. Keep it off the audience screen. It uses the extracted snapshot to install the locked dependencies from the offline cache, check the browser bundle and run the [guide journeys](architecture.md#regenerate-documentation-and-handouts). A cache miss requires repeating the frontend setup while connected. Capture times can vary between kits built from the same source.
 
-Before saving any of these files, the packager extracts the finished kit. Chromium opens **Start here.html** with scripts disabled, follows all three case links and checks narrow and wide layouts. It prints the page with notes closed and open. Each version must fit one page on A4 and Letter without local file links. The separate presenter PDF is the A4 version with the notes open.
+Before saving any of these files, the packager extracts the finished kit. Chromium opens **Start here.html** with scripts disabled, follows all four case links, checks the KMS practice links and commands, and checks narrow and wide layouts. It prints the page with notes closed and open. Each version must fit one page on A4 and Letter without local file links. The separate presenter PDF is the A4 version with the notes open.
 
-Extract the entire presenter ZIP into an empty folder. Open **Start here.html** in a browser. The worksheet and both PDFs work without Python. For grading, open the included `BlueDamLab` folder in a terminal and run `python lab.py demo --check` before the session. The audience machine needs Python 3.9+ with SQLite for the interactive lab. It does not need Node.js or a network connection.
+Extract the entire presenter ZIP into an empty folder. Open **Start here.html** in a browser. The worksheet and all PDF handouts work without Python. For grading, open the included `BlueDamLab` folder in a terminal and run `python lab.py demo --check` before the session. The audience machine needs Python 3.9+ with SQLite for the interactive lab. It does not need Node.js or a network connection.
 
 To recheck the files after copying the kit to another computer, run this from the included `BlueDamLab` folder.
 
@@ -51,9 +51,13 @@ To recheck the files after copying the kit to another computer, run this from th
 python -m tools.check_materials ../materials
 ```
 
-Packaging runs the same check on the captured materials. It checks each Chromium PDF for the expected title, a complete file ending and three page markers. It replays every local grade and compares the guide and all six submissions with a fresh worksheet, allowing for different check times. Still inspect the printed pages for clipping and confirm that the question sheets omit the explanations.
+Packaging runs the same check on the captured materials. It checks each Chromium PDF for the expected title, a complete file ending and page count. Each worksheet has four pages. Each KMS investigation sheet has one page and a matching original case in JSON. It replays every local grade and compares the guide and all eight submissions with a fresh worksheet, allowing for different check times. Still inspect the printed pages for clipping and confirm that the question sheets omit the explanations.
 
-The kit uses the original source ZIP entries and adds the start page and three teaching files under `materials/`. The answer PDF and the six fictional reports contain spoilers. Give participants the question PDF if they should predict outcomes first. Review the ZIP in the local dashboard and expect all six grades to match with three unfinished incidents.
+The kit combines the source ZIP entries with a start page and nine teaching files under `materials/`.
+
+- Share `BlueDamLab-questions.pdf` for predictions across four incidents.
+- For an individual KMS investigation, share one desk's `KMS-001-<desk>.pdf` and matching JSON. Dispatch, Claims and Returns have different starting grants. Each pair contains the original evidence without a learner's selections.
+- Keep `BlueDamLab-answers.pdf` and `BlueDamLab-demo-reports.zip` with the facilitator until the discussion. Reviewing this ZIP in the local dashboard should show eight matching grades and four unfinished incidents.
 
 ## Prepare a versioned release
 

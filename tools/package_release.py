@@ -36,7 +36,7 @@ def learner_export(path):
     return (name.startswith(("bluedamlab-progress-", "bluedamlab-demo-guide", "bluedamlab-demo-reports-",
                              "s3-003-aws-", "s3-003-local-", "iam-001-report", "iam-001-local-",
                              "iam-001-settings", "iam-001-draft", "iam-001-incident",
-                             "trail-001-local-", "trail-001-draft-"))
+                             "trail-001-local-", "trail-001-draft-", "kms-001-local-", "kms-001-draft-"))
             or "-interrupted-a" in name and name.endswith(".json"))
 
 
@@ -69,15 +69,18 @@ def check_source_reports(archive):
         except (ValueError, RecursionError):
             # A malformed fragment cannot be identified by the export schema.
             continue
-        if not isinstance(data, dict) or data.get("scenario") not in ("iam-001", "s3-003", "trail-001"):
+        if not isinstance(data, dict) or data.get("scenario") not in ("iam-001", "s3-003", "trail-001", "kms-001"):
             continue
         if ("report" in data and ("attempt" in data or "mode" in data)
+                or data.get("schema") == "bluedamlab.kms.evidence.v1"
                 or "draft" in data and "seed" in data
                 or {"action", "attempt", "revision"} <= data.keys()):
             sys.exit(f"Review learner data in source archive: {entry.filename}")
 
 
-HANDOUTS = ("BlueDamLab-questions.pdf", "BlueDamLab-answers.pdf", "BlueDamLab-demo-reports.zip")
+HANDOUTS = ("BlueDamLab-questions.pdf", "BlueDamLab-answers.pdf", "BlueDamLab-demo-reports.zip") + tuple(
+    f"KMS-001-{desk}.{suffix}" for desk in ("Dispatch", "Claims", "Returns") for suffix in ("pdf", "json")
+)
 
 
 def capture_guide(root):
@@ -100,7 +103,7 @@ def capture_guide(root):
 
 
 def presenter_archive(source, root, guide):
-    """Use only the reviewed source archive and three freshly captured teaching files."""
+    """Use only the reviewed source archive and freshly captured teaching files."""
     label = root.name.removeprefix("BlueDamLab-local-")
     kit = source.with_name(f"BlueDamLab-presenter-{label}.zip")
     folder = kit.stem + "/"
@@ -193,7 +196,7 @@ def main():
         # No virtual environment dependencies or site packages in the learner path.
         python = [sys.executable, "-E", "-S", "-B"]
         for suite in ("test_release.py", "test_first_run.py", "test_incident_commands.py",
-                      "test_demo.py", "test_demo_reports.py", "test_audit_incident.py",
+                      "test_demo.py", "test_demo_reports.py", "test_audit_incident.py", "test_kms*.py",
                       "test_interrupted.py", "test_local_history.py", "test_reopen.py", "test_review.py",
                       "test_saved_reports.py", "test_materials.py", "test_*_contribution.py"):
             subprocess.run([*python, "-m", "unittest", "discover", "-s", "tests", "-p", suite],

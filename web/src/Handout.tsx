@@ -24,6 +24,12 @@ const lessons = {
     followUp: 'How would you check that a wider selector includes future production keys without collecting archive or sandbox activity?',
     verification: 'Check both writers and the reviewer’s read across the full production folder. Verify that management changes remain visible while archive and sandbox operations stay out.',
   },
+  'kms-001': {
+    title: 'The backup key',
+    context: 'Restore needs full and incremental backups. Both carry Desk and Kind. An incremental copy also carries Part. The manifest belongs outside this job.',
+    followUp: 'How would you preserve both restores and stop the extra read?',
+    verification: 'Require Desk=Dispatch and Kind=backup with Subset. Test a new Part and confirm that the manifest and the other desk stay closed. Check that Writer still seals backups and Exporter stays blocked.',
+  },
 }
 type Incident = keyof typeof lessons
 export type Examples = Record<Incident, { card: Worksheet; pair: Pair }>
@@ -46,14 +52,14 @@ export function Handout({ examples }: { examples: Examples }) {
       <main>
         <div className="dashboard-title no-print">
           <h1>Practice handout</h1>
-          <p>Three original comparisons. Your predictions and later repairs stay off the page.</p>
+          <p>Four original comparisons. Your predictions and later repairs stay off the page.</p>
           <div className="handout-controls">
             <label>
               <input type="checkbox" checked={explain} onChange={event => setExplain(event.target.checked)} />
               Include explanations
             </label>
             <button className="primary" onClick={() => window.print()}>
-              <Printer aria-hidden="true" /> Print all three
+              <Printer aria-hidden="true" /> Print all four
             </button>
           </div>
         </div>

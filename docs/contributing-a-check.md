@@ -57,6 +57,19 @@ In [the S3 example](../tests/test_s3_contribution.py), the approved copy and ori
 
 Try both changes in the same test. Expect `{"Dispatch reader", "Evidence intact"}` and 70 points. The approved copy remains current, so the contents check should still pass. Keep these experiments in the in-memory fixture.
 
+### KMS-001 · A future backup gains a label
+
+The recovery lead wants a restore to keep working when the next part also carries `Volume=blue`. Open [the example](../tests/test_kms_contribution.py). The grant requires `Desk=Dispatch` and `Kind=backup`. Predict two things for each row. Does the grant match? Can the job open the stored copy?
+
+| Proposed rule | Request labels | Matching grants | Result |
+| --- | --- | --- | --- |
+| Subset | All four original pairs | Recovery | Opened |
+| Equals | All four original pairs | None | Denied |
+| Subset | All except Volume | Recovery | Context mismatch |
+| Subset plus Continuity | All four with a different Volume | Recovery and Continuity | Context mismatch |
+
+Try changing the last request to `Volume=blue`. Predict which column changes. The exercise adds a pair only to its test receipt, leaving published shifts and downloaded reports reproducible.
+
 ## Compare two equal totals
 
 A total can stay the same when a repair moves the problem. Use [the equal-score examples](../tests/test_equal_scores_contribution.py) to practice testing the explanation. Each example creates two fictional local reports in memory and replays both with `pair_review`.
@@ -66,10 +79,11 @@ A total can stay the same when a repair moves the problem. Use [the equal-score 
 | IAM-001 · 95 → 95 | Each category earns the same points. | The owner gets the required status read back. The release operator loses it. Check `access` even when `changes` is empty. |
 | S3-003 · 90 → 90 | Dispatch reads the same approved copy with all originals present. | The incident event gets corrected but the selected recovery source becomes wrong. Check the two opposite point changes. |
 | TRAIL-001 · 90 → 90 | Both batches contain the required object operations. | The diagnosis improves but the management change goes missing. Check `coverage` for the audit lead's `UpdateTrail`. |
+| KMS-001 · 85 → 85 | Both changes turn an open read into a denial. | One closes the manifest and one prevents an incremental restore. Compare the expected result in `keyUsage` before calling either change an improvement. |
 
 Try reversing the two IAM arguments to `compare`. Predict which desk loses the read. The total and categories still match, so a test that checks only points will miss the reversal. Swap the expected before and after decisions for both desks and rerun.
 
-Run all twelve examples from the project root with standard Python.
+Run all sixteen examples from the project root with standard Python.
 
 ```console
 python -m unittest discover -s tests -p "test_*_contribution.py" -v

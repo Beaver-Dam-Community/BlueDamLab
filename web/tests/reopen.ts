@@ -8,12 +8,20 @@ import { readFile } from 'node:fs/promises'
 const runLab = `
 import sys, tempfile, threading
 from pathlib import Path
-from incident.reopen import open_snapshot
+from incident.reopen import open_draft, open_evidence, open_snapshot
+from incident.kms import Kms
 from incident.server import make_server
 with tempfile.TemporaryDirectory(prefix="BlueDamLab replay ") as folder:
     root = Path(folder)
     practice = sys.argv[1] == "practice"
     case = open_snapshot(root, Path(sys.argv[2])) if sys.argv[1] == "report" else None
+    if sys.argv[1] == "kms-case":
+        Kms(root, demo=True, first_batch=(int(sys.argv[2]), 1))
+    draft = sys.argv[1] == "draft"
+    if draft:
+        open_draft(root, Path(sys.argv[2]))
+    if sys.argv[1] == "evidence":
+        open_evidence(root, Path(sys.argv[2]))
     if practice and sys.argv[2:] == ["single"]:
         from incident.recovery import Recovery
         from incident.store import Workspace
@@ -21,8 +29,8 @@ with tempfile.TemporaryDirectory(prefix="BlueDamLab replay ") as folder:
         iam = Workspace(root, demo=True)
         iam.update("validate", iam.state())
         Recovery(root, demo=True).action(dict(action="grade", attempt=1, revision=0, value=""))
-        trail = Trail(root, demo=True)
-        trail.action(dict(action="grade", attempt=1, revision=0, draft=trail.state()["draft"]))
+        for batch in (Trail(root, demo=True), Kms(root, demo=True)):
+            batch.action(dict(action="grade", attempt=1, revision=0, draft=batch.state()["draft"]))
     elif practice:
         from incident.worksheet import prepare_worksheet
         prepare_worksheet(root)
@@ -42,15 +50,18 @@ with tempfile.TemporaryDirectory(prefix="BlueDamLab replay ") as folder:
             from incident.trail import Trail
             with closing(sqlite3.connect(Workspace(root).db)) as db, db:
                 db.execute("UPDATE validation SET report='{}' WHERE revision=2")
-            for store, table in ((Recovery(root), "runs"), (Trail(root), "shifts")):
+            for store, table in ((Recovery(root), "runs"), (Trail(root), "shifts"), (Kms(root), "shifts")):
                 with closing(sqlite3.connect(store.db)) as db, db:
                     state = store._read(db)
                     state["report"]["score"] = 0
                     db.execute(f"UPDATE {table} SET data=?", (json.dumps(state),))
-    with make_server(root, demo=not practice, reopened=case, worksheet=sys.argv[1] == "worksheet") as server:
+    with make_server(root, demo=not practice, reopened=case, kms_draft=draft,
+                     worksheet=sys.argv[1] == "worksheet") as server:
         thread = threading.Thread(target=server.serve_forever, args=(0.05,), daemon=True)
         thread.start()
         route = case if isinstance(case, str) else ""
+        if draft or sys.argv[1] in ("evidence", "kms-case"):
+            route = "kms-001"
         print(f"http://127.0.0.1:{server.server_port}/{route}", flush=True)
         try:
             sys.stdin.buffer.read(1)
@@ -61,11 +72,14 @@ with tempfile.TemporaryDirectory(prefix="BlueDamLab replay ") as folder:
 
 export async function withTemporaryLab(
   parent: Page,
-  mode: { report: string } | { worksheet: true } | { demo: true } | { practice: true; disputed?: boolean; previousVerification?: boolean; single?: boolean },
+  mode: { report: string } | { evidence: string } | { draft: string } | { kmsCase: number } | { worksheet: true } | { demo: true } | { practice: true; disputed?: boolean; previousVerification?: boolean; single?: boolean },
   run: (page: Page, origin: string, pathname: string) => Promise<void>,
 ) {
   const page = await parent.context().newPage()
   const args = 'report' in mode ? ['report', mode.report]
+    : 'evidence' in mode ? ['evidence', mode.evidence]
+    : 'draft' in mode ? ['draft', mode.draft]
+    : 'kmsCase' in mode ? ['kms-case', String(mode.kmsCase)]
     : ['practice' in mode ? 'practice' : 'worksheet' in mode ? 'worksheet' : 'demo']
   if ('practice' in mode && mode.single) args.push('single')
   if ('practice' in mode && mode.disputed) args.push('disputed')
@@ -116,7 +130,12 @@ export async function retryDownload(parent: Page, path: string) {
       await button('Review policy').click()
       await page.getByRole('checkbox', { name: 'Release operator / access-desk' }).uncheck()
       await button('Validate changes').click()
+    } else if (scenario === 'kms-001') {
+      await button('Review grants').click()
+      await page.getByRole('radio', { name: /Subset/ }).check()
+      await button('Check grants').click()
     } else {
+      expect(scenario).toBe('trail-001')
       await button('Review selectors').click()
       const prefix = page.getByRole('textbox', { name: 'Object ARN starts with' })
       await prefix.fill(await prefix.inputValue() + '/')
@@ -131,7 +150,7 @@ export async function retryDownload(parent: Page, path: string) {
     await button('Compare grades').click()
     await expect(page.locator('.pair-result')).toContainText('+' + (100 - report.score) + ' points')
 
-    const api = scenario === 's3-003' ? 'recovery' : scenario === 'iam-001' ? 'incident' : 'trail'
+    const api = scenario === 's3-003' ? 'recovery' : scenario === 'iam-001' ? 'incident' : scenario === 'kms-001' ? 'kms' : 'trail'
     const read = async () => (await page.request.get(origin + '/api/' + api)).json()
     const before = await read()
     await page.goto(origin + pathname)
@@ -163,7 +182,7 @@ export async function retryDownload(parent: Page, path: string) {
       expect(next.state.draft).toMatchObject({ event: '', sources: [], citations: [], policy: next.case.original })
     } else {
       expect(next.baseline).toEqual(before.baseline)
-      expect(next.draft).toMatchObject({ ...next.starter, event: '', cause: '' })
+      expect(next.draft).toEqual({ ...next.starter, event: '', [api === 'kms' ? 'grant' : 'cause']: '' })
       expect(next.batch).toBeUndefined()
     }
   })

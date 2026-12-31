@@ -245,9 +245,9 @@ test('Reusing the browser address keeps steps and IAM notes with their original 
     const response = await route.fetch()
     await route.fulfill({ response, headers: { ...response.headers(), 'x-lab-workspace': workspace } })
   })
-  const cards = ['IAM-001', 'S3-003', 'TRAIL-001'].map(id => page.getByRole('link', { name: new RegExp(id) }))
+  const cards = ['IAM-001', 'S3-003', 'TRAIL-001', 'KMS-001'].map(id => page.getByRole('link', { name: new RegExp(id) }))
   const notes = page.locator('.side-desk textarea')
-  for (const route of ['/s3-003', '/trail-001', '/iam-001']) {
+  for (const route of ['/s3-003', '/trail-001', '/kms-001', '/iam-001']) {
     await page.goto(route)
     await page.getByRole('button', { name: 'Evidence', exact: false }).first().click()
     if (route === '/iam-001') await notes.fill('Keep this with the first shift.')
@@ -430,7 +430,7 @@ test('Keyboard browsing takes one tab stop and never submits a CloudTrail record
 test('A failed read keeps working incidents and report files available through a retry', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 600 })
   const requests: string[] = []
-  let missing = ['s3', 'trail']
+  let missing = ['s3', 'trail', 'kms']
   await page.route('**/api/dashboard', async route => {
     const response = await route.fetch()
     const summary = await response.json()
@@ -441,10 +441,10 @@ test('A failed read keeps working incidents and report files available through a
     if (request.method() === 'POST') requests.push(new URL(request.url()).pathname)
   })
   await page.goto('/')
-  await expect(page.getByRole('alert')).toContainText('TRAIL-001, S3-003')
+  await expect(page.getByRole('alert')).toContainText('TRAIL-001, KMS-001, S3-003')
   await expect(page.locator('a.incident-entry')).toHaveCount(1)
   await expect(page.getByRole('link', { name: /IAM-001/ })).toBeVisible()
-  for (const name of ['S3-003', 'TRAIL-001']) {
+  for (const name of ['S3-003', 'TRAIL-001', 'KMS-001']) {
     const card = page.getByRole('article', { name })
     await expect(card).toContainText('Progress unavailable')
     await card.getByText('Recover a saved report').click()
@@ -464,9 +464,9 @@ test('A failed read keeps working incidents and report files available through a
   await page.getByRole('button', { name: 'Downloaded files' }).click()
   const baseline = page.getByLabel('Baseline report')
   await baseline.setInputFiles({ name: 'earlier.json', mimeType: 'application/json', buffer: Buffer.from('{}') })
-  missing = ['iam', 's3', 'trail']
+  missing = ['iam', 's3', 'trail', 'kms']
   await page.getByRole('button', { name: 'Retry' }).click()
-  await expect(page.getByRole('article')).toHaveCount(3)
+  await expect(page.getByRole('article')).toHaveCount(4)
   await expect(page.getByText(/No AWS account required/)).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Workspace history' })).toHaveCount(0)
   await expect(baseline).toHaveValue(/earlier.json$/)
@@ -474,7 +474,7 @@ test('A failed read keeps working incidents and report files available through a
   missing = []
   await page.getByRole('button', { name: 'Retry' }).click()
   await expect(page.getByRole('alert')).toHaveCount(0)
-  await expect(page.locator('a.incident-entry')).toHaveCount(3)
+  await expect(page.locator('a.incident-entry')).toHaveCount(4)
   await expect(baseline).toHaveValue(/earlier.json$/)
   expect(requests).toEqual(['/api/history'])
 })
@@ -497,7 +497,9 @@ test('A missing demo or console attempt never suggests reading saved local repor
 })
 
 test('Every incident offers a way back when its draft cannot be read', async ({ page }) => {
-  for (const [id, route] of [['iam-001', 'incident'], ['s3-003', 'recovery'], ['trail-001', 'trail']]) {
+  for (const [id, route] of [
+    ['iam-001', 'incident'], ['s3-003', 'recovery'], ['trail-001', 'trail'], ['kms-001', 'kms'],
+  ]) {
     await page.route('**/api/' + route, request => request.fulfill({ status: 503, json: { error: 'Unreadable' } }))
     await page.goto('/' + id)
     await expect(page.getByRole('heading', { name: 'Workspace unavailable' })).toBeVisible()

@@ -42,6 +42,8 @@ s3-003-local-*.json
 s3-003-local-*.html
 trail-001-local-*
 trail-001-draft-*.json
+kms-001-local-*
+kms-001-draft-*.json
 s3003-roles.json
 iam001-access.json
 BlueDamLab-*.zip

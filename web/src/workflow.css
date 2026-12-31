@@ -187,6 +187,19 @@ main {
   font-size: 14px;
   padding-block: 8px;
 }
+.verify-report input::file-selector-button {
+  min-height: 40px;
+  margin-inline-end: 10px;
+  padding: 6px 12px;
+  border: 1px solid #95bcb2;
+  border-radius: 7px;
+  background: white;
+  color: var(--green);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.verify-report input:hover::file-selector-button { background: var(--canvas); }
 .verify-report small {
   font-weight: 650;
 }

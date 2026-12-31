@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="492" viewBox="0 0 1080 492" role="img" aria-labelledby="title desc">
   <title id="title">BlueDamLab architecture</title>
-  <desc id="desc">A browser submits decisions to a local Python grader. The grader checks simulated data by default and saves to SQLite. In AWS mode a separate browser session edits training resources while Python checks them through an operator profile.</desc>
+  <desc id="desc">A browser submits decisions to a local Python grader. The grader checks synthetic IAM, S3, TRAIL and KMS records locally by default and saves to SQLite. In AWS mode a separate browser session edits training resources while Python checks them through an operator profile.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0 0 10 5 0 10Z" fill="#306261"/>
@@ -52,10 +52,11 @@
     <g font-size="17" text-anchor="middle" fill="#365758">
       <text x="156" y="187">Investigate and repair</text>
       <text x="156" y="212">Review each check</text>
-      <text x="534" y="167" fill="#92d8ff">IAM-001  ·  Six decisions</text>
-      <text x="534" y="198" fill="#92d8ff">S3-003  ·  Seven checks</text>
-      <text x="534" y="229" fill="#92d8ff">TRAIL-001  ·  Eight checks</text>
-      <text x="916" y="119">Permissions, versions, logs</text>
+      <text x="534" y="162" fill="#92d8ff">IAM-001  ·  Six decisions</text>
+      <text x="534" y="187" fill="#92d8ff">S3-003  ·  Seven checks</text>
+      <text x="534" y="212" fill="#92d8ff">TRAIL-001  ·  Eight checks</text>
+      <text x="534" y="237" fill="#92d8ff">KMS-001  ·  Eight checks</text>
+      <text x="916" y="119">Grants, versions and logs</text>
       <text x="916" y="143">Default mode</text>
       <text x="916" y="258">Drafts and grades</text>
       <text x="916" y="282">Separate attempts</text>

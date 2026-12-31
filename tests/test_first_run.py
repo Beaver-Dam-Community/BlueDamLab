@@ -15,6 +15,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from lab import ROOT
+from incident.catalog import INCIDENT_IDS
 from incident.server import dashboard, serve
 
 
@@ -28,6 +29,15 @@ class FirstRun(unittest.TestCase):
         self.web = [*self.cli, "--workspace", str(self.workspace), "web"]
         # Confine the demo's temporary files even on abrupt process termination.
         self.env = dict(os.environ, TMPDIR=temp.name, TEMP=temp.name, TMP=temp.name, CDL_CASE_SEED="")
+
+    def test_listing_and_progress_help_include_every_dashboard_incident(self):
+        for command in ("list", "status"):
+            with self.subTest(command=command):
+                text = subprocess.check_output([*self.cli, command, "--help"], cwd=ROOT,
+                                               env=dict(self.env, COLUMNS="80"), text=True)
+                self.assertIn("--incidents", text)
+                for scenario in INCIDENT_IDS:
+                    self.assertIn(scenario.upper(), text)
 
     @contextmanager
     def launch(self, *, demo=False):
@@ -59,17 +69,18 @@ class FirstRun(unittest.TestCase):
 
                 html = request("/")
                 self.assertEqual(b"data-demo=" in html, demo)
-                for route in ("/iam-001", "/s3-003", "/trail-001"):
+                for route in ("/iam-001", "/s3-003", "/trail-001", "/kms-001"):
                     self.assertEqual(request(route), html)
                 static = ROOT / "incident/static"
                 for file in (static / "assets").iterdir():
                     self.assertEqual(request("/assets/" + file.name), file.read_bytes())
                 dashboard = request("/api/dashboard")
-                self.assertEqual(set(dashboard), {"iam", "s3", "trail"})
+                self.assertEqual(set(dashboard), {"iam", "s3", "trail", "kms"})
                 self.assertTrue(all(item["mode"] == "local" for item in dashboard.values()))
                 self.assertIsNone(request("/api/incident")["awsRegion"])
                 self.assertEqual(request("/api/recovery")["mode"], "local")
                 self.assertEqual(len(request("/api/trail")["baseline"]), 6)
+                self.assertEqual(len(request("/api/kms")["baseline"]), 7)
                 yield request
             finally:
                 if process.poll() is None:
@@ -84,7 +95,8 @@ class FirstRun(unittest.TestCase):
         for visit in range(2):
             with self.launch(demo=True) as fetch:
                 iam = fetch("/api/incident")
-                cases = (iam["case"], fetch("/api/recovery")["versions"], fetch("/api/trail")["baseline"])
+                cases = (iam["case"], fetch("/api/recovery")["versions"], fetch("/api/trail")["baseline"],
+                         fetch("/api/kms")["baseline"])
                 self.assertEqual(iam["state"]["seed"], 0)
                 if visit == 0:
                     first = cases
@@ -148,12 +160,15 @@ class FirstRun(unittest.TestCase):
             ("iam", "incident", "iam-001.incident", "attempt", "draft", {"policy": None}),
             ("s3", "recovery", "s3-003.local", "runs", "data", {"copies": [-1]}),
             ("trail", "trail", "trail-001.local", "shifts", "data", {"draft": {}}),
+            ("kms", "kms", "kms-001.local", "shifts", "data", {"draft": {}}),
         )
         with self.launch() as fetch:
             original = fetch("/api/dashboard")
             previous = {
                 "iam": ("/api/save", fetch("/api/incident")["state"]),
                 "s3": ("/api/recovery", dict(action="choose", value="r03", attempt=1, revision=0)),
+                "kms": ("/api/kms", dict(action="grade", draft=fetch("/api/kms")["draft"],
+                                         attempt=1, revision=0)),
                 "trail": ("/api/trail", dict(action="grade", draft=fetch("/api/trail")["draft"],
                                              attempt=1, revision=0)),
             }
@@ -190,25 +205,36 @@ class FirstRun(unittest.TestCase):
         with self.assertRaises(sqlite3.OperationalError):
             dashboard(unavailable, {}, verification=True)
 
-    def test_web_grade_survives_restart_and_stays_out_of_demo(self):
+    def test_web_grades_survive_restart_and_stay_out_of_demo(self):
+        grades = {}
         with self.launch() as fetch:
             self.assertTrue(all(not item["edited"] for item in fetch("/api/dashboard").values()))
-            shift = fetch("/api/trail")
-            grade = fetch("/api/trail", dict(action="grade", attempt=1, revision=0, draft=shift["draft"]))
-            self.assertEqual(len(grade["report"]["checks"]), 8)
-            self.assertEqual(fetch("/api/dashboard")["trail"]["score"], grade["report"]["score"])
+            for name in ("trail", "kms"):
+                route = "/api/" + name
+                shift = fetch(route)
+                grades[name] = fetch(route, dict(action="grade", attempt=1, revision=0, draft=shift["draft"]))
+                report = grades[name]["report"]
+                self.assertEqual(len(report["checks"]), 8)
+                self.assertEqual(fetch("/api/dashboard")[name]["score"], report["score"])
         with self.launch(demo=True) as fetch:
             self.assertTrue(all(not item["edited"] for item in fetch("/api/dashboard").values()))
-            self.assertEqual(fetch("/api/trail")["history"], [])
+            for name in grades:
+                fresh = fetch("/api/" + name)
+                self.assertEqual(fresh["history"], [])
+                self.assertIsNone(fresh["report"])
         with self.launch() as fetch:
-            self.assertEqual(fetch("/api/trail"), grade)
+            for name, grade in grades.items():
+                self.assertEqual(fetch("/api/" + name), grade)
 
     def test_regrade_intact_work_after_interrupted_grade_records_and_restart(self):
         def grade_all(fetch):
             iam = fetch("/api/incident")["state"]
             s3 = fetch("/api/recovery")
             trail = fetch("/api/trail")
+            key = fetch("/api/kms")
             return {
+                "kms": fetch("/api/kms", dict(action="grade", draft=key["draft"], attempt=key["attempt"],
+                                              revision=key["revision"])),
                 "iam": fetch("/api/validate", iam),
                 "s3": fetch("/api/recovery", dict(action="grade", value="", attempt=s3["attempt"],
                                                  revision=s3["revision"])),
@@ -230,7 +256,8 @@ class FirstRun(unittest.TestCase):
         folder = self.workspace / ".lab"
         with closing(sqlite3.connect(folder / "iam-001.incident.sqlite3")) as db, db:
             db.execute("UPDATE validation SET report='{'")
-        for name, table, missing in (("s3-003", "runs", "history"), ("trail-001", "shifts", "report")):
+        for name, table, missing in (("s3-003", "runs", "history"), ("trail-001", "shifts", "report"),
+                                     ("kms-001", "shifts", "report")):
             with closing(sqlite3.connect(folder / (name + ".local.sqlite3"))) as db, db:
                 state = json.loads(db.execute(f"SELECT data FROM {table}").fetchone()[0])
                 del state[missing]

@@ -19,7 +19,7 @@ if (result.status !== 0) {
   console.error('Guide capture failed. Ignore any partial files in ' + directory)
   process.exitCode = result.status ?? 1
 } else {
-  const expected = ['dashboard.png', 'iam-changes.png', 's3-debrief.png', 'trail-replay.png', 'worksheet.png',
+  const expected = ['dashboard.png', 'iam-changes.png', 's3-debrief.png', 'trail-replay.png', 'kms-grants.png', 'worksheet.png',
     'BlueDamLab-questions.pdf', 'BlueDamLab-answers.pdf', 'BlueDamLab-demo-reports.zip']
   const names = await readdir(directory)
   for (const name of expected) {
@@ -33,5 +33,5 @@ if (result.status !== 0) {
   })
   if (check.error) throw check.error
   if (check.status !== 0) throw new Error('Teaching files did not pass verification in ' + directory)
-  console.log('Review five screenshots, two handouts and the worksheet ZIP in ' + directory)
+  console.log('Review six screenshots, two handouts and the worksheet ZIP in ' + directory)
 }

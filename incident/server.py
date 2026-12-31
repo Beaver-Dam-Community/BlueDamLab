@@ -14,7 +14,9 @@ from pathlib import Path
 
 from lab_json import decode_json
 from .demo_reports import MAX_BYTES as DEMO_LIMIT
+from .catalog import INCIDENT_IDS
 from .history import review_history
+from .kms import Kms
 from .review import pair_review, review_download
 from .store import READ_ERRORS, Workspace, Conflict, UnreadableAttempt
 from .recovery import Recovery
@@ -89,11 +91,13 @@ def compare_downloads(data):
     return pair_review(decode_download(data["baseline"], "baseline"), decode_download(data["current"], "current"))
 
 
-def dashboard(iam, recovery, verification=False, trail=None, *, allow_partial=False):
+def dashboard(iam, recovery, verification=False, trail=None, *, kms=None, allow_partial=False):
     """Project saved state only. Never send training records or resource identifiers here."""
     states = {"iam": iam, "s3": recovery}
     if trail is not None:
         states["trail"] = trail
+    if kms is not None:
+        states["kms"] = kms
     cards = {}
     for name, source in states.items():
         try:
@@ -129,13 +133,15 @@ def _progress(name, state, verification):
 
 
 def make_server(workspace, port=0, *, aws=None, console=False, recovery_aws=None, demo=False,
-                reopened=None, worksheet=False):
+                reopened=None, worksheet=False, kms_draft=False):
+    if kms_draft and (not demo or reopened or worksheet):
+        raise ValueError("A KMS-001 draft needs its own offline demo.")
     if worksheet and (not demo or reopened):
         raise ValueError("A worksheet needs its own offline demo.")
     from_zip = isinstance(reopened, tuple)
     if reopened is not None:
         cases = reopened if from_zip else (reopened,)
-        if (not demo or not cases or any(case not in ("s3-003", "iam-001", "trail-001") for case in cases)
+        if (not demo or not cases or any(case not in INCIDENT_IDS for case in cases)
                 or len(cases) != len(set(cases))):
             raise ValueError("A reopened incident belongs to an offline demo.")
     if demo and (aws or console or recovery_aws):
@@ -162,10 +168,12 @@ def make_server(workspace, port=0, *, aws=None, console=False, recovery_aws=None
                 origin += ' data-bundle="true"'
         if worksheet:
             origin = ' data-worksheet="true"'
+        if kms_draft:
+            origin = ' data-kms-draft="true"'
         body = body.replace(b"<html ", f'<html data-demo="{demo_id}"{origin} '.encode(), 1)
         files["/index.html"] = (body, mime)
-    for route in ("/", "/iam-001", "/s3-003", "/trail-001"):
-        files[route] = files["/index.html"]
+    for name in ("", *INCIDENT_IDS):
+        files["/" + name] = files["/index.html"]
     examples = {}
     if worksheet:
         from .worksheet import prepare_worksheet
@@ -179,6 +187,7 @@ def make_server(workspace, port=0, *, aws=None, console=False, recovery_aws=None
             marker = f'<html data-worksheet-revision="{revision}" '.encode()
             files["/" + scenario] = (page.replace(b"<html ", marker, 1), mime)
     trail = Trail(workspace, demo=demo)
+    kms = Kms(workspace, demo=demo)
     recovery = Recovery(workspace, recovery_aws, demo=demo)
     fixed = None if demo else os.environ.get("CDL_CASE_SEED")
     seed = int(fixed) if fixed else None
@@ -189,6 +198,7 @@ def make_server(workspace, port=0, *, aws=None, console=False, recovery_aws=None
         store = ConsoleWorkspace(workspace, aws, seed=seed)
     else:
         store = Workspace(workspace, seed=seed, demo=demo)
+    stores = {"iam-001": store, "s3-003": recovery, "trail-001": trail, "kms-001": kms}
     # A port can be reused for unrelated workspaces. Scope browser recovery to
     # this persistent local workspace, without exposing a filesystem path.
     workspace_id = None
@@ -244,8 +254,10 @@ def make_server(workspace, port=0, *, aws=None, console=False, recovery_aws=None
                     from .catalog import progress_download
                     result = progress_download(workspace)
                 elif self.path == "/api/dashboard":
-                    result = dashboard(store.state, recovery.view, bool(aws), trail.state,
+                    result = dashboard(store.state, recovery.view, bool(aws), trail.state, kms=kms.state,
                                        allow_partial=bool(workspace_id))
+                elif self.path == "/api/kms":
+                    result = kms.view(kms.state())
                 elif self.path == "/api/trail":
                     result = trail.view(trail.state())
                 elif self.path == "/api/recovery":
@@ -263,15 +275,36 @@ def make_server(workspace, port=0, *, aws=None, console=False, recovery_aws=None
                 return self.respond(404, {"error": "Unknown page."})
             self.respond(200, result)
 
+        def reject_post(self, status, message):
+            # On Windows an immediate close with an unread request can reset
+            # the connection before the browser sees the rejection. Reply first,
+            # then discard at most 64 KiB without parsing or forwarding the body.
+            self.close_connection = True
+            self.respond(status, {"error": message})
+            try:
+                remaining = min(int(self.headers.get("Content-Length", "0")), 65536)
+                deadline = monotonic() + 0.25
+                while remaining > 0:
+                    wait = deadline - monotonic()
+                    if wait <= 0:
+                        break
+                    self.connection.settimeout(wait)
+                    chunk = self.rfile.read1(remaining)
+                    if not chunk:
+                        break
+                    remaining -= len(chunk)
+            except (ValueError, OSError):
+                pass
+
         def do_POST(self):
             if self.headers.get("Host") != self.host or self.headers.get("Origin") != "http://" + self.host:
-                return self.respond(403, {"error": "Use the local incident page."})
+                return self.reject_post(403, "Use the local incident page.")
             if self.path not in ("/api/compare", "/api/review", "/api/history", "/api/demo-reports",
-                                 "/api/trail", "/api/recovery", "/api/save", "/api/validate", "/api/restart", "/api/live", "/api/console", "/api/preflight", "/api/desk"):
-                return self.respond(404, {"error": "Unknown action."})
+                                 "/api/kms", "/api/trail", "/api/recovery", "/api/save", "/api/validate", "/api/restart", "/api/live", "/api/console", "/api/preflight", "/api/desk"):
+                return self.reject_post(404, "Unknown action.")
             bundle = self.path == "/api/review" and self.headers.get_content_type() == "application/zip"
             if not bundle and self.headers.get_content_type() != "application/json":
-                return self.respond(415, {"error": "Send a JSON object."})
+                return self.reject_post(415, "Send a JSON object.")
             try:
                 size = int(self.headers.get("Content-Length", "0"))
                 reviewing = self.path in ("/api/compare", "/api/review")
@@ -301,16 +334,14 @@ def make_server(workspace, port=0, *, aws=None, console=False, recovery_aws=None
                     if not demo or not workspace_id or not scope:
                         return self.respond(403, {"error": "Open a temporary demo to download demo reports."})
                     from .demo_reports import demo_reports
-                    stores = {"iam-001": store, "s3-003": recovery, "trail-001": trail}
                     archive = demo_reports(stores, decode_json(body, "demo attempts"))
                     return self.respond(200, archive, "application/zip")
                 if self.path == "/api/history":
                     if not workspace_id or not scope:
                         return self.respond(403, {"error": "Check history is available only in the current local workspace."})
-                    stores = {"iam-001": store, "s3-003": recovery, "trail-001": trail}
                     selection = decode_json(body, "check selection")
                     result = review_history(stores, selection, allow_earlier=not demo)
-                    if examples and result.get("attempt") == 1 and "checks" in result:
+                    if result.get("scenario") in examples and result.get("attempt") == 1 and "checks" in result:
                         card = examples[result["scenario"]]["card"]
                         available = {item["revision"]: item["score"] for item in result["checks"]}
                         if all(available.get(card[key]) == card["score"] for key in ("baseline", "current")):
@@ -334,9 +365,11 @@ def make_server(workspace, port=0, *, aws=None, console=False, recovery_aws=None
                     if not workspace_id or not scope:
                         return self.respond(403, {"error": "Repeat a shift in the current local workspace."})
                     restarting = self.path == "/api/restart" or (
-                        self.path in ("/api/trail", "/api/recovery") and data.get("action") == "restart")
+                        self.path in ("/api/kms", "/api/trail", "/api/recovery") and data.get("action") == "restart")
                     if data.pop("sameShift") is not True or not restarting:
                         raise ValueError("Choose Repeat this shift when starting a new attempt.")
+                if self.path == "/api/kms":
+                    return self.respond(200, kms.action(data, same_shift=repeat))
                 if self.path == "/api/trail":
                     return self.respond(200, trail.action(data, same_shift=repeat))
                 if self.path == "/api/recovery":
@@ -382,23 +415,33 @@ def make_server(workspace, port=0, *, aws=None, console=False, recovery_aws=None
     return server
 
 
-def serve_demo(port=0, *, report=None, worksheet=False):
+def serve_demo(port=0, *, incident=None, report=None, worksheet=False, evidence=None, draft=None):
+    if incident is not None and incident not in INCIDENT_IDS:
+        raise ValueError("Choose a local incident from python lab.py list.")
+    if sum((incident is not None, report is not None, worksheet, evidence is not None, draft is not None)) > 1:
+        raise ValueError("Choose one source for the temporary demo.")
     with tempfile.TemporaryDirectory(prefix="bluedamlab-demo-") as temp:
         reopened = None
-        if report is not None:
-            from .reopen import open_snapshot
+        if report is not None or evidence is not None or draft is not None:
+            from .reopen import open_draft, open_evidence, open_snapshot
             try:
-                reopened = open_snapshot(Path(temp), report)
+                if draft is not None:
+                    open_draft(Path(temp), draft)
+                elif evidence is not None:
+                    open_evidence(Path(temp), evidence)
+                else:
+                    reopened = open_snapshot(Path(temp), report)
             except sqlite3.Error as exc:
                 raise ValueError("Cannot prepare a fresh demo. Check that the temporary folder is writable.") from exc
-        return serve(Path(temp), port, demo=True, reopened=reopened, worksheet=worksheet)
+        return serve(Path(temp), port, demo=True, demo_entry=incident, reopened=reopened, worksheet=worksheet,
+                     kms=evidence is not None or draft is not None, kms_draft=draft is not None)
 
 
 def serve(workspace, port=0, *, aws=None, console=False, recovery=False, recovery_aws=None, iam=False,
-          demo=False, audit=False, reopened=None, worksheet=False):
+          demo=False, audit=False, kms=False, reopened=None, worksheet=False, kms_draft=False, demo_entry=None):
     try:
         server = make_server(workspace, port, aws=aws, console=console, recovery_aws=recovery_aws,
-                             demo=demo, reopened=reopened, worksheet=worksheet)
+                             demo=demo, reopened=reopened, worksheet=worksheet, kms_draft=kms_draft)
     except (sqlite3.Error, FileExistsError, NotADirectoryError, PermissionError) as exc:
         if demo:
             raise ValueError("Cannot open the temporary demo. Check that the temporary folder is writable.") from exc
@@ -409,9 +452,9 @@ def serve(workspace, port=0, *, aws=None, console=False, recovery=False, recover
                          "directory permissions. To start separately, choose a new writable folder with "
                          "python lab.py --workspace ../practice-two web.") from exc
     with server:
-        route = "trail-001" if audit else "s3-003" if recovery else "iam-001" if iam or aws else ""
+        route = "kms-001" if kms else "trail-001" if audit else "s3-003" if recovery else "iam-001" if iam or aws else ""
         from_zip = isinstance(reopened, tuple)
-        entry = route if from_zip else reopened or route
+        entry = route if from_zip else reopened or demo_entry or route
         print(f"Open http://127.0.0.1:{server.server_port}/{entry}", flush=True)
         if from_zip:
             cases = ", ".join(case.upper() for case in reopened)
@@ -423,6 +466,15 @@ def serve(workspace, port=0, *, aws=None, console=False, recovery=False, recover
         elif worksheet:
             print("BlueDamLab | Offline worksheet. Compare two repairs, then improve the second one. "
                   "Download new reports before stopping. Ctrl+C discards the temporary workspace.", flush=True)
+        elif kms_draft:
+            print("BlueDamLab | KMS-001 draft loaded without a grade. Review the plan and check grants. "
+                  "Download your work before Ctrl+C discards this demo.", flush=True)
+        elif demo and kms:
+            print("BlueDamLab | KMS-001 from original evidence. No answers or grades imported. "
+                  "Download reports before stopping. Ctrl+C discards the temporary workspace.", flush=True)
+        elif demo and demo_entry:
+            print(f"BlueDamLab | {demo_entry.upper()} | Offline demo. Download reports before stopping. "
+                  "Ctrl+C discards the temporary workspace.", flush=True)
         elif demo:
             print("BlueDamLab | Offline demo. Choose S3-003. Download reports before stopping. "
                   "Ctrl+C discards the temporary workspace.", flush=True)

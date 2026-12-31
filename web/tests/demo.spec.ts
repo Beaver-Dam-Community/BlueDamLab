@@ -63,7 +63,7 @@ test('First demo visit puts recovery and report comparison within reach', async 
     await page.setViewportSize({ width, height })
     await expect(toggle).toBeInViewport({ ratio: 1 })
     const actions = page.locator('.incident-open')
-    for (let i = 0; i < (width >= 1280 ? 3 : 1); i++)
+    for (let i = 0; i < (width >= 1280 ? 4 : 1); i++)
       await expect(actions.nth(i)).toBeInViewport({ ratio: 1 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
   }
@@ -96,7 +96,7 @@ test('Demo runs offline, keeps normal visits separate and grades the full recove
   await button('How it works').click()
   await expect(page.getByRole('dialog')).not.toContainText('--port')
   await page.keyboard.press('Escape')
-  await expect(page.getByText('Not started')).toHaveCount(3)
+  await expect(page.getByText('Not started')).toHaveCount(4)
   const s3 = page.getByRole('link', { name: /S3-003/ })
   await s3.click()
   await button('Review evidence').click()
