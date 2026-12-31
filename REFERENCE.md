@@ -1,6 +1,26 @@
 # Full exercise and command reference
 
-[Start IAM-001](README.md) with `python lab.py web`. To recalculate the score from a downloaded incident report, run `python lab.py review iam-001-report.json --json`. Exit codes are 0 for resolved, 1 for incomplete and 2 for invalid input.
+[Start IAM-001](README.md) with `python lab.py web`. To recalculate the score from a downloaded incident report, run `python lab.py review report.json --json` with the path to your local download. Use `--compare` to check the recorded grade or `--against baseline.json` to [compare two repairs](docs/grading.md#compare-two-repairs). Exit codes are 0 for resolved, 1 for incomplete, 2 for invalid input and 3 for a saved grade that differs from replay.
+
+To [continue the latest graded answers](docs/demo.md#continue-from-a-demo-zip) from each included incident, use `python lab.py demo --from-report "demo-reports.zip"`. For just one grade, use its local JSON file instead. This starts a new temporary demo after successful verification.
+
+Use `python lab.py review "demo-reports.zip" --compare` with the [original demo download](docs/demo.md#between-visitors). ZIP review always compares every grade. Exit 0 means the latest check passed in each included incident. Exit 1 means all grades match but at least one latest check needs work. Invalid downloads return 2. Any mismatched grade returns 3 and suppresses the completion verdict. Add `--json` for scores grouped by incident in revision order. Use `--against` only with two extracted JSON files.
+
+## Browser incident commands
+
+Run `python lab.py` for a quick menu. See [Check saved progress](README.md#check-saved-progress) for a printable example. With this build the plain text commands follow the three incidents you see in `web`.
+
+| Command after `python lab.py` | Result |
+| --- | --- |
+| `list` or `list --incidents --json` | Incident names, IDs and launch commands. JSON also includes the task and guide path. |
+| `status` or `status --incidents --json` | Current saved attempt per incident, score when verified and first incomplete check where available. |
+| `status --incidents --html` | Portable summary for offline use. Save the output in a new file. |
+| `reports s3-003` | [List verified submissions or recover a JSON copy](docs/grading.md#recover-without-opening-the-lab) from saved local practice. Also accepts `iam-001` and `trail-001`. |
+| `list --classic` or `status --classic` | The core classic worksheet. Use `--all` for every classic worksheet. |
+
+For compatibility, `list --json`, `status --json` and `status --html` still describe classic worksheets. Specify `--incidents` for the browser formats. Place `--workspace DIR` before the command when you used a separate practice folder.
+
+Incident status reads the current saved attempts only. It cannot see unsaved changes, temporary demos or live AWS resources. Exit code 0 means the summary was readable, including unfinished work. Code 2 can mean a saved incident is unavailable. Preserve the workspace and retry. The other incidents still appear.
 
 ## AWS console practice
 
@@ -176,4 +196,4 @@ Run `python lab.py new billing-001` to create a working Easy example with an Eng
 
 ## Planning and research
 
-The [changelog](CHANGELOG.md) lists what is available locally. Read the [development plan](docs/development.md) for the planned AWS validation. The [research guide](docs/research/README.md) links the primary sources behind the exercises and the original Korean research notes.
+The [changelog](CHANGELOG.md) lists what is available locally. Read the [development plan](docs/development.md) for local acceptance checks, candidate incidents and the scope of AWS validation. The [research guide](docs/research/README.md) links the primary sources behind the exercises and the original Korean research notes.

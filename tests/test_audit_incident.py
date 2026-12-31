@@ -12,7 +12,7 @@ from unittest.mock import patch
 import lab
 from incident.server import make_server
 from incident.store import Conflict
-from incident.trail import Trail, blank, case_file, evaluate, replay
+from incident.trail import Trail, blank, case_file, evaluate, replay, review
 
 
 def solved(seed):
@@ -23,6 +23,61 @@ def solved(seed):
 
 
 class AuditGrading(unittest.TestCase):
+    def test_each_check_rotates_only_the_verification_batch(self):
+        for seed in (*range(9), 2**31 - 1):
+            answer = solved(seed)
+            first = case_file(seed)
+            ids = {r["eventID"] for r in first["source"]}
+            prior = None
+            for number in range(1, 14):
+                case = case_file(seed, number)
+                self.assertEqual(case["source"], first["source"])
+                grade = evaluate(seed, answer, number)
+                self.assertEqual(grade["score"], 100)
+                rows = grade["results"]
+                self.assertEqual(len(rows), 6)
+                self.assertEqual(sum(r["recorded"] for r in rows), 4)
+                self.assertTrue(all(r["expected"] == r["recorded"] for r in rows))
+                events = [r["event"] for r in rows]
+                self.assertEqual(events, case["probes"])
+                self.assertEqual(len({r["eventID"] for r in events} - ids), 6)
+                ids.update(r["eventID"] for r in events)
+                order = [r["actor"] for r in events]
+                self.assertNotEqual(order, prior)
+                prior = order
+                wide = dict(answer, prefix=case["target"][:-1])
+                self.assertEqual(evaluate(seed, wide, number)["score"], 70)
+
+    def test_legacy_grade_and_new_scope_diagnostics(self):
+        answer = solved(0)
+        target = answer["prefix"]
+        legacy = dict(schema="bluedamlab.trail.v1", mode="local", seed=0, draft=dict(answer, prefix=target[:-1]))
+        self.assertIn("tomorrow's files", review(legacy)["checks"][-1]["detail"])
+        for prefix, detail in [(target[:-1], "trailing slash"), (target + "north/", "too narrow"),
+                               ("arn:aws:s3:::", "too broad"), ("", "empty"), (target.upper(), "case-sensitive"),
+                               (target + "*", "literally"), ("other", "does not match")]:
+            checks = evaluate(0, dict(answer, prefix=prefix))["checks"]
+            self.assertIn(detail, checks[-1]["detail"])
+        for action in ("read", "write"):
+            grade = evaluate(0, dict(answer, **{action: False}))
+            missed, = [r for r in grade["checks"] if not r["passed"]]
+            self.assertIn("off", missed["detail"])
+        numbered = dict(legacy, schema="bluedamlab.trail.v2")
+        with self.assertRaises(ValueError):
+            review(numbered)
+        for bad in (None, 0, -1, 1.5, True, "2", 2**31):
+            with self.assertRaises(ValueError):
+                review(dict(numbered, batch=bad))
+
+    def test_feedback_distinguishes_intentional_omissions_and_late_findings(self):
+        answer = solved(1)
+        for event, reason in [("", "Select"), ("EV-100", "already reached"), ("EV-101", "intentional"),
+                              ("EV-104", "intentional"), ("EV-105", "earlier")]:
+            report = evaluate(1, dict(answer, event=event, cause="delivery"))
+            self.assertEqual(report["score"], 80)
+            self.assertIn(reason, report["checks"][0]["detail"])
+            self.assertIn("UpdateTrail", report["checks"][1]["detail"])
+
     def test_all_desk_and_fault_combinations_use_independent_new_records(self):
         for seed in [*range(9), 12345, 2**31 - 1]:
             with self.subTest(seed=seed):
@@ -116,6 +171,17 @@ class AuditWorkspace(unittest.TestCase):
         final = self.act(answer, "grade")
         self.assertEqual(final["report"]["score"], 100)
         self.assertEqual(final["baseline"], view["baseline"])
+        self.assertEqual([grade["batch"], final["batch"]], [1, 2])
+        self.assertEqual(Trail(self.root).state()["report"], final["report"])
+        for state in (grade, final):
+            exported = dict(state, schema="bluedamlab.trail.v2", mode="local")
+            self.assertEqual(review(exported), {k: v for k, v in state["report"].items() if k != "checked"})
+        self.assertIsNone(Trail._checked(dict(final, batch=1))["report"])
+        with self.assertRaises(Conflict):
+            self.act(answer, "grade", revision=grade["revision"])
+        self.assertEqual(self.act(answer, "grade")["batch"], 3)
+        self.act(None, "restart")
+        self.assertEqual(self.act(self.session.state()["draft"], "grade")["batch"], 1)
 
     def test_cli_recomputes_the_export_instead_of_trusting_points(self):
         path = self.root / "report.json"

@@ -39,6 +39,8 @@ The browser presents the case. Python grades it with deterministic checks and SQ
 
 Follow the [quick start](../README.md#quick-start), run `python lab.py web` and open the printed address. Use **All incidents** to return to the dashboard. All three cases work offline with Python 3.9+ and SQLite. No cloud credentials are needed for local practice.
 
+For a repeatable demonstration, run `python lab.py demo --check` first. Then use `python lab.py demo` and try the [comparison worksheet](demo.md#compare-two-repairs-with-the-same-score). Two repairs can earn 80/100 while one removes a grant that the other keeps. The comparison shows which policies still allow each role to write.
+
 For an optional live session, use a dedicated training account and follow the [IAM](iam-console.md) or [S3](s3-003.md) setup guide. Budget at least 15 minutes for S3 versioning setup. Charges may apply until cleanup. Keep exported account and resource identifiers private.
 
 [Project README](../README.md) · [Apache-2.0](../LICENSE) · [Third-party notices](../web/THIRD_PARTY_NOTICES.txt)

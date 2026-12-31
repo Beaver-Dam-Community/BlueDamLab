@@ -1,28 +1,21 @@
 // Build away from the running lab and compare every distributable asset.
-import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join, relative } from 'node:path'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'vite'
+import { files, install } from './bundle-files.mjs'
 
-const shipped = fileURLToPath(new URL('../incident/static/', import.meta.url))
-
-async function files(root) {
-  const entries = await readdir(root, { recursive: true, withFileTypes: true })
-  const result = new Map()
-  for (const entry of entries) {
-    if (entry.isDirectory()) continue
-    if (!entry.isFile()) throw new Error('Unexpected entry in the UI bundle: ' + entry.name)
-    const path = join(entry.parentPath, entry.name)
-    result.set(relative(root, path), await readFile(path))
-  }
-  return result
-}
-
-const staging = await mkdtemp(join(tmpdir(), 'bluedamlab-ui-'))
+const shipped = fileURLToPath(new URL('../incident/static', import.meta.url))
+const write = process.argv.includes('--write')
+// Rename files on the same volume. A read-only bundle check still uses the OS temp folder.
+if (write) await mkdir(dirname(shipped), { recursive: true })
+const staging = await mkdtemp(join(write ? dirname(shipped) : tmpdir(), '.bluedamlab-ui-'))
 try {
   await build({ logLevel: 'warn', build: { outDir: staging, emptyOutDir: false } })
-  const [expected, actual] = await Promise.all([files(staging), files(shipped)])
+  const expected = await files(staging)
+  if (write) await install(staging, shipped, expected)
+  const actual = await files(shipped)
   const names = new Set([...expected.keys(), ...actual.keys()])
   const differences = []
   for (const name of [...names].sort()) {

@@ -13,22 +13,101 @@ import {
 import { useState, useRef } from 'react'
 import { Runtime, utc } from './ConsoleDesk'
 import { useDesk } from './Workbench'
-import { AccessMap } from './Investigation'
+import { AccessMap, grants } from './Investigation'
 import { ServiceReview } from './Desk'
 import { Analysis } from './Analysis'
 import { VerifyReport } from './VerifyReport'
+import { downloadJson } from './downloadJson'
+import { CheckChanges } from './CheckChanges'
+import { HandoffPractice } from './HandoffPractice'
 import { GradeReview, reviewItem } from './GradeReview'
 import { ConsolePanel } from './ConsolePanel'
 import { AwsCheck } from './AwsCheck'
+import { isDemo } from './visitStorage'
 import type { AwsProps } from './AwsCheck'
 import { toggle } from './model'
-import type { View, Attempt, Policy, ConsoleAction } from './model'
+import type { View, Attempt, Policy, ConsoleAction, CaseFile, Report } from './model'
 
 type Props = View & {
   runConsole: (action: ConsoleAction, minutes?: number) => void
   state: Attempt
   validate: () => void
   busy: boolean
+}
+
+function focusGrant(section: keyof Policy, row: string, column: string) {
+  const input = document.getElementById(grantId(section, row, column))
+  input?.focus({ preventScroll: true })
+  input?.scrollIntoView({ block: 'center', inline: 'center' })
+}
+
+function grantId(section: keyof Policy, row: string, column: string) {
+  return ['draft', section, row, column].join(':')
+}
+
+function DutyPreview({ file, draft }: Pick<View, 'file' | 'draft'>) {
+  const [role, setRole] = useState(Object.keys(file.roles)[0])
+  const [duty, setDuty] = useState(Object.keys(file.operations)[0])
+  const original = grants(file.original, role, duty)
+  const current = grants(draft.policy, role, duty)
+  const paths = [...new Set([...current, ...original])]
+  const required = file.duties[duty].includes(role)
+  const operation = file.operations[duty]
+  return (
+    <details className="card pad duty-preview">
+      <summary>Check a single duty</summary>
+      <p className="muted">
+        Pick a role and an operation. The draft allows the request if any assigned policy grants it.
+        This preview stays local and does not record a grade.
+      </p>
+      <div className="duty-picker">
+        <label className="field">
+          Role to check
+          <select value={role} onChange={e => setRole(e.target.value)}>
+            {Object.entries(file.roles).map(([id, text]) => <option key={id} value={id}>{text}</option>)}
+          </select>
+        </label>
+        <label className="field">
+          Operation to check
+          <select value={duty} onChange={e => setDuty(e.target.value)}>
+            {Object.entries(file.operations).map(([id, op]) => <option key={id} value={id}>{op.label}</option>)}
+          </select>
+        </label>
+      </div>
+      <div aria-live="polite" aria-atomic="true" className="duty-effect">
+        <code>s3:{operation.action} · {operation.key}</code>
+        <p>
+          Roster · <strong>{required ? 'Allow' : 'Deny'}</strong> · Draft ·{' '}
+          <strong>{current.length ? 'Allow' : 'Deny'}</strong>
+        </p>
+        <p>{required === Boolean(current.length)
+          ? 'This duty matches the roster. Check the other duties before signing off.'
+          : required
+            ? 'The role needs this operation, but no assigned policy grants it.'
+            : 'The role can still perform a duty outside its roster.'}</p>
+      </div>
+      {paths.length === 0 && <small>No policy grants this duty in either version.</small>}
+      {paths.map(name => {
+        const assigned = draft.policy.assignments[role].includes(name)
+        const enabled = draft.policy.policies[name].includes(duty)
+        const status = current.includes(name)
+          ? original.includes(name) ? 'Still grants access' : 'Now grants access'
+          : !assigned && !enabled ? 'Assignment and action removed'
+          : !assigned ? 'Assignment removed' : 'Action removed'
+        return (
+          <div key={name} className="duty-route">
+            <div><strong>{name}</strong><small>{status}</small></div>
+            <div className="group">
+              <button className="link" aria-label={'Find assignment for ' + name}
+                onClick={() => focusGrant('assignments', role, name)}>Find assignment</button>
+              <button className="link" aria-label={'Find action in ' + name}
+                onClick={() => focusGrant('policies', name, duty)}>Find action</button>
+            </div>
+          </div>
+        )
+      })}
+    </details>
+  )
 }
 
 function PolicyViewer({ file, draft }: Pick<View, 'file' | 'draft'>) {
@@ -129,6 +208,7 @@ export function Remedy({
                         <label>
                           <input
                             type="checkbox"
+                            id={grantId(section, name, key)}
                             aria-label={label + ' / ' + col}
                             checked={selected}
                             onChange={() => change(section, name, key)}
@@ -176,6 +256,7 @@ export function Remedy({
             policies,
           )}
           {matrix('Role assignments', 'assignments', policies, file.roles)}
+          {visit.support === 'Easy' && <DutyPreview file={file} draft={draft} />}
         </>
       )}
       {(!state.console || state.console.phase === 'ready') && (
@@ -235,12 +316,75 @@ export function Remedy({
 }
 
 export function download(value: unknown, name: string) {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(value, null, 2)], { type: 'application/json' }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = 'iam-001-' + name + '.json'
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
+  downloadJson(value, 'iam-001-' + name + '.json')
+}
+
+// The interactive diagram and closed disclosures cannot convey a saved
+// decision on paper. Read the same grade, including unobserved duties.
+function PrintedChecks({ file, report }: { file: CaseFile; report: Report }) {
+  return (
+    <section className="paper-only printed-checks">
+      <h2>Access checks</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Role and duty</th>
+            <th>Original grants</th>
+            <th>Current grants</th>
+            <th>Required</th>
+            <th>Observed</th>
+            <th>Result</th>
+          </tr>
+        </thead>
+        <tbody>
+          {report.checks.map((c) => (
+            <tr key={c.role + c.duty}>
+              <th scope="row">
+                {file.roles[c.role]}<br />{file.operations[c.duty].label}
+                <small>{c.events.length ? c.events.join(', ') : 'Checked separately'}</small>
+              </th>
+              <td>{c.before.join(', ') || 'None'}</td>
+              <td>{c.after.join(', ') || 'None'}</td>
+              <td>{c.required}</td>
+              <td>{c.observed}{c.s3 && <small>{c.s3.response}</small>}</td>
+              <td><b>{c.passed ? 'Pass' : 'Fail'}</b></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  )
+}
+
+function AccessHandoff({ file, report }: { file: CaseFile; report: Report }) {
+  const removed = report.checks.find(row => row.observed === 'deny' && row.before.length)
+  if (!removed) return null
+  const retained = report.checks.find(row => row.role === removed.role &&
+    row.observed === 'allow' && file.operations[row.duty].action === 'PutObject')
+  if (!retained) return null
+  const role = file.roles[removed.role]
+  const blocked = file.operations[removed.duty].key
+  const kept = file.operations[retained.duty].key
+  return (
+    <HandoffPractice claims={[
+      {
+        statement: role + ' can still write ' + kept + '.',
+        verdict: 'Supported',
+        evidence: 'The PutObject check on ' + kept + ' was allowed through ' + retained.after.join(' and ') + '.',
+      },
+      {
+        statement: 'No role outside this roster can write ' + blocked + '.',
+        verdict: 'Unknown',
+        evidence: 'These six checks cover the two rostered roles. Other roles have no test results here.',
+      },
+      {
+        statement: 'At least one original grant still lets ' + role + ' write ' + blocked + '.',
+        verdict: 'Contradicted',
+        evidence: 'The earlier grants came from ' + removed.before.join(' and ') +
+          '. The repaired policy denied this write.',
+      },
+    ]} />
+  )
 }
 
 export function Debrief({ file, state, draft, go, validate, busy, ...aws }: Props & AwsProps) {
@@ -269,6 +413,9 @@ export function Debrief({ file, state, draft, go, validate, busy, ...aws }: Prop
     })
   }
   const passed = report?.checks.filter((c) => c.passed).length
+  const reportLabel = report && !state.console && !state.live && !report.console
+    ? `local-report-a${state.attempt}-r${state.revision}-score${report.score}`
+    : 'report'
   const snapshot = {
     scenario: 'iam-001',
     seed: file.seed,
@@ -281,7 +428,13 @@ export function Debrief({ file, state, draft, go, validate, busy, ...aws }: Prop
   }
   return (
     <>
-      <div className="heading">
+      <div className="heading iam-debrief">
+        {report && (
+          <div className="paper-only paper-id">
+            BlueDamLab · {file.id} · {file.ticket} · Attempt {state.attempt} · Revision {state.revision}
+            {history[0] && ' · ' + history[0].time + ' UTC'}
+          </div>
+        )}
         <h1>Incident debrief</h1>
         <p>
           {state.console
@@ -311,7 +464,7 @@ export function Debrief({ file, state, draft, go, validate, busy, ...aws }: Prop
             </div>
           )}
           <div className="report-view" hidden={tab !== 'Overview'}>
-            {!state.console && <AwsCheck {...aws} live={state.live} file={file} />}
+            {!state.console && !isDemo && <AwsCheck {...aws} live={state.live} file={file} />}
             {state.console?.phase === 'ready' && (
               <div className="live-notice">
                 <div>
@@ -376,6 +529,11 @@ export function Debrief({ file, state, draft, go, validate, busy, ...aws }: Prop
                 ))}
               </div>
             </section>
+            {!state.console && !state.live && !limited && (
+              <CheckChanges scenario="iam-001" state={state} previous={history[1]} />
+            )}
+            {report.passed && !report.console && !state.console && !state.live &&
+              <AccessHandoff key={state.revision} file={file} report={report} />}
             {report.console?.seconds !== undefined && (
               <small>
                 Verified in {report.console.seconds}s · AWS {report.console.transport}
@@ -414,6 +572,7 @@ export function Debrief({ file, state, draft, go, validate, busy, ...aws }: Prop
           </div>
           {!limited && (
             <div className="report-view" hidden={tab !== 'Access checks'}>
+              <PrintedChecks file={file} report={report} />
               <AccessMap file={file} current={draft.policy} snapshot={!!report.console} />
               <details ref={decisions} className="card pad fold">
                 <summary>Individual decisions · {passed} of 6 passed</summary>
@@ -470,7 +629,7 @@ export function Debrief({ file, state, draft, go, validate, busy, ...aws }: Prop
             <summary>Export and print</summary>
 
             <div className="group">
-              <button className="secondary" onClick={() => download(snapshot, 'report')}>
+              <button className="secondary" onClick={() => download(snapshot, reportLabel)}>
                 <Download />
                 Report
               </button>

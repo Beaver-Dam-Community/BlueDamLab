@@ -44,7 +44,7 @@ def verify_shift(case):
     for role, names in settings["assignments"].items():
         settings["assignments"][role] = [
             n for n in names if all(role in DUTIES[d] for d in settings["policies"][n])]
-    if not grade(case, repair)["passed"]:
+    if not grade(case, repair, grader=grader)["passed"]:
         raise ValueError("The shift cannot be resolved with its duty roster.")
 
 
@@ -94,9 +94,10 @@ def investigate(case, grader):
     return event, sources
 
 
-def grade(case, draft):
+def grade(case, draft, *, grader=None):
     check_draft(case, draft)
-    grader = load_grader(FOLDER)
+    if grader is None:
+        grader = load_grader(FOLDER)
     event, sources = investigate(case, grader)
     policy = draft["policy"]
     checks = grader["grade"](policy)

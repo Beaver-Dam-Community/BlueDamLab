@@ -23,12 +23,16 @@ crash.log
 crash.*.log
 
 # Dependencies, caches and generated files
+bluedamlab-progress-*.html
 .lab/
 *.sqlite3
 *.sqlite3-*
+*.sqlite3.*
 *.incident.lock
 s3-003.*.lock
 iam-001-report*.json
+iam-001-local-*.json
+iam-001-settings*.json
 iam-001-draft*.json
 *-interrupted-a*.json
 iam-001-incident*.md
@@ -41,6 +45,8 @@ trail-001-draft-*.json
 s3003-roles.json
 iam001-access.json
 BlueDamLab-*.zip
+BlueDamLab-demo-guide*.txt
+BlueDamLab-demo-reports-*.zip.*
 BlueDamLab-*.zip.sha256
 playwright-report/
 test-results/
@@ -50,6 +56,7 @@ venv/
 __pycache__/
 *.py[cod]
 .pytest_cache/
+incident/.bluedamlab-ui-*/
 dist/
 build/
 *.log

@@ -1,12 +1,17 @@
 import type { Session } from './Recovery'
+import { historyWarning, lastCheck, scoreLine } from './scoreHistory'
 import { fields, incidentTrail } from './IncidentTimeline'
 
 export type Format = 'json' | 'html'
 export function reportName(s: Session, format: Format) {
   const time = (s.env.ended || s.report?.checked || '').slice(0, 19).replace(/[-:]/g, '')
   const run = s.env.bucket?.slice(-8) || s.receipt.seal
-  const suffix = s.env.phase === 'deleted' ? '-closed' : ''
-  return `s3-003-${s.mode}-${run}-a${s.attempt}-g${s.history.length}-${time}Z${suffix}.${format}`
+  const number = lastCheck(s.history)
+  const check = number === null ? 'r' + s.revision : 'g' + number
+  const suffix = s.mode === 'local' && s.report
+    ? '-score' + s.report.score
+    : s.env.phase === 'deleted' ? '-closed' : ''
+  return `s3-003-${s.mode}-${run}-a${s.attempt}-${check}-${time}Z${suffix}.${format}`
 }
 
 function snapshot(s: Session) {
@@ -16,7 +21,8 @@ function snapshot(s: Session) {
       ? { bucket: env.bucket, region: env.region, ended: env.ended, ...env.cleanup }
       : undefined
   const replay = mode === 'local' ? { schema: 'bluedamlab.s3.v1', replay: s.replay } : {}
-  return { scenario: 's3-003', mode, attempt, receipt, signed, events, versions, report, history, cleanup, ...replay }
+  const partial = s.partialHistory ? { partialHistory: true, revision: s.revision } : {}
+  return { scenario: 's3-003', mode, attempt, receipt, signed, events, versions, report, history, cleanup, ...replay, ...partial }
 }
 
 const style = `
@@ -71,7 +77,8 @@ function htmlReport(s: Session) {
     result.append(
       ' · ' + (grade.passed ? 'Recovery verified' : 'Checks outstanding') + ' · ' + utc(grade.checked),
     )
-    if (history.length > 1) add('p', 'Score history · ' + history.map((h) => h.score).join(' → '), header)
+    if (history.length > 1) add('p', 'Score history · ' + scoreLine(history), header)
+    if (s.partialHistory) add('p', historyWarning, header)
   } else add('p', 'No final grade', header)
   if (cleanup) {
     add('h2', 'Training bucket removed')
@@ -124,7 +131,7 @@ function htmlReport(s: Session) {
     table(
       'Check history',
       ['Check', 'Time', 'Score'],
-      history.map((h, i) => [i + 1, utc(h.checked), h.score + '/100']),
+      history.map((h, i) => [h.number === null ? 'Unknown' : h.number ?? i + 1, utc(h.checked), h.score + '/100']),
     )
   const timeline = rows.map((row) => [row.time, row.id, row.actor, row.key + ' · ' + row.ref, row.note])
   timeline.splice(approvalIndex, 0, [

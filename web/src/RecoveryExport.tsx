@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { scopedKey } from './visitStorage'
 import { compareReport } from './VerifyReport'
-import { Download, FileText } from 'lucide-react'
+import { Download, FileText, Printer } from 'lucide-react'
 import type { Session } from './Recovery'
 import { reportBytes, reportName, type Format } from './recoveryReport'
 
@@ -72,6 +72,12 @@ export function ReportDownload({
         <FileText />
         Download HTML
       </button>
+      {s.mode === 'local' && s.report && (
+        <button className="secondary" onClick={() => window.print()}>
+          <Printer />
+          Print report
+        </button>
+      )}
     </div>
   )
 }

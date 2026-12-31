@@ -369,6 +369,12 @@ main {
 .clip code {
   font-size: 12px;
 }
+.earlier-notes {
+  margin-top: 12px;
+}
+.earlier-notes p {
+  white-space: pre-wrap;
+}
 .notebook label,
 .handoff label {
   display: block;
@@ -566,6 +572,25 @@ main {
     scroll-margin-top: 8px;
   }
 }
+@media screen and (max-width: 430px) and (max-height: 650px) {
+  .first-step .heading {
+    margin-bottom: 0;
+  }
+  .first-step .heading h1 {
+    font-size: 25px;
+  }
+  .first-step .heading p {
+    font-size: 14px;
+    margin-top: 5px;
+  }
+  .first-step .kicker {
+    margin-bottom: 6px;
+  }
+  .first-step .ticket p {
+    margin-block: 12px 14px;
+    line-height: 1.5;
+  }
+}
 @media (max-width: 410px) {
   .tool-row .link svg,
   .dock button svg {
@@ -604,6 +629,111 @@ main {
   }
   .fold > summary {
     display: none;
+  }
+}
+
+.paper-only {
+  display: none;
+}
+
+@media print {
+  .paper-only {
+    display: block;
+  }
+  .iam-debrief ~ .report-view :is(.access-map, details, .references, .finding, .comparison, progress),
+  .iam-debrief ~ .report-view svg {
+    display: none !important;
+  }
+  .iam-debrief,
+  .iam-debrief ~ .report-view .card {
+    margin: 0 0 10pt;
+    padding: 0;
+    border: none;
+    box-shadow: none;
+    overflow: visible;
+  }
+  .iam-debrief,
+  .iam-debrief ~ .report-view,
+  .iam-debrief ~ .report-view :is(p, li, .scores, .total, small) {
+    font-size: 10pt;
+    line-height: 1.4;
+    color: #162d32;
+  }
+  .iam-debrief .paper-id {
+    border-bottom: 1pt solid var(--pine);
+    padding-bottom: 5pt;
+    font-weight: 650;
+  }
+  .iam-debrief h1 {
+    margin: 10pt 0 0;
+    font-size: 18pt;
+  }
+  .iam-debrief ~ .report-view :is(h2, h3) {
+    break-after: avoid;
+    margin: 8pt 0 3pt;
+    font-size: 12pt;
+  }
+  .iam-debrief ~ .report-view .total {
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12pt;
+  }
+  .iam-debrief ~ .report-view .total strong {
+    font-size: 17pt;
+    letter-spacing: normal;
+  }
+  .iam-debrief ~ .report-view .scores {
+    padding: 5pt 0;
+    gap: 3pt;
+    max-width: 85mm;
+  }
+  .iam-debrief ~ .report-view .service-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    margin: 0;
+    gap: 5pt;
+  }
+  .iam-debrief ~ .report-view .service-grid > div {
+    padding: 3pt;
+  }
+  .printed-checks table {
+    min-width: 0;
+    width: 100%;
+    font-size: 9pt;
+    border-collapse: collapse;
+  }
+  .printed-checks tr {
+    break-inside: avoid;
+  }
+  .printed-checks :is(td, th) {
+    white-space: normal;
+    padding: 4pt;
+    font-size: inherit;
+    text-transform: none;
+    letter-spacing: normal;
+    border-bottom: 0.5pt solid #a8baba;
+    text-align: left;
+    vertical-align: top;
+  }
+  .printed-checks small {
+    display: block;
+    font-weight: normal;
+  }
+  .iam-debrief ~ .report-view .analysis {
+    break-before: page;
+  }
+  .iam-debrief ~ .report-view .handoff {
+    padding: 0;
+    border: none;
+    margin: 0;
+  }
+  .analysis .paper-note {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .analysis ol li {
+    break-inside: avoid;
   }
 }
 

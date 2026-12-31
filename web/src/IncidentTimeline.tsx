@@ -112,7 +112,7 @@ export function IncidentTimeline({ s, act }: { s: Session; act: Act }) {
         className="rr-event"
         disabled={s.env.phase === 'deleted'}
         aria-pressed={s.event === row.id}
-        onClick={() => act('cite', row.id)}
+        onClick={e => act('cite', row.id, undefined, e.currentTarget)}
       >
         <code>{row.id}</code>
         <span>{row.time}</span>

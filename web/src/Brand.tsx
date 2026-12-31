@@ -16,7 +16,7 @@ export function Brand({ close, busy }: { close?: () => void; busy?: boolean }) {
         )}
       </div>
       {close && (
-        <a className="all-incidents" href={busy ? undefined : '/'} aria-disabled={busy}>
+        <a className="all-incidents" tabIndex={busy ? -1 : 0} href={busy ? undefined : '/'} aria-disabled={busy}>
           <LayoutGrid /> All incidents
         </a>
       )}

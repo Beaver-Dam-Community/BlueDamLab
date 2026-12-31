@@ -1,19 +1,23 @@
 import { useEffect, useState } from 'react'
-import { gradeChannel, workspaceId } from './model'
+import {
+  gradeChannel, readLocalAttempt, sameJson, WorkspaceConflict, workspaceId, type GradeSnapshot, type LocalPath,
+} from './model'
 
-type Snapshot = { attempt: number; revision: number; report: { score: number } | null }
-type Path = 'incident' | 'recovery' | 'trail'
 type Issue = 'unavailable' | 'changed' | 'workspace'
+
+// Two restored copies can have the same counters and score but different
+// submitted answers. Ignore transient fields such as the live preview time.
+function sameCheck(a: GradeSnapshot, b: GradeSnapshot) {
+  return a.attempt === b.attempt && a.revision === b.revision && a.seed === b.seed && a.batch === b.batch &&
+    sameJson(a.draft, b.draft) && sameJson(a.replay, b.replay) && sameJson(a.report, b.report)
+}
 
 // Watch only a displayed, saved local grade. Never replace a working draft,
 // replay a write, or start a new grade in response to another tab.
-export function useGradeWatch(path: Path, saved?: Snapshot) {
+export function useGradeWatch(path: LocalPath, saved?: GradeSnapshot) {
   const [issue, setIssue] = useState<Issue>()
   const [retry, checkAgain] = useState(0)
-  const attempt = saved?.attempt
-  const revision = saved?.revision
-  const score = saved?.report?.score
-  const active = !!workspaceId && score !== undefined
+  const active = !!workspaceId && !!saved?.report
 
   useEffect(() => {
     setIssue(undefined)
@@ -27,26 +31,18 @@ export function useGradeWatch(path: Path, saved?: Snapshot) {
       controller = new AbortController()
       const { signal } = controller
       try {
-        const response = await fetch('/api/' + path, { signal, cache: 'no-store' })
-        if (!response.ok) throw new Error('Workspace unavailable')
-        const data = await response.json()
+        const current = await readLocalAttempt(path, signal)
         if (signal.aborted) return
-        const current: Snapshot = path === 'incident' ? data.state : data
-        if (response.headers.get('X-Lab-Workspace') !== workspaceId) {
-          changed = true
-          setIssue('workspace')
-        } else if (
-          current.attempt !== attempt ||
-          current.revision !== revision ||
-          current.report?.score !== score
-        ) {
+        if (!saved || !sameCheck(current, saved)) {
           changed = true
           setIssue('changed')
         } else {
           setIssue(undefined)
         }
-      } catch {
-        if (!signal.aborted) setIssue('unavailable')
+      } catch (error) {
+        if (signal.aborted) return
+        changed = error instanceof WorkspaceConflict
+        setIssue(changed ? 'workspace' : 'unavailable')
       }
     }
     const notified = (event: MessageEvent) => {
@@ -70,7 +66,7 @@ export function useGradeWatch(path: Path, saved?: Snapshot) {
       window.removeEventListener('focus', refresh)
       document.removeEventListener('visibilitychange', visible)
     }
-  }, [active, attempt, revision, score, path, retry])
+  }, [active, saved, path, retry])
 
   if (!active || !issue) return { blocked: false, notice: null }
   const notice = issue === 'unavailable' ? (

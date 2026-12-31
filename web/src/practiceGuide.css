@@ -1,0 +1,169 @@
+.practice-guide {
+  width: min(520px, 94vw);
+  padding: clamp(16px, 3vw, 24px);
+  max-height: 92dvh;
+}
+.practice-guide[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 12px;
+}
+.practice-scroll {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-inline: 2px 6px;
+}
+.practice-guide .row button {
+  display: grid;
+  place-items: center;
+  min-width: 40px;
+  min-height: 40px;
+  color: var(--pine);
+}
+.practice-tip {
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border-radius: 9px;
+  background: #e5f3f1;
+}
+.practice-tip p {
+  font-size: 15px;
+  margin: 6px 0 0;
+  color: var(--ink);
+}
+.practice-guide h3 {
+  font-size: 16px;
+}
+.practice-guide dl {
+  margin-block: 8px;
+}
+.practice-guide dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px 10px;
+  padding-block: 9px;
+  border-top: 1px solid var(--line);
+}
+.practice-guide dt,
+.practice-guide dd {
+  line-height: 1.45;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--ink);
+}
+.practice-guide dd + dd {
+  grid-column: 1 / -1;
+  font-weight: 400;
+  text-align: left;
+  color: var(--muted);
+}
+.practice-guide .group {
+  margin-top: 0;
+}
+@media (max-width: 480px), (max-height: 680px) {
+  .practice-guide {
+    padding: 14px 16px;
+  }
+  .practice-guide[open] {
+    gap: 8px;
+  }
+  .practice-guide dl > div {
+    padding-block: 7px;
+  }
+}
+
+.practice-example {
+  padding: 10px 12px;
+  margin-bottom: 18px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.practice-example summary {
+  font-weight: 650;
+  color: var(--pine);
+  cursor: pointer;
+}
+.practice-example p {
+  margin: 10px 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.practice-example label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-weight: 650;
+}
+.practice-example label:has(input[type="checkbox"]) {
+  padding-block: 9px;
+  border-block-start: 1px solid var(--line);
+  cursor: pointer;
+}
+.practice-example input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  margin: 0 3px;
+  accent-color: var(--green);
+}
+.practice-example button {
+  width: 100%;
+  padding: 6px 10px;
+  margin-bottom: 3px;
+}
+.practice-example select {
+  font: 16px/1.35 var(--mono, monospace);
+  width: auto;
+  margin: 0;
+  padding: 8px;
+  min-height: 42px;
+  max-width: 100%;
+}
+.practice-example ul {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+.practice-example li {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  padding: 6px 0;
+}
+.practice-example mark {
+  background: #fbe7ae;
+  color: var(--ink);
+}
+.practice-example p[role="status"] {
+  scroll-margin-block-end: 10px;
+  margin: 4px 0 0;
+  color: var(--pine);
+  font-weight: 600;
+}
+@media (max-height: 475px) and (min-width: 550px) {
+  .sample-preview {
+    display: grid;
+    grid-template-columns: 40% minmax(0, 1fr);
+    gap: 14px;
+  }
+  .sample-preview li {
+    padding: 4px 0;
+  }
+  .sample-preview p {
+    line-height: 1.35;
+    margin-block: 5px;
+  }
+  .sample-preview ul {
+    margin-top: 3px;
+  }
+  .sample-preview select {
+    min-height: 36px;
+    padding-block: 5px;
+  }
+}

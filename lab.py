@@ -479,16 +479,34 @@ def report_checks(scenario: str, checks: list[Check], as_json: bool,
 
 
 def main(argv=None, *, workspace: Path = ROOT / ".lab") -> int:
-    parser = argparse.ArgumentParser(description="BlueDamLab · Cloud Defense Lab")
+    # A classic worksheet export can contain only top-level modules and scenarios.
+    has_incidents = (ROOT / "incident" / "catalog.py").is_file()
+    if has_incidents:
+        from incident.catalog import QUICK_START as introduction
+    else:
+        introduction = "BlueDamLab | Run python lab.py list to discover classic worksheets."
+    if not (sys.argv[1:] if argv is None else argv):
+        print(introduction)
+        return 0
+    parser = argparse.ArgumentParser(description=introduction, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--version", action="version", version=f"BlueDamLab {VERSION}")
     parser.add_argument("--workspace", type=Path, metavar="DIR",
                         help="Keep active attempts and archives in DIR/.lab")
     commands = parser.add_subparsers(dest="command", required=True)
-    listing = commands.add_parser("list", help="List available scenarios")
+    listing = commands.add_parser("list", help="List browser incidents or classic worksheets",
+                                  description="List browser incidents. Use --incidents --json for the same list "
+                                              "as JSON. Plain --json preserves the classic worksheet format.")
     listing.add_argument("--json", action="store_true", help="Print scenario titles and document paths as JSON")
     demo = commands.add_parser("demo", help="Run an offline demo in a temporary workspace",
                                description="Try the shipping register case in a fresh, offline workspace. "
                                            "Stop with Ctrl+C to discard demo progress.")
+    demo_start = demo.add_mutually_exclusive_group()
+    demo_start.add_argument("--check", action="store_true",
+                            help="Rehearse all three local grading paths in a temporary folder, then exit")
+    demo_start.add_argument("--worksheet", action="store_true",
+                            help="Compare two equal-scoring repairs per incident and improve the second one")
+    demo_start.add_argument("--from-report", type=Path, metavar="FILE",
+                            help="Reopen a local JSON grade or the latest graded answers from each incident in a demo ZIP")
     demo.add_argument("--port", type=int, default=0, help="Local port (default: choose an available port)")
     browser = commands.add_parser("web", help="Open the BlueDamLab incident dashboard",
                                   description="Choose an incident in the browser or open iam-001, s3-003 or trail-001 directly. "
@@ -501,18 +519,34 @@ def main(argv=None, *, workspace: Path = ROOT / ".lab") -> int:
     acknowledge = commands.add_parser("acknowledge-cleanup", help="Release a stopped check after manual cleanup")
     acknowledge.add_argument("--aws-console", action="store_true", help="Unlock a manually cleaned console lab")
     acknowledge.add_argument("stack", help="Exact stack name after independently confirming deletion")
-    review = commands.add_parser("review", help="Regrade an IAM-001, S3-003 or TRAIL-001 local JSON report")
-    review.add_argument("file", type=Path)
-    review.add_argument("--compare", action="store_true",
+    if has_incidents:
+        reports = commands.add_parser("reports", help="List verified local checks or recover a submitted report")
+        reports.add_argument("scenario", choices=("iam-001", "s3-003", "trail-001"))
+        reports.add_argument("--attempt", type=int, metavar="N", help="Limit the list to one saved attempt")
+        reports.add_argument("--revision", type=int, metavar="N", help="Select a check within that attempt for export")
+        reports.add_argument("--output", type=Path, metavar="FILE.json", help="Save the verified check to a new file")
+        reports.add_argument("--json", action="store_true", help="Print metadata as JSON without the submitted answers")
+    review = commands.add_parser("review", help="Regrade a local incident JSON report or a demo reports ZIP")
+    review.add_argument("file", type=Path, help="Local JSON report or original ZIP from Download demo reports")
+    checks = review.add_mutually_exclusive_group()
+    checks.add_argument("--compare", action="store_true",
                         help="Compare the saved local grade with replay. Exit 3 if the results differ.")
+    checks.add_argument("--against", type=Path, metavar="BASELINE",
+                        help="Replay two local grades from the same shift and explain point changes.")
     review.add_argument("--json", action="store_true", help="Print the recalculated score and decisions")
     browser.add_argument("scenario", nargs="?", help="Open directly to an exercise")
     browser.add_argument("--port", type=int, default=0, help="Local port (default: choose an available port)")
     classic.add_argument("--edit-workspace", action="store_true", help="Allow the browser to save attempts in the selected workspace")
     classic.add_argument("--predict-first", action="store_true", help="Open the selected exercise at its prediction worksheet")
-    progress = commands.add_parser("status", help="Show progress for your local attempts")
-    for target in (listing, classic, progress):
-        target.add_argument("--all", action="store_true", help="Include exercises outside the core course")
+    progress = commands.add_parser("status", help="Show saved progress without starting a lab",
+                                   description="Inspect saved local attempts. Use --incidents with --json or --html "
+                                               "for the browser dashboard. Without it, those formats cover classic worksheets.")
+    classic.add_argument("--all", action="store_true", help="Include exercises outside the core course")
+    for target in (listing, progress):
+        scope = target.add_mutually_exclusive_group()
+        scope.add_argument("--incidents", action="store_true", help="Only IAM-001, S3-003 and TRAIL-001 in the local dashboard")
+        scope.add_argument("--classic", action="store_true", help="Only the core classic worksheets")
+        scope.add_argument("--all", action="store_true", help="List all classic worksheets")
     progress_format = progress.add_mutually_exclusive_group()
     progress_format.add_argument("--json", action="store_true", help="Print progress and check counts as JSON")
     progress_format.add_argument("--html", action="store_true", help="Print an offline workspace report with check evidence")
@@ -586,11 +620,28 @@ def main(argv=None, *, workspace: Path = ROOT / ".lab") -> int:
         if args.command == "demo":
             if args.workspace is not None:
                 raise ValueError("Demo practice always uses a temporary folder. Omit --workspace or use web.")
+            if args.check:
+                from incident.rehearsal import check_demo
+                return check_demo(args.port)
             from incident.server import serve_demo
-            return serve_demo(args.port)
+            return serve_demo(args.port, report=args.from_report, worksheet=args.worksheet)
         if args.workspace is not None:
             workspace = args.workspace.expanduser().resolve() / ".lab"
         catalog = discover(include_incomplete=args.command == "verify")
+        if args.command in ("list", "status"):
+            # Keep machine output stable for existing classic worksheet scripts.
+            html = getattr(args, "html", False)
+            # A stand-alone worksheet project can have no browser entry point.
+            if args.incidents and not has_incidents:
+                raise ValueError("Browser incidents require the complete BlueDamLab source folder.")
+            browser_default = has_incidents and "iam-001" in catalog
+            if args.incidents or (browser_default and not (args.all or args.classic or args.json or html)):
+                from incident.catalog import display
+                browser_code = display(workspace if args.command == "status" else None,
+                                       as_json=args.json, as_html=html, custom_workspace=args.workspace is not None)
+                if not args.incidents:
+                    print("Use --classic for the core worksheet or --all for all classic worksheets.")
+                return browser_code
         if args.command in ("list", "status", "web") and not args.all:
             core = core_catalog(catalog)
             if args.command != "web" or not args.scenario or args.scenario in core:
@@ -604,9 +655,28 @@ def main(argv=None, *, workspace: Path = ROOT / ".lab") -> int:
                 Workspace(workspace).acknowledge_cleanup(args.stack)
             print("Local reservation released. This command made no AWS calls.")
             return 0
+        if args.command == "reports":
+            from incident.reports import reports as saved_reports
+            return saved_reports(workspace, args)
         if args.command == "review":
-            from incident.review import compare_grade, recalculate, summary as review_summary
-            record = read_json(args.file)
+            from incident.review import compare_grade, read_report, recalculate, summary as review_summary
+            if args.file.suffix.lower() == ".zip" or (args.against and args.against.suffix.lower() == ".zip"):
+                if args.against is not None:
+                    raise ValueError("Use --against with two JSON reports. Review a demo ZIP on its own.")
+                from incident.demo_review import bundle_summary, read_bundle
+                result = read_bundle(args.file)
+                print(json.dumps(result) if args.json else "\n".join(bundle_summary(result)))
+                if result["status"] == "mismatch":
+                    return 3
+                return 0 if result["passed"] else 1
+            record = read_report(args.file)
+            if args.against is not None:
+                from incident.review import pair_review, pair_summary
+                pair = pair_review(read_report(args.against), record)
+                print(json.dumps(pair) if args.json else "\n".join(pair_summary(pair)))
+                if pair["status"] == "mismatch":
+                    return 3
+                return 0 if pair["passed"] else 1
             result = recalculate(record)
             if args.compare:
                 result["comparison"] = compare_grade(record, result)
@@ -797,4 +867,9 @@ if __name__ == "__main__":
     for stream in (sys.stdout, sys.stderr):
         encoding = stream.encoding if stream.isatty() else "utf-8"
         stream.reconfigure(encoding=encoding, errors="backslashreplace")
+    # Windows PowerShell can decode redirected UTF-8 bytes using the legacy
+    # console code page before writing the file. Let the browser resolve
+    # non-ASCII text in HTML instead. JSON and terminal output stay unchanged.
+    if "--html" in sys.argv[1:] and not sys.stdout.isatty():
+        sys.stdout.reconfigure(encoding="ascii", errors="xmlcharrefreplace")
     sys.exit(main())

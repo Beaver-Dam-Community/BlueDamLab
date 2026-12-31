@@ -233,9 +233,56 @@ export function RecoveryReview({ s, act, debrief = false }: { s: Session; act: A
   )
 }
 
+function LocalRecoveryLesson({ s }: { s: Session }) {
+  const report = s.report!
+  const inventory = report.inventory
+  const passed = (name: string) => report.checks.some(c => c.name === name && c.passed)
+  const missing = inventory && s.versions.filter(v => !inventory.intact.includes(v.ref))
+  if (missing?.length) {
+    return (
+      <>
+        <h2>Original evidence is missing</h2>
+        <p>{passed('Dispatch reader')
+          ? 'Dispatch can read the approved register, but the original history is incomplete.'
+          : 'The ordinary dispatch read is still incorrect and the original history is incomplete.'}</p>
+        <p>Missing original IDs · <code>{missing.map(v => v.version).join(', ')}</code></p>
+        <p>
+          Copying the same contents creates a different ID. Save this report before starting a new attempt.
+          If you saved an earlier grade, use <b>Compare saved reports</b> under All incidents to see what changed.
+        </p>
+      </>
+    )
+  }
+  if (!passed('Incident evidence') || !passed('Recovery source')) {
+    return (
+      <>
+        <h2>Revisit the evidence</h2>
+        <p>{passed('Dispatch reader')
+          ? 'Dispatch already reads the approved register. Review your findings before making another copy.'
+          : 'Trace the first conflicting save after approval and match a source version to the signed receipt.'}</p>
+        <p>Use Evidence to review the event and the source separately. Selecting a source does not change the current file.</p>
+      </>
+    )
+  }
+  return (
+    <>
+      <h2>{passed('New current version') ? 'Check the contents of the copy' : 'Make a new current version'}</h2>
+      <p>{passed('New current version')
+        ? 'The new ID confirms a copy was made. The ordinary dispatch read still differs from the signed receipt.'
+        : 'Your findings identify the approved source. Dispatch still reads the current version, regardless of the selection.'}</p>
+      <p>Choose <b>Review recovery</b>, find the version you selected and use <b>Copy as current</b>.
+        Leave all original versions in place and check the recovery again.</p>
+    </>
+  )
+}
+
 export function RecoveryLessons({ s }: { s: Session }) {
   if (!s.report) return null
-  const passed = s.report.passed && !changedSinceGrade(s)
+  const stale = changedSinceGrade(s)
+  if (s.mode === 'local' && !s.report.passed && !stale) {
+    return <section className="card pad rr-lessons"><LocalRecoveryLesson s={s} /></section>
+  }
+  const passed = s.report.passed && !stale
   const save = s.events.find(([id]) => id === s.event)
   const incident = s.versions.find((v) => v.ref === save?.[4])?.content
   const field = incident && fields.find((k) => incident[k] !== s.receipt[k])

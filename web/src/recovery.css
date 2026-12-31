@@ -918,3 +918,83 @@
     padding-inline: 8px;
   }
 }
+
+@media print {
+  .rr .rr-export,
+  .rr .rr-export-status,
+  .rr-debrief ~ .rr-review .group {
+    display: none;
+  }
+  .rr-debrief,
+  .rr-debrief ~ .card,
+  .rr-debrief ~ .rr-result {
+    display: block;
+    margin: 0 0 10pt;
+    padding: 0;
+    border: none;
+    box-shadow: none;
+    color: #162d32;
+    background: white;
+    overflow: visible;
+    font-size: 10pt;
+    line-height: 1.4;
+  }
+  .rr-debrief .paper-id {
+    border-bottom: 1pt solid var(--pine);
+    padding-bottom: 5pt;
+    font-weight: 650;
+  }
+  .rr-debrief h1 {
+    margin: 10pt 0 0;
+    font-size: 18pt;
+  }
+  .rr-debrief ~ .rr-result :is(strong, h2) {
+    display: inline;
+    font-size: 16pt;
+    margin-right: 12pt;
+    letter-spacing: normal;
+  }
+  .rr-debrief ~ .rr-result small {
+    color: inherit;
+  }
+  .rr-debrief ~ .card :is(h2, h3, summary) {
+    font-size: 12pt;
+    break-after: avoid;
+    margin: 7pt 0 3pt;
+  }
+  .rr-debrief ~ .rr-decisions > div {
+    padding: 5pt 0;
+    break-inside: avoid;
+  }
+  .rr-debrief ~ .rr-lessons p {
+    margin: 2pt 0 5pt;
+    max-width: none;
+  }
+  .rr-debrief ~ .rr-review {
+    break-before: page;
+  }
+  .rr-debrief ~ .rr-review :is(.rr-change, .rr-metrics) {
+    break-inside: avoid;
+    margin: 5pt 0;
+  }
+  .rr-debrief ~ .rr-review :is(th, td, .rr-metrics) {
+    padding: 4pt;
+  }
+  .rr-debrief ~ .rr-review h3 + small {
+    margin: 0 0 6pt;
+    display: block;
+  }
+  .rr-debrief ~ .rr-review .rr-track {
+    display: block;
+    max-height: none;
+    overflow: visible;
+  }
+  .rr-history summary {
+    display: block;
+    list-style: none;
+  }
+  .rr-track li,
+  .rr-history {
+    break-inside: avoid;
+  }
+}

@@ -8,9 +8,11 @@
 
 ## Quick start
 
-[Download the main branch ZIP](https://github.com/Beaver-Dam-Community/BlueDamLab/archive/refs/heads/main.zip) for **IAM-001, S3-003 and TRAIL-001**. Extract it into a writable folder and open a terminal in the directory containing `lab.py`. If you already have a checkout of main, start there.
+Already have a source ZIP? Extract it into a writable folder and open a terminal in the directory containing `lab.py`. If you need a copy, [download the main branch ZIP](https://github.com/Beaver-Dam-Community/BlueDamLab/archive/refs/heads/main.zip) for **IAM-001, S3-003 and TRAIL-001**. Follow the guide included with your build.
 
-Use **Python 3.9+ with SQLite**. The browser app is bundled. Local practice needs no cloud credentials, package installation, build step or LLM.
+**Only have a browser?** Open [the offline worksheet](docs/demo-comparisons.html) from the extracted folder. Compare three pairs of repairs, choose an answer and reveal the explanation. It works without a server and keeps selections off the printed page.
+
+For graded practice, use **Python 3.9+ with SQLite**. The browser app is bundled. Local practice needs no cloud credentials, package installation, build step or LLM.
 
 ```console
 python lab.py web
@@ -18,21 +20,7 @@ python lab.py web
 
 On Windows you can use `py -3 lab.py web`. On macOS or Linux, use `python3 lab.py web` if needed. Leave the terminal running and open the full `http://127.0.0.1:…/` address it prints. Look for **Local practice** and three incident cards. Start with [S3-003](#try-the-first-check). Press Ctrl+C in the terminal to stop. Your work stays in `.lab/`.
 
-**Only two incident cards?** The [original v0.1.0-alpha ZIP](https://github.com/Beaver-Dam-Community/BlueDamLab/releases/download/v0.1.0-alpha/BlueDamLab-0.1.0-alpha.zip) predates the new audit investigation and the repeatable demo. Extract main into a separate folder to keep your existing practice intact.
-
-![Main branch dashboard showing IAM-001, S3-003 and TRAIL-001](docs/screenshots/dashboard.png)
-
-### Keyboard and mobile navigation
-
-On narrow screens choose **Open menu** to switch steps. Use Tab or Shift+Tab to move within the menu. Escape returns to the menu button. Choosing a step moves focus to the case. On a wider screen the sidebar stays visible. Use **Skip to case** to move past it.
-
-After grading, focus moves to the debrief. The main landmark includes the score and the number of checks or categories that lost points. Use the **Review** button beside the score to jump to the first one. Tab moves through the remaining items and any available hints.
-
-### Try the recorded case on main
-
-Run `python lab.py demo` from the **main branch** to start the same East-to-West investigation every time. Open the printed address and choose **S3-003**. Download your report before pressing Ctrl+C. The demo uses a temporary folder and leaves your regular attempts alone.
-
-TRAIL-001 runs locally. See the [five-minute guide](docs/demo.md) for the demo walkthrough and instructions for the original release.
+![Local dashboard with three incident choices and Compare saved reports](docs/screenshots/dashboard.png)
 
 ### Try the first check
 
@@ -51,22 +39,72 @@ TRAIL-001 runs locally. See the [five-minute guide](docs/demo.md) for the demo w
 
 All three incidents use synthetic evidence. The dashboard at `/` links to `/iam-001`, `/s3-003` and `/trail-001`. Each saves its own attempts under `.lab/`. For a repeatable browser address, use `python lab.py web --port 8787`. The browser remembers your step at that address if storage is enabled. Use `python lab.py --workspace ../practice-two web` for a separate set of attempts.
 
+### Try the recorded case
+
+Use `web` for practice you want to keep. For a short demonstration, pick a command below. Run `python lab.py demo --help` to see which options your copy supports.
+
+| Goal | Command |
+| --- | --- |
+| Repeat the [five-minute S3 investigation](docs/demo.md) with the same evidence | `python lab.py demo` |
+| [Compare two repairs with the same score](docs/demo.md#compare-two-repairs-with-the-same-score) and improve the second | `python lab.py demo --worksheet` |
+| [Continue from a saved local grade](docs/demo.md#continue-from-a-saved-report) | `python lab.py demo --from-report "report.json"` |
+| [Resume the last check of each incident in a demo ZIP](docs/demo.md#continue-from-a-demo-zip) | `python lab.py demo --from-report "demo-reports.zip"` |
+| [Check the bundled interface and rehearse all three graders](docs/demo.md#before-a-presentation), then exit | `python lab.py demo --check` |
+
+In a demo, open the printed address. Choose **S3-003** for the East-to-West handover or try the [IAM and audit walkthroughs](docs/demo.md#two-more-questions-for-visitors). In the worksheet, predict what still fails and choose **Compare grades** before making your own repair. **Restart lab** lets you choose a new case or **Repeat this shift** with the same evidence and fresh answers.
+
+For a paper session, choose [**Print handout**](docs/demo.md#print-the-three-incidents) in the worksheet. Print three practice pages, then turn on **Include explanations** for the presenter copy.
+
+**Download reports before pressing Ctrl+C.** On **All incidents**, choose **Download demo reports** below the cards to keep every graded answer from the current attempts in a ZIP. Use **Compare saved reports → Downloaded files → Review ZIP** to check the download. To pick up where you left off, use the actual ZIP path with `demo --from-report`. Keep the original ZIP for older checks. The demo uses a temporary folder and leaves your regular attempts alone.
+
+### Check saved progress
+
+After your first saved edit, check or restart in **local practice**, choose **Download progress** under the dashboard cards. Open the dated HTML file offline or print it. It lists all three incidents, the latest saved scores and what to review. It excludes answers and unsaved browser backups. Keep your original workspace to resume practice. If the score or status changed during the download, review the refreshed cards and try again. A previous IAM check in AWS is labeled separately and has no local grade.
+
+Run `python lab.py` for a short menu, `python lab.py list` for launch commands or `python lab.py status` for your current local scores and the first check to revisit. These commands work without a running server. A changed draft needs a fresh check before its score appears again.
+
+```console
+python lab.py status --incidents --html > progress.html
+```
+
+Open `progress.html` offline or print it. The summary omits your folder path and answers. For another workspace, put `--workspace DIR` before `status`. Use `--incidents --json` for scripts. The [classic worksheet formats](REFERENCE.md#browser-incident-commands) remain available.
+
+### Keyboard and mobile navigation
+
+On narrow screens choose **Open menu** to switch steps. Use Tab or Shift+Tab to move within the menu. Escape returns to the menu button. Choosing a step moves focus to the case. On a wider screen the sidebar stays visible. Use **Skip to case** to move past it.
+
+In IAM-001, Tab enters the CloudTrail list once. Use Up, Down, Home or End to preview matching events. Tab moves to the record details. Choose **Use as evidence** or **Cite IAM record** to change your findings. After the raw record, **Skip to Record findings** moves focus past the permission diagram. In Findings use **Skip to Edit permissions** after the citations. Both shortcuts move focus without changing answers or leaving the step.
+
+After grading, focus moves to the debrief. The main landmark includes the score and the number of checks or categories that lost points. Use the **Review** button beside the score to jump to the first one. Tab moves through the remaining items and any available hints.
+
 ### Resume interrupted local practice
 
-Open the same workspace to continue from the last server save. If the connection dropped while saving, use the same browser profile and port. A recovery dialog can offer these choices when browser storage is available.
+Open the same workspace to continue from the last server save. If the connection dropped while saving, use the same browser profile and port to find a browser backup. For example, if the original address was `http://127.0.0.1:8787/`, restart with `python lab.py web --port 8787` from the same project folder. Keep any original `--workspace` option. **How it works** shows the current port. A temporary demo can only recover work in its original tab while the server is running.
 
-- **Restore draft** saves the pending IAM or TRAIL answers. Preview them first. If another tab already changed the attempt, download the backup for reference and keep the newer version.
-- **Retry copy** or **Retry selection** repeats an unconfirmed S3 action only on the unchanged revision. Check for a new version before copying again. Deletions and restarts are never replayed.
-- **View saved grade** opens a completed check after a lost response. If no grade was recorded, review the answers and check again.
+Use the **Reload** button beside a save error to check the connection. If the server is still down or a different workspace is using the address, the tab stays open. Keep that tab and use **Download draft** for IAM or TRAIL before closing it, especially if browser storage is blocked. A successful reconnect reads the saved version and lets you review any available backup. It does not retry a write.
 
-The browser removes acknowledged backups and ignores pending backups older than seven days. Normal saves still work with browser storage disabled. A temporary demo keeps recovery data in its tab and discards the workspace when the server stops. AWS sessions do not use this retry flow.
+Choose **Review interrupted work** on a card marked **Browser backup**. A grade on that card belongs to the last server check. The dashboard does not display unsent answers. The recovery dialog offers the actions available for your attempt.
+
+- **Review later** or Escape closes the dialog and keeps the backup. Choose **Review interrupted work** above the current step to reopen it. Wait for any pending save to finish. A new save can make the backup available for download only.
+- **Preview unsaved answers** compares changed IAM or TRAIL fields. **Saved** shows the version loaded from the local server. **Backup** shows the browser copy. Expand **Backup JSON** for the original draft.
+- **Restore draft** saves the pending IAM or TRAIL answers. If another tab already changed the attempt, download the backup for reference and keep the newer version.
+- **Retry copy** or **Retry selection** repeats an unconfirmed S3 action only on the unchanged revision. If the selection already matches, no retry is needed. If a new version appeared, compare its contents with the requested source before acting. A different copy may have come from another tab. Deletions and restarts are never replayed.
+- **View saved grade** opens a completed check after a lost response. If IAM or TRAIL shows **Different answers graded**, compare the saved answers with the browser backup. Choose **Download backup** before keeping the saved version if you want to retain both. If no grade was recorded, review the answers and check again.
+
+If you see **This grade is out of date**, choose **Reload saved attempt** to review the server copy. A restored workspace can have different answers even when the score and revision match. If the connection is down, the page labels the last snapshot and offers **Retry connection**.
+
+The browser removes acknowledged backups and ignores pending backups older than seven days. Normal saves still work with browser storage disabled. If you see **No browser backup**, keep the original tab open. After reconnecting, choose **Reload** in the alert, then **Retry saving draft** for IAM or TRAIL. This option appears only while the original saved version is unchanged. **Reload without saving** leaves the unsent answers behind. A temporary demo keeps recovery data in its tab and discards the workspace when the server stops. AWS sessions do not use this retry flow.
 
 ### If the dashboard does not open
 
 | What you see | What to do |
 | --- | --- |
+| Missing or empty interface file | Extract the complete source ZIP into a new folder. Run `python lab.py demo --check` there to check the pages, scripts, styles, icon and fonts. Keep the original folder with your practice data. |
+| Only two incident cards | The [original v0.1.0-alpha ZIP](https://github.com/Beaver-Dam-Community/BlueDamLab/releases/download/v0.1.0-alpha/BlueDamLab-0.1.0-alpha.zip) predates the audit investigation and repeatable demo. Extract the newer build into a separate folder. |
 | Python cannot find `lab.py` | Extract the ZIP and open the terminal inside the folder that contains `lab.py`. |
+| **Workspace changed** | The same address now serves another lab. Choose **Open new lab** to switch. For saved practice, restart the original workspace on the same port and choose **Check original**. |
 | A port is busy or unavailable | Try `python lab.py web` without a fixed port. Open the new address printed in the terminal. Pending browser backups remain tied to the old address. |
+| One incident says **Progress unavailable** | Choose **Retry**. The dashboard reads each local attempt again without saving or restarting it. If the problem persists, keep your original workspace and any open tabs. For saved local practice, [recover a verified check](docs/grading.md#recover-without-opening-the-lab) with `python lab.py reports s3-003` or the affected incident ID. A demo needs its server to stay open. |
 | The practice workspace cannot open | Preserve the original `.lab/` folder. Check write access and close other copies using it. To start separate local practice, choose a new folder with `python lab.py --workspace ../practice-two web`. |
 | The browser cannot connect | Keep the terminal open. Copy the full printed address, including the port, into a browser on the same computer. |
 
@@ -74,7 +112,11 @@ The browser removes acknowledged backups and ignores pending backups older than 
 
 Removing a shared policy can leave a second grant in place. Restoring the correct file can still destroy the audit trail. The [grader](docs/grading.md) checks those outcomes separately. Multiple repairs can earn 100 points. A score describes the state at the time of the check.
 
-When you reopen a local incident, the server checks the saved result against the current grader. If they disagree, the dashboard asks for a recheck. To [compare a downloaded grade](docs/grading.md#compare-a-downloaded-grade) with an independent replay, run `python lab.py review report.json --compare`. Replace `report.json` with the downloaded file name. All three local incidents support this check.
+To see how two repairs differ, open **Compare saved reports → Workspace history** on the dashboard. Choose **Explain grade** to review one check directly, or select two checks in the same attempt and choose **Compare grades**. **Submitted changes** shows which answers changed, even when both repairs earned the same score. After a restart in saved local practice, choose **Saved attempt** to [recover an earlier check](docs/grading.md#recover-a-missed-download). In a temporary demo, download the reports before restarting or stopping. You can [compare downloaded JSON reports](docs/grading.md#compare-downloaded-files) later.
+
+**Only have one file?** Choose **Compare saved reports → Downloaded files**. Select a JSON report in either field, then choose **Review report**. Check the replayed score, the evidence behind it and the first item to revisit. The [command-line equivalent](docs/grading.md#compare-a-downloaded-grade) is `python lab.py review report.json --compare`.
+
+When you reopen a local incident, the server checks the saved result against the current grader. If they disagree, the dashboard asks for a recheck.
 
 ![Local S3 debrief showing the change from 60 to 100 and all seven checks](docs/screenshots/s3-debrief.png)
 

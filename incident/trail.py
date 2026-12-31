@@ -6,7 +6,8 @@ from contextlib import closing
 from datetime import datetime, timezone
 from io import StringIO
 
-from .store import Conflict, verify_report
+from .history import PriorChecks, current_submission_matches, record_grade, restore_positions
+from .store import Conflict, attempt_row, history_offset, local_history, read_database, restore_grade_fields, saved_record, verify_report
 
 S3 = "arn:aws:s3:::"
 DESKS = (("Claims", "claims"), ("Dispatch", "manifests"), ("Returns", "returns"))
@@ -17,6 +18,17 @@ CAUSES = {
     "delivery": "The entire trail has stopped delivering records.",
 }
 RULES = ("management", "read", "write", "prefix")
+# Legacy audit histories store points in this exact order.
+POINTS = {
+    "First missing record": 10,
+    "Root cause": 10,
+    "Management continuity": 10,
+    "Production reads": 15,
+    "Production writes": 15,
+    "Archive boundary": 10,
+    "Sandbox boundary": 10,
+    "Future keys": 20,
+}
 
 
 def event(number, minute, operation, resource, actor):
@@ -26,9 +38,11 @@ def event(number, minute, operation, resource, actor):
                 resourceARN=resource, actor=actor)
 
 
-def case_file(seed):
+def case_file(seed, batch_number=1):
     if type(seed) is not int or not 0 <= seed < 2**31:
         raise ValueError("Invalid trail shift.")
+    if type(batch_number) is not int or not 0 <= batch_number < 2**31:
+        raise ValueError("Invalid verification batch.")
     desk, folder = DESKS[(seed // 3) % len(DESKS)]
     bucket = S3 + "bdl-" + desk.lower()
     target = f"{bucket}/{folder}/"
@@ -40,22 +54,31 @@ def case_file(seed):
     first = 100 + (seed // 9) % 700
     control = "trail/" + desk.lower() + "-review"
 
-    def batch(offset, area, ticket):
+    def batch(offset, area, ticket, rotation=0):
         def row(index, op, path, actor):
-            return event(first + offset + index, 4 + offset + index * 2, op, path, actor)
+            return event(first + offset + 6 * rotation + index, 4 + offset + index * 2, op, path, actor)
+        # Vary the order of the three independent operations. Keep the review
+        # before the signature and preserve the six coverage obligations.
+        middle = [
+            ("GetObject", archive + ticket, "Archivist"),
+            ("PutObject", target + "north/" + ticket, "Intake"),
+            ("GetObject", target + area + "/" + ticket, "Reviewer"),
+        ]
+        split = rotation % len(middle)
         return [
             row(0, "UpdateTrail", control, "Audit lead"),
-            row(1, "GetObject", archive + ticket, "Archivist"),
-            row(2, "PutObject", target + "north/" + ticket, "Intake"),
-            row(3, "GetObject", target + area + "/" + ticket, "Reviewer"),
+            *(row(i, *args) for i, args in enumerate(middle[split:] + middle[:split], 1)),
             row(4, "PutObject", sandbox + ticket, "Test desk"),
             row(5, "PutObject", target + area + "/signed/" + ticket, "Reviewer"),
         ]
 
     number = 1000 + seed % 8000
+    # Unnumbered legacy exports always used the first set of probes.
+    rotation = max(0, batch_number - 1)
+    areas = ("central", "east", "west", "coastal")
     return dict(desk=desk, target=target, starter=starter, cause=cause, archive=archive, sandbox=sandbox,
                 source=batch(0, "south", f"{number}.json"),
-                probes=batch(30, "central", f"{number + 1}.json"))
+                probes=batch(30, areas[rotation % len(areas)], f"{number + 1 + rotation}.json", rotation))
 
 
 def blank(case):
@@ -103,8 +126,35 @@ def required(case, item):
     return item["eventCategory"] == "Management" or item["resourceARN"].startswith(case["target"])
 
 
-def evaluate(seed, draft):
-    case = case_file(seed)
+def scope_hint(prefix, target):
+    if not prefix:
+        return "The prefix is empty. Enter the approved object ARN to collect data events."
+    if prefix != prefix.strip() or "*" in prefix:
+        return "Spaces and asterisks match literally. Use the approved path without extra characters."
+    if prefix.casefold() == target.casefold():
+        return "The path is case-sensitive. Compare uppercase and lowercase letters with the approved ARN."
+    if prefix == target[:-1]:
+        return "The missing trailing slash also admits sibling folders. End the folder name with / to exclude them."
+    if target.startswith(prefix):
+        return "The prefix is too broad. Include the full bucket and approved folder to exclude unrelated keys."
+    if prefix.startswith(target):
+        return "The prefix is too narrow. Stop at the approved folder so new subfolders are included."
+    return "This path does not match the approved folder. Compare the bucket, folder name and letter case."
+
+
+def finding_hint(case, baseline, chosen):
+    row = next((r for r in baseline if r["event"]["eventID"] == chosen), None)
+    if not row:
+        return "Select the earliest skipped receipt that the audit lead requires."
+    if row["recorded"]:
+        return f"{chosen} already reached the log. Filter the receipts by Skipped."
+    if not required(case, row["event"]):
+        return f"{chosen} falls outside the approved folder. This omission is intentional."
+    return f"{chosen} is a genuine gap. Look for an earlier missing receipt inside the approved folder."
+
+
+def evaluate(seed, draft, batch_number=1):
+    case = case_file(seed, batch_number)
     validate(case, draft)
     baseline = replay(case["starter"], case["source"])
     missing = next(r["event"]["eventID"] for r in baseline if required(case, r["event"]) and not r["recorded"])
@@ -119,63 +169,137 @@ def evaluate(seed, draft):
 
     checks = []
 
-    def check(title, weight, passed, success, hint):
+    def check(title, passed, success, hint):
+        weight = POINTS[title]
         checks.append(dict(name=title, passed=passed, points=weight if passed else 0, max=weight,
                            detail=success if passed else hint))
 
-    check("First missing record", 10, draft["event"] == missing,
-          f"{missing} is the earliest required gap.", "Compare the original log in time order. Exclude archive and sandbox activity.")
-    check("Root cause", 10, draft["cause"] == case["cause"], CAUSES[case["cause"]],
-          "Compare the missing operations and their folders with the original selector.")
-    check("Management continuity", 10, matches("UpdateTrail", "trail/"),
+    finding = "Compare the original log in time order. Exclude archive and sandbox activity."
+    diagnosis = "Compare the missing operations and their folders with the original selector."
+    if batch_number:
+        finding = finding_hint(case, baseline, draft["event"])
+        if draft["cause"] == "delivery":
+            diagnosis = "UpdateTrail reached the original log. Compare missing object operations with the selector."
+        elif case["cause"] == "path":
+            diagnosis = "Both object switches are on. Compare the folders of recorded and skipped production events."
+        else:
+            diagnosis = "The original folder matches the request. Compare GetObject and PutObject with the two switches."
+    check("First missing record", draft["event"] == missing, f"{missing} is the earliest required gap.", finding)
+    check("Root cause", draft["cause"] == case["cause"], CAUSES[case["cause"]], diagnosis)
+    check("Management continuity", matches("UpdateTrail", "trail/"),
           "The configuration change arrived.", "Keep the trail configuration change observable.")
-    check("Production reads", 15, matches("GetObject", case["target"]),
-          "The new reviewer's read arrived.", "Check object reads and the new folder in the verification batch.")
-    check("Production writes", 15, matches("PutObject", case["target"]),
-          "Both new writes arrived.", "Check writes in the intake and signed subfolders.")
-    check("Archive boundary", 10, matches("GetObject", case["archive"]),
-          "The archive read stayed out.", "A similarly named folder shares the beginning of the path. Check the trailing slash.")
-    check("Sandbox boundary", 10, matches("PutObject", case["sandbox"]),
+    reads = "Check object reads and the new folder in the verification batch."
+    writes = "Check writes in the intake and signed subfolders."
+    archive = "A similarly named folder shares the beginning of the path. Check the trailing slash."
+    future = "A sample can pass while tomorrow's files fall outside the selector. Match the whole approved folder, including its final slash."
+    # Keep the exact explanations in previously exported unnumbered grades.
+    if batch_number:
+        future = scope_hint(draft["prefix"], case["target"])
+        reads = ("Check the reviewer's folder against the prefix." if draft["read"]
+                 else "Object reads are off. Enable them to record GetObject.")
+        writes = ("Compare the intake and signed paths with your prefix." if draft["write"]
+                  else "Object writes are off. Enable them to record PutObject.")
+        if draft["prefix"] != case["target"][:-1]:
+            archive = "The archive read was collected. Limit the prefix to the approved production folder."
+    check("Production reads", matches("GetObject", case["target"]),
+          "The new reviewer's read arrived.", reads)
+    check("Production writes", matches("PutObject", case["target"]),
+          "Both new writes arrived.", writes)
+    check("Archive boundary", matches("GetObject", case["archive"]),
+          "The archive read stayed out.", archive)
+    check("Sandbox boundary", matches("PutObject", case["sandbox"]),
           "The sandbox write stayed out.", "Compare the complete production and sandbox bucket names.")
-    check("Future keys", 20, draft["prefix"] == case["target"],
+    check("Future keys", draft["prefix"] == case["target"],
           "This literal prefix covers the entire approved folder and nothing outside it.",
-          "A sample can pass while tomorrow's files fall outside the selector. Match the whole approved folder, including its final slash.")
+          future)
     score = sum(c["points"] for c in checks)
     return dict(score=score, passed=score == 100, checks=checks, results=results)
 
 
 def review(record):
-    if record.get("schema") != "bluedamlab.trail.v1" or record.get("mode") != "local":
+    schema = record.get("schema")
+    if schema not in ("bluedamlab.trail.v1", "bluedamlab.trail.v2") or record.get("mode") != "local":
         raise ValueError("Select a TRAIL-001 local grade report.")
-    return evaluate(record.get("seed"), record.get("draft"))
+    if schema == "bluedamlab.trail.v1" and "batch" not in record:
+        return evaluate(record.get("seed"), record.get("draft"), 0)
+    batch = record.get("batch")
+    if type(batch) is not int or batch < 1:
+        raise ValueError("Choose a report with a valid verification batch.")
+    return evaluate(record.get("seed"), record.get("draft"), batch)
+
+
+def committed_batches(state):
+    """A recovered history may start with one opaque entry for several grades."""
+    # Reopening check N keeps its verification events without inventing
+    # entries for the N-1 checks that were never part of this demo.
+    return state.get("batchOffset", 0) + len(state["history"]) + (history_offset(state) or 0)
 
 
 class Trail:
-    def __init__(self, root, *, demo=False):
-        root.mkdir(parents=True, exist_ok=True)
+    def __init__(self, root, *, demo=False, first_batch=None, initialize=True):
+        if first_batch is not None and not demo:
+            raise ValueError("Reopen an audit report in an offline demo.")
         self.db = root / "trail-001.local.sqlite3"
+        self.prior = PriorChecks("trail-001")
+        if not initialize:
+            return
+        root.mkdir(parents=True, exist_ok=True)
         with closing(sqlite3.connect(self.db)) as db, db:
             db.execute("CREATE TABLE IF NOT EXISTS shifts (id INTEGER PRIMARY KEY, data TEXT NOT NULL)")
             db.execute("BEGIN IMMEDIATE")
             if not db.execute("SELECT 1 FROM shifts LIMIT 1").fetchone():
-                self._start(db, 1, 0 if demo else secrets.randbelow(2**31))
+                if first_batch is not None:
+                    seed, batch = first_batch
+                    self._start(db, 1, seed, batch=batch)
+                else:
+                    self._start(db, 1, 0 if demo else secrets.randbelow(2**31))
 
     @staticmethod
-    def _start(db, attempt, seed):
+    def _start(db, attempt, seed, *, batch=1):
         state = dict(attempt=attempt, revision=0, seed=seed, history=[], report=None, draft=blank(case_file(seed)))
+        if batch > 1:
+            state["batchOffset"] = batch - 1
         db.execute("INSERT INTO shifts VALUES (?, ?)", (attempt, json.dumps(state)))
         return state
 
     @staticmethod
-    def _read(db):
-        return json.loads(db.execute("SELECT data FROM shifts ORDER BY id DESC LIMIT 1").fetchone()[0])
+    def _read(db, *, number=None):
+        row, raw = attempt_row(db, "SELECT id, data FROM shifts", number=number)
+        with saved_record(raw, row_id=row) as state:
+            validate(case_file(state["seed"]), state["draft"])
+            offset = state.get("batchOffset", 0)
+            if type(offset) is not int or not 0 <= offset < 2**31 - 1:
+                raise ValueError("Invalid initial verification batch.")
+            restore_positions(db, restore_grade_fields(state))
+            batch = state.get("batch")
+            if (type(batch) is int and committed_batches(state) < batch < 2**31
+                    and batch - offset <= state["revision"]):
+                # Older workspaces may not have an archive to locate the gap.
+                # Keep the original list intact, count only local batches, and
+                # resume after the last known batch without renumbering rows.
+                state["history"] = [{"unreadableHistory": state["history"], "priorBatches": batch - offset}]
+            return state
 
     def state(self):
-        with closing(sqlite3.connect(self.db)) as db:
-            state = self._read(db)
+        with closing(read_database(self.db)) as db:
+            db.execute("BEGIN")
+            return self._checked_submission(db, self._read(db))
+
+    def _checked_submission(self, db, state):
+        if not current_submission_matches(db, "trail-001", state):
+            return dict(state, report=None, history=[], needsReview=True)
+        return self._checked(self.prior.verified(db, state))
+
+    @staticmethod
+    def _checked(state):
+        # Count committed grades before incomplete history rows are hidden.
+        batch = committed_batches(state) if "batch" in state else 0
+        state = local_history(state, maxima=tuple(POINTS.values()))
         if state["report"] is not None:
-            expected = evaluate(state["seed"], state["draft"])
-            expected["checked"] = state["history"][-1]["checked"] if state["history"] else None
+            if type(state.get("batch", 0)) is not int or state.get("batch", 0) != batch:
+                return dict(state, report=None, needsReview=True, history=[])
+            expected = evaluate(state["seed"], state["draft"], batch)
+            expected["checked"] = state["history"][-1]["checked"]
             return verify_report(state, expected)
         return state
 
@@ -185,7 +309,7 @@ class Trail:
         return dict(state, desk=case["desk"], target=case["target"], starter=case["starter"], causes=CAUSES,
                     baseline=replay(case["starter"], case["source"]), preview=replay(state["draft"], case["source"]))
 
-    def action(self, payload):
+    def action(self, payload, *, same_shift=False):
         if not isinstance(payload, dict) or payload.keys() != {"action", "attempt", "revision", "draft"}:
             raise ValueError("Provide a trail action, attempt, revision and draft.")
         action = payload["action"]
@@ -195,20 +319,26 @@ class Trail:
             if any(type(payload[k]) is not int or payload[k] != state[k] for k in ("attempt", "revision")):
                 raise Conflict("Another tab changed this attempt. Download your draft or reload the latest version.")
             if action == "restart" and payload["draft"] is None:
-                seed = secrets.randbelow(2**31 - 3) // 3 * 3 + (state["seed"] + 1) % 3
+                seed = state["seed"]
+                if not same_shift:
+                    seed = secrets.randbelow(2**31 - 3) // 3 * 3 + (seed + 1) % 3
                 return self.view(self._start(db, state["attempt"] + 1, seed))
             if action not in ("save", "grade"):
                 raise ValueError("Choose save, grade or a confirmed restart.")
             draft = payload["draft"]
             validate(case_file(state["seed"]), draft)
             if action == "save" and draft == state["draft"]:
-                return self.view(state)
+                return self.view(self._checked_submission(db, state))
             state.update(draft=draft, revision=state["revision"] + 1, report=None)
             if action == "grade":
-                report = evaluate(state["seed"], draft)
+                state["batch"] = committed_batches(state) + 1
+                report = evaluate(state["seed"], draft, state["batch"])
                 checked = datetime.now(timezone.utc).isoformat(timespec="seconds")
-                state["history"].append(dict(score=report["score"], checked=checked,
+                state["history"].append(dict(score=report["score"], checked=checked, revision=state["revision"],
                                              points=[c["points"] for c in report["checks"]]))
                 state["report"] = dict(report, checked=checked)
+                record_grade(db, dict(scenario="trail-001", schema="bluedamlab.trail.v2", mode="local",
+                                      **{k: state[k] for k in ("attempt", "revision", "seed", "batch", "draft", "report")}))
             db.execute("UPDATE shifts SET data=? WHERE id=?", (json.dumps(state), state["attempt"]))
-            return self.view(state)
+            checked_state = self.prior.verified(db, state)
+            return self.view(local_history(checked_state, maxima=tuple(POINTS.values())))

@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Same score, different outcome · BlueDamLab</title>
+<style>
+  :root {
+    --pine: #102e31;
+    --ink: #162d30;
+    --muted: #485f63;
+    --line: #c5d6d5;
+    --accent: #006451;
+    --wash: #edf6f3;
+    font: 100%/1.55 system-ui, sans-serif;
+    color: var(--ink);
+    scrollbar-color: #66827e #f2f7f5;
+  }
+  * { box-sizing: border-box; }
+  body, h1, h2, h3, p { margin: 0; }
+  ::selection { background: #bde6fe; color: var(--pine); }
+  header { background: var(--pine); color: white; }
+  nav, main { max-width: 52rem; margin: auto; padding-inline: 1.5rem; }
+  nav, .identity, .cases, .case-title {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  nav { justify-content: space-between; padding-block: .9rem; }
+  .identity { gap: .5rem; font-size: 1.25rem; font-weight: 700; }
+  .cases a { color: #bde6fe; text-decoration: none; font-weight: 600; padding-block: .5rem; }
+  a { color: var(--accent); text-underline-offset: .25em; }
+  a:hover, .cases a:hover { text-decoration: underline; }
+  a:focus-visible, summary:focus-visible { outline: 3px solid #2080bb; outline-offset: 4px; }
+  nav a:focus-visible { outline-color: #bde6fe; }
+  main { padding-block: 2.4rem 4rem; }
+  h1, h2 { line-height: 1.15; letter-spacing: -.025em; text-wrap: balance; }
+  h1 { font-size: 2.5rem; }
+  .intro p, details p, li { max-width: 71ch; }
+  p { margin-top: .7rem; }
+  .intro p { color: var(--muted); }
+  article { scroll-margin-top: 1.5rem; padding-top: 1.6rem; margin-top: 2rem; border-top: 1px solid var(--line); }
+  .case-title { justify-content: space-between; gap: .5rem; }
+  h2 { font-size: 1.5rem; }
+  .score { font-size: 1rem; color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .question { margin: 1rem 0; font-size: 1.25rem; line-height: 1.4; font-weight: 500; max-width: 55ch; }
+  code { font: .93em/1.4 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; vertical-align: top; padding: .62rem .8rem; border-bottom: 1px solid var(--line); }
+  th { font-weight: 600; }
+  thead { background: var(--wash); }
+  .prediction { margin-top: 1.1rem; }
+  fieldset { padding: 0; margin: 0; border: 0; min-width: 0; }
+  legend { padding: 0; font-weight: 600; }
+  .choices { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin-top: .65rem; }
+  label, button {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    font: inherit;
+    padding: .4rem .75rem;
+    border-radius: .4rem;
+    border: 1px solid var(--line);
+    background: white;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  input { margin: 0 .5rem 0 0; width: 1rem; height: 1rem; accent-color: var(--accent); }
+  label:hover { border-color: var(--accent); }
+  label:has(input:checked) { border-color: var(--accent); background: var(--wash); }
+  label:has(input:focus-visible), button:focus-visible { outline: 3px solid #2080bb; outline-offset: 2px; }
+  button { color: var(--accent); border-color: transparent; text-decoration: underline; text-underline-offset: .25em; }
+  .verdict b { display: none; }
+  @media screen {
+    .prediction:has(.match:checked) + details .right,
+    .prediction:has(input:not(.match):checked) + details .review { display: inline; }
+    .verdict { margin-bottom: .4rem; }
+  }
+  @media screen and (max-width: 38rem) {
+    .choices { display: grid; grid-template-columns: 1fr; }
+    button { justify-self: start; }
+  }
+  details { margin-top: .75rem; }
+  summary { cursor: pointer; padding-block: .7rem; font-weight: 650; color: var(--accent); }
+  summary:hover { text-decoration: underline; text-underline-offset: .24em; }
+  details[open] { padding-bottom: .7rem; }
+  details[open] summary { color: var(--pine); }
+  details p { margin-top: 0; }
+  details h3 { font-size: 1rem; margin-top: 1rem; }
+  ol { margin-block: .4rem 0; padding-left: 1.45rem; }
+  li + li { margin-top: .5rem; }
+  .return { font-size: .9rem; }
+  @media (max-width: 38rem) {
+    main, nav { padding-inline: 1rem; }
+    main { padding-top: 1.4rem; }
+    nav { gap: .25rem; }
+    .cases { gap: .9rem; font-size: .9rem; }
+    h1 { font-size: 2rem; }
+    h2 { font-size: 1.35rem; }
+    .question { font-size: 1.125rem; }
+    th, td { padding: .55rem .35rem; font-size: .875rem; overflow-wrap: anywhere; }
+    table { table-layout: fixed; }
+    .wide th:first-child { width: 25%; }
+  }
+  .intro a { display: inline-block; }
+  aside { background: var(--wash); padding: 1.2rem; margin-top: 2rem; }
+  aside .return { display: inline-block; margin-top: 1rem; }
+  .response, .paper-only { display: none; }
+  @media screen and (min-width: 48rem) and (max-height: 800px) {
+    main { padding-top: 1.3rem; }
+    h1 { font-size: 2rem; }
+    article { padding-top: 1.2rem; margin-top: 1.2rem; }
+  }
+  @media screen and (min-width: 48rem) and (max-height: 665px) {
+    nav { padding-block: .35rem; }
+    main { padding-top: .8rem; }
+    article { padding-top: .75rem; margin-top: .75rem; }
+    th, td { padding-block: .35rem; }
+    .question, .prediction, details { margin-block: .6rem; }
+  }
+  @media print {
+    @page { margin: 17mm; }
+    :root { font-size: 11pt; }
+    nav .cases, .return, .screen-only, details:not([open]) { display: none; }
+    .paper-only { display: block; }
+    header, summary { color: var(--ink); background: white; }
+    nav, main { max-width: none; padding: 0; }
+    h1 { font-size: 21pt; margin-top: 1rem; }
+    article + article { break-before: page; margin-top: 0; }
+    table, li { break-inside: avoid; }
+    summary { list-style: none; }
+    details:not([open]) + .response { display: block; }
+    .response p { display: flex; flex-direction: column; font-weight: 600; margin-top: 1.5rem; }
+    .response p::before, .response p::after {
+      content: "";
+      display: block;
+      border-bottom: 1px solid #94aba9;
+      height: 2rem;
+    }
+    .response p::before { order: 1; }
+  }
+</style>
+</head>
+<body id="top">
+<header>
+  <nav aria-label="Jump to a comparison">
+    <div class="identity"><img src="../web/public/mark.svg" alt="" width="38" height="38">BlueDamLab</div>
+    <div class="cases"><a href="#s3">S3-003</a><a href="#iam">IAM-001</a><a href="#trail">TRAIL-001</a></div>
+  </nav>
+</header>
+<main>
+  <div class="intro">
+    <h1>Same score, different outcome</h1>
+    <p class="screen-only">Pick an answer, then open the explanation. <a href="#practice">Practice and print</a></p>
+    <p class="paper-only">Compare the evidence and decide what to change next. Run <code>python lab.py demo --worksheet</code> to improve B or <code>python lab.py demo</code> to recreate both repairs.</p>
+  </div>
+  <article id="s3" tabindex="-1" aria-labelledby="s3-title">
+    <div class="case-title">
+      <h2 id="s3-title">S3-003 · The dispatch register</h2>
+      <span class="score">Both scored 60/100</span>
+    </div>
+    <p class="question">Dispatch reads the newest version. Which fields would you ask the shipping team to correct after each repair?</p>
+    <table aria-label="Signed receipt and the two copies served to dispatch">
+      <thead><tr><th scope="col">Field</th><th scope="col">Receipt</th><th scope="col">Copy A</th><th scope="col">Copy B</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Dock</th><td>East</td><td>West</td><td>West</td></tr>
+        <tr><th scope="row">Crates</th><td>19</td><td>19</td><td>19</td></tr>
+        <tr><th scope="row">Seal</th><td>NL-3017</td><td>NL-3017</td><td>NL-3034</td></tr>
+      </tbody>
+    </table>
+    <form class="prediction screen-only" autocomplete="off">
+      <fieldset>
+        <legend>Both copies have the wrong dock. What else differs from the receipt in B?</legend>
+        <div class="choices">
+          <label><input type="radio" name="s3">Crate count</label>
+          <label><input type="radio" name="s3" class="match">Seal</label>
+          <label><input type="radio" name="s3">Nothing else</label>
+          <button type="reset">Clear choice</button>
+        </div>
+      </fieldset>
+    </form>
+    <details>
+      <summary>Explain the two reads</summary>
+      <p class="verdict"><b class="right">Correct prediction. </b><b class="review">Check the evidence. </b>Only B changes the seal from NL-3017 to NL-3034. Both copies leave dispatch at West instead of East.</p>
+      <p>Both repairs created a new version and kept the originals, but neither restored the approved file. The grader awards the contents and dispatch points only when the entire file matches.</p>
+      <h3>Reproduce the two grades</h3>
+      <ol>
+        <li>Select <b>EV-004</b> and the approved source <b>r01</b>. Open recovery. Keep both selections throughout.</li>
+        <li>For A, copy <code>local-r03</code> as current. Check recovery and download the JSON report.</li>
+        <li>For B, copy <code>local-r02</code> as current. Check and download again. Compare the two reads.</li>
+        <li>To finish, copy <code>local-r01</code> as current and check for 100/100. Keep every original.</li>
+      </ol>
+    </details>
+    <div class="response">
+      <p>Which fields disagree with the receipt after A and B?</p>
+      <p>How will you check what dispatch actually reads?</p>
+      <p>What evidence would you save with your recommendation?</p>
+    </div>
+    <a class="return" href="#top">Back to cases</a>
+  </article>
+  <article id="iam" tabindex="-1" aria-labelledby="iam-title">
+    <div class="case-title">
+      <h2 id="iam-title">IAM-001 · The extra permission</h2>
+      <span class="score">Both scored 80/100</span>
+    </div>
+    <p class="question">Only the access owner should update the register. Who can still do it after B, and which assignment would you change?</p>
+    <table class="wide" aria-label="Policies granting the register write after each repair">
+      <thead><tr><th scope="col">Role</th><th scope="col">Grants after A</th><th scope="col">Grants after B</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Release operator</th><td><code>access-desk</code> and <code>shift-handover</code></td><td><code>access-desk</code></td></tr>
+        <tr><th scope="row">Access owner</th><td><code>access-desk</code> and <code>shift-handover</code></td><td><code>access-desk</code></td></tr>
+      </tbody>
+    </table>
+    <form class="prediction screen-only" autocomplete="off">
+      <fieldset>
+        <legend>Which policy still lets the release operator update the register after B?</legend>
+        <div class="choices">
+          <label><input type="radio" name="iam" class="match">access-desk</label>
+          <label><input type="radio" name="iam">shift-handover</label>
+          <label><input type="radio" name="iam">Neither policy</label>
+          <button type="reset">Clear choice</button>
+        </div>
+      </fieldset>
+    </form>
+    <details>
+      <summary>Explain the surviving grant</summary>
+      <p class="verdict"><b class="right">Correct prediction. </b><b class="review">Check the evidence. </b>The access-desk policy still grants the write to both roles. Only the access owner needs it.</p>
+      <p>Removing one grant left another in place. Detach <code>access-desk</code> from the release operator only. Removing it from both would interrupt the access owner’s work.</p>
+      <h3>Reproduce the two grades</h3>
+      <ol>
+        <li>In Findings choose <b>EV-004</b>, both <code>shift-handover</code> and <code>access-desk</code>, and citations <b>CM-02</b> and <b>CM-03</b>.</li>
+        <li>For A, clear only <b>Publish release</b> from <code>shift-handover</code>. Select the handover check that rechecks every duty. Validate and choose <b>Export and print</b>, then <b>Report</b>.</li>
+        <li>For B, clear <b>Update register</b> from the same policy. Validate and download another report. Compare which grants remain.</li>
+        <li>To finish, remove the release operator’s <code>access-desk</code> assignment. Validate for 100/100.</li>
+      </ol>
+    </details>
+    <div class="response">
+      <p>Which grant keeps the unwanted write in place?</p>
+      <p>What must the operator and owner each be able to do after your fix?</p>
+      <p>What evidence would you save with your recommendation?</p>
+    </div>
+    <a class="return" href="#top">Back to cases</a>
+  </article>
+  <article id="trail" tabindex="-1" aria-labelledby="trail-title">
+    <div class="case-title">
+      <h2 id="trail-title">TRAIL-001 · The missing writes</h2>
+      <span class="score">Both scored 50/100</span>
+    </div>
+    <p class="question">The audit lead needs both writes. How did the gap move, and which folder should cover the whole desk?</p>
+    <table class="wide" aria-label="Required writes in two verification batches">
+      <thead><tr><th scope="col">Actor</th><th scope="col">Batch A</th><th scope="col">Batch B</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Intake</th><td>Recorded<br><code>claims/north/</code></td><td>Missing<br><code>claims/north/</code></td></tr>
+        <tr><th scope="row">Reviewer</th><td>Missing<br><code>claims/<wbr>central/<wbr>signed/</code></td><td>Recorded<br><code>claims/<wbr>east/<wbr>signed/</code></td></tr>
+      </tbody>
+    </table>
+    <form class="prediction screen-only" autocomplete="off">
+      <fieldset>
+        <legend>Whose write was recorded in A but goes missing in B?</legend>
+        <div class="choices">
+          <label><input type="radio" name="trail">Reviewer</label>
+          <label><input type="radio" name="trail">Neither writer</label>
+          <label><input type="radio" name="trail" class="match">Intake</label>
+          <button type="reset">Clear choice</button>
+        </div>
+      </fieldset>
+    </form>
+    <details>
+      <summary>Explain the moving gap</summary>
+      <p class="verdict"><b class="right">Correct prediction. </b><b class="review">Check the evidence. </b>Intake writes to claims/north/ in both batches. B covers the reviewer’s signed file and misses the intake folder.</p>
+      <p>Both selectors also miss a required read. Match by actor and operation across batches. Individual event IDs and subfolders change.</p>
+      <h3>Reproduce the two grades</h3>
+      <ol>
+        <li>Start with the first check of a fresh demo. Choose <b>EV-103</b> and the cause describing missing object reads. Enable reads and keep management writes and object writes on.</li>
+        <li>For A, append <code>north/</code> to the approved prefix <code>arn:aws:s3:::bdl-claims/claims/</code>. Check coverage once and download the report.</li>
+        <li>For B, replace the added <code>north/</code> with <code>east/signed/</code>. Check the second batch and download the report. Compare the two <code>PutObject</code> outcomes.</li>
+        <li>To finish, restore the approved prefix including its final slash. Check for 100/100. Future deliveries can now include new subfolders while excluding the archive.</li>
+      </ol>
+    </details>
+    <div class="response">
+      <p>Which write is lost in each batch?</p>
+      <p>Which prefix will include future subfolders and exclude the archive?</p>
+      <p>What evidence would you save with your recommendation?</p>
+    </div>
+    <a class="return" href="#top">Back to cases</a>
+  </article>
+  <aside id="practice" class="screen-only" tabindex="-1" aria-labelledby="practice-title">
+    <h2 id="practice-title">Practice and print</h2>
+    <p>Open a terminal in the BlueDamLab folder with Python 3.9 or later. Run <code>python lab.py demo --worksheet</code> to compare all six checks and improve repair B. To recreate both repairs, run <code>python lab.py demo</code> and follow the steps in each explanation.</p>
+    <p>Print with explanations closed for a blank worksheet. Open them for presenter notes. Selections and feedback never appear on paper.</p>
+    <a class="return" href="#top">Back to cases</a>
+  </aside>
+</main>
+</body>
+</html>

@@ -43,6 +43,18 @@
 .ta-brief {
   border-top: 4px solid #128673;
 }
+.ta-basics .ta-grid > div {
+  border-left: 3px solid #8ac3b6;
+  padding-inline-start: 14px;
+}
+.ta-basics small {
+  margin-top: 4px;
+  font-size: 14px;
+}
+.ta-basics code {
+  font-weight: 650;
+  color: #174f48;
+}
 .ta-tasks {
   padding: 0;
   list-style: none;
@@ -152,10 +164,70 @@
   margin: 0;
 }
 .ta-record code,
-.ta-receipt code {
+.ta-receipt code,
+.ta-pinned code {
   display: block;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
+}
+.ta code mark {
+  border-radius: 3px;
+  font-weight: bold;
+}
+.ta-inside {
+  background: #ccece3;
+  color: #084e44;
+}
+.ta-outside {
+  background: #ffe8b8;
+  color: #683e05;
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+}
+.ta-key {
+  margin-block: 12px;
+}
+.ta-pinned,
+.ta-delta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+  font-size: 14px;
+}
+.ta-pinned {
+  background: #edf9f5;
+  padding: 14px;
+  border-left: 3px solid var(--green);
+  border-radius: 6px;
+}
+.ta-pinned > div {
+  min-width: 0;
+}
+.ta-outcomes + .group .secondary[aria-pressed="true"],
+.ta-delta .secondary[aria-pressed="true"] {
+  background: var(--pine);
+  color: white;
+}
+.ta .ta-changed {
+  background: #eff6fc;
+  border-left: 3px solid #427cac;
+  padding-inline: 10px;
+}
+.ta .ta-diff {
+  color: #235783;
+  font-weight: 650;
+}
+.ta .ta-report {
+  margin-top: 14px;
+  background: #e0fcf3;
+  color: #123d37;
+  border-color: transparent;
+}
+.ta .ta-report:hover {
+  background: white;
 }
 .ta-tag {
   font-size: 13px;
@@ -315,6 +387,13 @@
     align-items: stretch;
     flex-direction: column-reverse;
   }
+  .ta-actions.dock {
+    flex-direction: row;
+    align-items: center;
+  }
+  .ta-actions.dock .primary {
+    width: 100%;
+  }
   .ta-actions small {
     text-align: center;
   }
@@ -322,7 +401,28 @@
     font-size: 11px;
   }
 }
+.ta-outcomes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+  gap: 10px;
+  margin-block: 14px;
+}
+.ta-outcomes > div {
+  padding: 12px 15px;
+  background: var(--canvas);
+  border-radius: 8px;
+}
+.ta-outcomes p {
+  font-size: 17px;
+  font-weight: 620;
+}
+@media screen {
+  .ta-only-issues .ta-record:not([data-mismatch]) {
+    display: none;
+  }
+}
 @media print {
+  .ta .ta-report,
   .ta .ta-delivered,
   .ta aside,
   .ta header,
@@ -333,6 +433,29 @@
   }
   .ta .workspace {
     margin: 0;
+  }
+  .ta .ta-score .paper-id {
+    border-bottom: 1pt solid var(--pine);
+    padding-bottom: 5pt;
+    margin-bottom: 8pt;
+    font-weight: 650;
+  }
+  .ta .ta-verification {
+    break-before: page;
+  }
+  .ta .ta-verification .ta-outcomes {
+    grid-template-columns: 1fr 1fr;
+  }
+  .ta .ta-verification .ta-record {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .ta .ta-verification .ta-record > span {
+    text-align: right;
+  }
+  .ta .ta-verification ~ .card p,
+  .ta .ta-verification p {
+    margin: 4pt 0;
+    font-size: 10pt;
   }
   .ta main,
   .ta .pad {

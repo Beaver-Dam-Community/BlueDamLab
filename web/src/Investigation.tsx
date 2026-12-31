@@ -34,7 +34,7 @@ export function Hints({ file }: { file: CaseFile }) {
   )
 }
 
-function grants(model: Policy, role: string, duty: string) {
+export function grants(model: Policy, role: string, duty: string) {
   return model.assignments[role].filter((p) => model.policies[p].includes(duty)).sort()
 }
 

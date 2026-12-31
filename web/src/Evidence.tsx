@@ -1,6 +1,6 @@
-import { useState } from 'react'
-import { useDesk, cleanSearch } from './Workbench'
-import type { SearchState } from './Workbench'
+import { useState, type KeyboardEvent } from 'react'
+import { useDesk } from './Workbench'
+import { cleanSearch, type SearchState } from './iamVisit'
 import { ArrowRight, Check, ClipboardList, FileKey2, GitBranch, Logs, Search } from 'lucide-react'
 import type { CaseFile, View } from './model'
 import { toggle } from './model'
@@ -81,6 +81,14 @@ export function Original({ file }: { file: CaseFile }) {
   )
 }
 
+function SkipDiagram({ target, label }: { target: string; label: string }) {
+  return (
+    <button className="skip skip-findings" onClick={() => document.getElementById(target)?.focus()}>
+      Skip to {label}
+    </button>
+  )
+}
+
 export function Evidence({ file, draft, edit, go }: View) {
   const { visit, patch } = useDesk()
   const { search, previous, support, hints } = visit
@@ -122,6 +130,22 @@ export function Evidence({ file, draft, edit, go }: View) {
   const openRecord = (ref: string) => {
     change({ ...cleanSearch, desk: search.desk, id: ref, linked: ref }, true)
     requestAnimationFrame(() => document.getElementById('trail')?.scrollIntoView({ block: 'start' }))
+  }
+  function browse(key: KeyboardEvent<HTMLButtonElement>, index: number) {
+    if (key.altKey || key.ctrlKey || key.metaKey || key.shiftKey) return
+    let next: number
+    switch (key.key) {
+      case 'ArrowUp': next = Math.max(0, index - 1); break
+      case 'ArrowDown': next = Math.min(rows.length - 1, index + 1); break
+      case 'Home': next = 0; break
+      case 'End': next = rows.length - 1; break
+      default: return
+    }
+    key.preventDefault()
+    if (next === index) return
+    // Preview only. The learner must explicitly choose or cite a record.
+    change({ id: rows[next].id, linked })
+    key.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('.event')[next]?.focus()
   }
   const cited = draft.citations.includes(event?.id)
   return (
@@ -180,6 +204,9 @@ export function Evidence({ file, draft, edit, go }: View) {
           <small>
             {rows.length} / {file.trail.length} events
           </small>
+          {rows.length > 1 && (
+            <small id="browse-events">Use Up and Down to inspect events. Tab moves to details.</small>
+          )}
           {linked && <button onClick={() => change({}, true)}>Record · {linked} ×</button>}
           {service !== 'All' && <button onClick={() => change({ service: 'All' }, true)}>{service} ×</button>}
           {query && <button onClick={() => change({ query: '' }, true)}>Search · {query} ×</button>}
@@ -197,12 +224,24 @@ export function Evidence({ file, draft, edit, go }: View) {
           )}
         </div>
         <div className="log-layout">
-          <div className="event-list">
-            {rows.map((e) => (
+          <div
+            className="event-list"
+            tabIndex={-1}
+            role={rows.length ? 'toolbar' : undefined}
+            aria-label={rows.length ? 'CloudTrail events' : undefined}
+            aria-orientation={rows.length ? 'vertical' : undefined}
+            aria-describedby={rows.length > 1 ? 'browse-events' : undefined}
+          >
+            {rows.map((e, index) => (
               <button
                 key={e.id}
                 className="event"
                 aria-pressed={event.id === e.id}
+                aria-label={[e.id, e.time, e.action, e.service.toUpperCase(), file.roles[e.role] || e.role,
+                  e.decision, draft.event === e.id || draft.citations.includes(e.id) ? 'Selected evidence' : '']
+                  .filter(Boolean).join(' · ')}
+                tabIndex={event.id === e.id ? 0 : -1}
+                onKeyDown={(key) => browse(key, index)}
                 onClick={() => change({ id: e.id, linked }, true)}
               >
                 <code>{e.time}</code>
@@ -213,11 +252,10 @@ export function Evidence({ file, draft, edit, go }: View) {
                     {e.decision === 'deny' && <span className="bad"> · Denied</span>}
                   </small>
                 </span>
-                {draft.event === e.id || draft.citations.includes(e.id) ? (
-                  <Check aria-label="Selected evidence" />
-                ) : (
-                  <code>{e.id}</code>
-                )}
+                <code>
+                  {(draft.event === e.id || draft.citations.includes(e.id)) && <Check aria-hidden="true" />}
+                  {e.id}
+                </code>
               </button>
             ))}
             {!rows.length && (
@@ -310,6 +348,7 @@ export function Evidence({ file, draft, edit, go }: View) {
       </section>
       {support !== 'Hard' && (
         <div id="trace-map">
+          <SkipDiagram target="record-findings" label="Record findings" />
           <AccessMap
             key={canTrace ? trace : ''}
             file={file}
@@ -325,7 +364,7 @@ export function Evidence({ file, draft, edit, go }: View) {
         <button className="link" onClick={() => go(0)}>
           Back
         </button>{' '}
-        <button className="primary" onClick={() => go(2)}>
+        <button id="record-findings" className="primary" onClick={() => go(2)}>
           Record findings <ArrowRight />
         </button>
       </div>
@@ -398,7 +437,12 @@ export function Findings({ file, draft, edit, go }: View) {
             ))}
         </fieldset>
       </section>
-      {visit.support !== 'Hard' && <AccessMap file={file} />}
+      {visit.support !== 'Hard' && (
+        <>
+          <SkipDiagram target="edit-permissions" label="Edit permissions" />
+          <AccessMap file={file} />
+        </>
+      )}
       <details className="fold">
         <summary>Original permissions</summary>
         <Original file={file} />
@@ -407,7 +451,7 @@ export function Findings({ file, draft, edit, go }: View) {
         <button className="link" onClick={() => go(1)}>
           Reopen shift log
         </button>
-        <button className="primary" onClick={() => go(3)}>
+        <button id="edit-permissions" className="primary" onClick={() => go(3)}>
           Edit permissions <ArrowRight />
         </button>
       </div>

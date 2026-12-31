@@ -660,6 +660,11 @@ thead th {
   align-items: flex-start;
   gap: 14px;
 }
+.notice.reopened-report {
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  font-size: 14px;
+}
 .notice > svg {
   color: var(--green);
   margin-top: 3px;
@@ -713,8 +718,22 @@ thead th {
 .event code {
   color: var(--muted);
 }
-.event > :last-child {
+.event > code:last-child {
   margin-left: auto;
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  white-space: nowrap;
+}
+.event > code svg {
+  width: 14px;
+  height: 14px;
+  color: var(--green);
+}
+.skip-findings {
+  position: fixed;
+  color: var(--green);
+  border-radius: 6px;
 }
 .event small {
   font-weight: 400;
@@ -925,6 +944,86 @@ dialog {
 dialog::backdrop,
 .backdrop {
   background: #0e252974;
+}
+.backup-preview {
+  margin-block: 12px;
+  overflow-wrap: anywhere;
+}
+.backup-preview summary {
+  cursor: pointer;
+  padding: 8px 0;
+}
+.backup-change {
+  background: var(--canvas);
+  border-left: 3px solid var(--green);
+  padding: 10px 12px;
+  margin-block: 6px;
+}
+.backup-change dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 5px 12px;
+  margin-top: 6px;
+  font-size: 14px;
+}
+.backup-change dt {
+  color: var(--muted);
+}
+.backup-change dd,
+.backup-preview pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 420px) {
+  .backup-change dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .backup-change dd + dt {
+    margin-top: 8px;
+  }
+}
+.restart-choice {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+.restart-choice legend {
+  margin-bottom: 8px;
+  font-weight: 650;
+}
+.restart-choice label {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.restart-choice label:has(:checked) {
+  background: #eff9f4;
+  border-color: var(--green);
+}
+.restart-choice input {
+  flex-shrink: 0;
+  margin-top: 4px;
+}
+.restart-choice small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+}
+dialog:has(.restart-choice) .group {
+  flex-wrap: wrap;
+}
+@media (max-width: 420px) {
+  dialog:has(.restart-choice) {
+    padding: 18px;
+  }
+  dialog:has(.restart-choice) .group > button {
+    width: 100%;
+  }
 }
 dialog .group {
   margin-top: 24px;
@@ -1169,11 +1268,17 @@ dialog .group {
     gap: 5px;
     padding: 7px;
   }
-  .event {
-    gap: 7px;
+  .event-list .event {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 2px 10px;
+  }
+  .event > span {
+    grid-column: 2;
+    grid-row: 1 / 3;
   }
   .event > code:last-child {
-    display: none;
+    margin-left: 0;
   }
   .log-end {
     gap: 14px;
@@ -1191,8 +1296,9 @@ dialog .group {
   .choices label {
     flex-basis: 100%;
   }
-  .saved {
-    max-width: 66px;
+  .workspace header .saved {
+    white-space: normal;
+    max-width: 80px;
     text-align: right;
     line-height: 1.2;
   }
@@ -1204,6 +1310,9 @@ dialog .group {
   }
 }
 @media print {
+  :root {
+    background: white;
+  }
   aside,
   header,
   .no-print,
@@ -1318,6 +1427,25 @@ dialog .group {
   margin-bottom: 20px;
   color: var(--green);
   background: #e7f6f0;
+}
+.notice:has(.resume-choice) {
+  flex-wrap: wrap;
+}
+.resume-choice {
+  flex-basis: 100%;
+}
+.resume-choice .group {
+  flex-wrap: wrap;
+}
+.notice.pending-review {
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.pending-review button {
+  white-space: normal;
+  max-width: 100%;
 }
 dialog[aria-labelledby="resume-title"] pre {
   max-height: 32vh;

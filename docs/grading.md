@@ -14,6 +14,12 @@ Two desks each need one read and one write. Each must also be unable to perform 
 | Policy hygiene | 10 | Keep the two writes out of the same policy, including detached policies. |
 | Prevention | 10 | Choose a handover check covering required and prohibited operations. |
 
+### How many different permission changes work?
+
+The first demo shift has nine policy action checkboxes and six assignment checkboxes. Hold the diagnosis, citations and prevention choice at full credit. Of the 32,768 possible checkbox combinations, **120** earn 100 points. These are different configurations of three named policies. Multiple configurations can give the two desks exactly the same effective permissions.
+
+The [matrix test](../tests/test_iam_matrix.py) computes each desk's permissions independently, compares all six decisions and checks the five category scores. Run it from the project root with `python -m unittest discover -s tests -p test_iam_matrix.py -v`. This count applies to the fixed local exercise. It excludes arbitrary IAM documents and live AWS behavior.
+
 **Why a restrictive fix can score 75.** In the [reference test](../tests/test_incident.py), the learner correctly identifies the incident, separates the policies and chooses a complete handover check. Removing every assignment now prevents both unwanted writes but also breaks all four required operations. The learner loses all 25 service points. In another attempt a second policy still grants one unintended write, costing 20 points. Open **Access checks** to find which assignment survived.
 
 ![IAM change view showing removed grants and before and after decisions for six duties](screenshots/iam-changes.png)
@@ -56,21 +62,157 @@ The [local audit grader](../incident/trail.py) scores the diagnosis against the 
 
 A missing trailing slash can capture every required operation and still lose 30 points. The archive check detects a specific extra record. The prefix check measures the scope of future collection independently. Review the [audit exercise and JSON replay](trail-001.md).
 
+## Check the scoring rules offline
+
+Run all three sets of cases from the project root. They use only Python's standard library and synthetic data. They do not open a browser or write to a practice workspace.
+
+```console
+python -m unittest discover -s tests -p "test_*_matrix.py" -v
+```
+
+| Exercise | Inputs covered | Combinations | Passing combinations |
+| --- | --- | ---: | ---: |
+| [IAM-001](../tests/test_iam_matrix.py) | First demo shift, correct findings and prevention, all 15 permission checkboxes | 32,768 | 120 |
+| [S3-003](../tests/test_s3_matrix.py) | First demo shift, zero to two copies, all remaining version sets, all event and source choices including blanks | 6,880 | 10 |
+| [TRAIL-001](../tests/test_trail_matrix.py) | Nine desk and fault combinations, 12 batches, all eight switch settings, 12 sample prefixes, correct diagnosis | 10,368 | 108 |
+
+These counts describe the listed inputs. They do not estimate a learner's likelihood of passing. The S3 test allows removal of a practice copy but requires every original. The audit test labels expected activity by actor and operation independently of the selector's path comparison. Neither test covers every possible action sequence or object name.
+
+For three small examples of differences that a score alone cannot show, try the [equal-score contributor checks](contributing-a-check.md#compare-two-equal-totals).
+
 ## Reading a result
+
+**Download progress** on the saved local dashboard captures the current attempt for each incident at the time shown in UTC. An edit makes the previous score historical until your next check. If another tab saves a change during the download, check the refreshed cards before trying again. The summary omits answers and cannot be used to replay a check. For that, keep the individual JSON reports. Disposable demos and AWS sessions do not offer this summary.
 
 When a grade is below 100, the **Review** button in the score panel jumps to the first item that lost points. Use Tab or Shift+Tab to move between these items and any controls within them. IAM groups points by category, so a partial category is included even if some of its decisions passed. S3 and TRAIL list individual checks. If a refreshed S3 inventory differs from the last grade, check recovery again before reviewing the new state.
 
 - **Local** means simulated outcomes. **AWS** means a check of the selected training environment. The [recorded AWS walkthrough](overview.md) and the local screenshots describe separate attempts.
 - To check a download, open **Verify a downloaded report** in IAM or TRAIL. For S3, choose **Verify saved report** after requesting the download. The browser compares the selected file with the current export byte for byte. This checks that your copy matches, including formatting. It does not rerun the grader.
 - A score describes one snapshot. Run the checks again after editing in the console. If the server cannot complete an inspection, resolve the reported issue before relying on a saved result.
-- Reopening local practice recalculates the current result without adding a history entry. If it differs from the saved grade, the dashboard shows **Recheck needed**. Open the incident and run the check again. Earlier entries remain historical snapshots.
+- Reopening local practice recalculates the current result without adding a history entry. If it differs from the saved grade, the dashboard shows **Recheck needed**. Open the incident and follow **Review saved policy**, **Review saved register** or **Review saved selector**. This opens the saved answers without submitting them. If you are already on that step, inspect your work there. Choose **Validate changes**, **Check recovery** or **Check coverage** to record a fresh grade. Earlier entries remain historical snapshots.
+- When the current revision also has an archived submission, the lab checks that the answers agree before showing the grade or offering a replay copy. Different answers can earn the same points and feedback. If the answers disagree, review the retained draft and check again. Older S3 and TRAIL grades without archived inputs still use the ordinary replay. After a later edit, the lab can only verify older submissions against their own saved inputs.
+- S3 and TRAIL also check earlier debrief entries against archived submissions when a match is available. The check covers the time, total and individual points. If an entry disagrees, the debrief skips it and keeps the original check numbers. Older workspaces can have a score without a replayable submission. A historical total alone cannot establish which answers earned it.
+- Workspace history displays check times in UTC. It skips unreadable dates and S3 replay copies whose inventory and grade times disagree. The original records stay on disk. Downloaded reports are graded on the exercise inputs, independently of the time on the file.
+- If a saved grade or its history entry is incomplete, keep the same workspace and check again. When the answers are intact, the grader can reuse them. Incomplete history entries stay on disk and are skipped in the displayed comparisons. If the second check is incomplete, S3 and TRAIL can compare checks 1 and 3 and mark the gap. If the entire earlier S3 history is unreadable, the next local download uses its saved revision (such as `r7`) because the original count is unknown. This does not repair a damaged database or recover a missing draft.
 - When a local debrief regains focus, the browser checks the saved attempt and revision. If another tab saved a change, choose **Reload saved attempt** to view the latest work. The previous score and download controls disappear even if the new score is identical. If the server is unavailable, the warning identifies the last snapshot. Choose **Retry connection** to check again without submitting a grade.
 - Recalculate a local IAM, S3 or TRAIL JSON report with `python lab.py review report.json --json`. The command ignores the exported score and checks the supplied exercise inputs. A passing recalculation does not authenticate the author, prove the inputs were unchanged or attest to an AWS state.
 - S3 exports include a grade snapshot. A combined report can also include confirmed cleanup. Keep exports private because they can identify training resources. A passing grade alone never confirms cleanup.
 
+## Practice a handoff
+
+After a passing local check, expand **Practice a handoff** in the debrief. For IAM-001, stay on **Overview**. Use the latest evidence to judge three statements before reporting to the next shift.
+
+| Choice | When to use it |
+| --- | --- |
+| Supported | A recorded observation or check establishes the statement. |
+| Contradicted | A check or observation establishes the opposite. |
+| Unknown | The available evidence cannot settle the question. |
+
+Each choice reveals a reason tied to your case. In IAM, check which roles and actions were actually tested. In S3, separate what dispatch reads from why someone saved a file. In TRAIL, distinguish the test request list from the events delivered to the log.
+
+This optional review resets when you leave the debrief or reload. Choices stay out of scores, downloads and printouts. The written IAM handoff remains a separate field in the incident report.
+
+## Compare two repairs
+
+After a second local grade, open **Compare with previous check** below the score. The debrief replays both checks in place. Read **Submitted changes** alongside the service outcomes, especially if the total did not move. When a history entry is missing, **Compare with last available check** uses the preceding visible grade. For example, a 60/100 S3 repair can change what dispatch reads without restoring the approved file.
+
+This shortcut uses saved revisions from the same attempt. It stays hidden for older records without revision links, the initial worksheet prediction, AWS sessions and unfinished IAM Hard attempts. For a printable comparison or a different pair, use the dashboard.
+
+On the local dashboard, expand **Compare saved reports** and choose **Workspace history**. Pick an incident. The list starts with the two most recent reproducible grades in the active attempt. When at least three checks are available, **Oldest to latest** compares your earliest replayable check with the newest. Choose **Latest two checks** to return to the last pair. For a custom comparison, choose **Earlier check** and **Later check**. The revision advances with edits as well as grades. It distinguishes checks made in the same second. **Refresh list** picks up a new grade from another tab.
+
+Choose **Explain grade** under one check to see its observation, point breakdown and first item to revisit. This works even when only one check can be replayed. In a worksheet, open **Check details and downloads** to see the controls. Use **Print review** to save just that explanation, including its incident, attempt, revision and original UTC check time. If a saved check changed since the list opened, refresh the list before trying again.
+
+The server replays each grade before listing it. It checks both grades again before comparing and asks for a refresh if a selected score or check time has changed. You can compare a previous success with a later regression even if your current edits have no grade. IAM uses saved validations. S3 and TRAIL can replay checks recorded in builds that saved the supporting answers. A score alone cannot reconstruct an older check. Temporary demos show only the current attempt. Download the checks you need before restarting or stopping a demo.
+
+### Recover a missed download
+
+1. Open **All incidents → Compare saved reports → Workspace history** and choose the incident.
+2. If you restarted in saved local practice, use **Saved attempt** to select an earlier attempt. This menu appears when an older attempt has a local check record. An ungraded attempt or a legacy total alone does not add an entry.
+3. Select **Download replay copy** below the check you want. This also works with just one grade. The server rechecks the saved answers and score for that revision. It leaves your current draft untouched.
+4. To work on that repair again, [open the downloaded grade in a temporary demo](demo.md#continue-from-a-saved-report). To go back to the current list, select the attempt marked **Current**.
+
+Each comparison stays inside one attempt. For two attempts with the same evidence, download a check from each and use **Downloaded files**. If another tab restarts the incident, reload the dashboard and choose the attempt again.
+
+A file such as `s3-003-local-replay-a1-r4-score100.json` contains the answers, the grade and the check time for one revision. Keep it private. It omits the rest of the attempt history. The `replayCopy` field identifies this export. Use it with **Downloaded files** or `python lab.py review FILE --compare`. The debrief's byte comparison expects the original download and will report that a replay copy differs.
+
+### Recover without opening the lab
+
+If a saved draft will not open, keep the original workspace. List the local grades that still replay. Replace `s3-003` with `iam-001` or `trail-001` as needed.
+
+```sh
+python lab.py reports s3-003
+```
+
+Find the attempt and revision on the **same line** as the check you want. For example, if the list includes attempt 1, revision 4 at 60 points, use those numbers to save a new file and check it.
+
+```sh
+python lab.py reports s3-003 --attempt 1 --revision 4 --output s3-003-local-replay-a1-r4-score60.json
+python lab.py review s3-003-local-replay-a1-r4-score60.json --compare
+python lab.py demo --from-report s3-003-local-replay-a1-r4-score60.json
+```
+
+If you started practice with `--workspace DIR`, put the same option before `reports`. Choose an existing destination folder and an unused JSON filename. This exports the submitted answers. You can work on a temporary copy while keeping the original practice folder intact.
+
+The list checks each attempt separately, newest first. Use `--attempt N` to narrow it and `--json` for metadata without answers. A partial attempt may have verified earlier submissions even if its latest draft cannot be read. A missing archive, unreadable attempt, legacy total or grade that differs on replay cannot supply a verified copy. This command cannot recover unsaved edits, live AWS checks or a demo that has already closed.
+
+### Compare downloaded files
+
+Save a local JSON report before and after a change in the same shift. New local report names include the attempt (`a1`), the IAM revision (`r8`) or check number (`g2`), and the score (`score80`). Renaming the files does not change the replay. On the offline dashboard, open **Compare saved reports**. Select the earlier download as **Baseline report** and the later one as **Current report**, then choose **Compare grades**. Use **Clear files** to forget both selections. Your downloads and saved progress stay intact.
+
+The local server replays the reports in memory. Use the CLI for files over 256 KiB. Put the report you want to evaluate first and the baseline after `--against`. Substitute the actual filenames.
+
+```console
+python lab.py review "after.json" --against "before.json"
+```
+
+For example, save the 100-point S3 repair in the [five-minute demo](demo.md), then save the 80-point result after removing one original in the simulator. In the full walkthrough, the second copy is the approved register. The two ordinary reads agree. The version inventory explains the loss. If you skipped the first copy, your version ID will differ. For a wrong copy, look for the fields that differ from the receipt. If there is no current register, the comparison reports that separately.
+
+```text
+S3-003 | Both saved grades match local replay.
+Baseline -> current | 100/100 -> 80/100 (-20)
+Current repair | Needs work
+Evidence intact | 20 -> 0 points
+Submitted changes | Baseline -> current
+Removed versions | None -> local-r03
+Dispatch reader | approved -> approved
+Baseline read | local-copy-2 (r01) | Matches receipt
+Current read | local-copy-2 (r01) | Matches receipt
+Original version IDs only in baseline | local-r03
+```
+
+**Submitted changes** separates your edits from the effects of those edits. In the CLI JSON, `edits` lists changed answers and `changes` lists point differences. A change can appear in one list without appearing in the other.
+
+- In S3, selecting a recovery source does not copy the register. Check the copy contents in order and the version that dispatch actually read. Copying a copy records the matching original content. The comparison cannot tell which button made that copy.
+- In IAM, the order in which you select policies, duties and citations does not affect the answer. The comparison uses the role and policy names from the shift.
+- In TRAIL, quotation marks show the exact start and end of an object prefix. A trailing space matters. A new verification batch alone does not change an answer.
+
+IAM comparisons include changed access decisions. When the grants change but the same duty remains allowed, the comparison lists the policies before and after the edit. **Must be denied** marks a remaining violation. **Required for service** confirms that legitimate work can continue.
+
+TRAIL comparisons show each batch number and match the six activities by actor and operation. Event IDs, order and object names can change between batches. For example, two selectors can each record just one of the two required writes. Both earn zero for **Production writes**. If the second selector loses the Intake write and captures the Reviewer write, the comparison shows both changes. For out-of-scope activity, **overcollected → excluded** is an improvement.
+
+**Print comparison** opens the browser print dialog after both grades match. The printout keeps the two scores, the current repair verdict and the differences. It leaves out local filenames, other incident cards and file controls. A matching replay can still show **Needs work** when the supplied repair falls short.
+
+Both grades must match a fresh replay before the tool shows differences. Exit codes 0 and 1 describe the current repair (passed or incomplete). Code 2 means the files cannot be compared, including a different shift or missing seed. Code 3 identifies inconsistent saved grades. Add `--json` for structured output. The order comes from your command. Matching shifts do not establish a common author, workspace or sequence of events.
+
 ## Compare a downloaded grade
 
-Save the JSON report from a local debrief. In the project folder, replace `report.json` with its path. The original file stays unchanged.
+In **Compare saved reports → Downloaded files**, select one completed JSON report in either field. Choose **Review report**. The local grader recalculates each check. The report review lists the evidence behind the score and the first check that lost points. **Print review** includes the result and any disagreement with the saved grade.
+
+- **Saved grade matches replay** means the recorded checks agree with the supplied answers. A partial repair can match perfectly and still need work.
+- **Saved grade differs from replay** identifies fields that disagree. Only recalculated points appear. Check the original download and grader version. A difference alone cannot explain why the two results disagree.
+- To check that your file is byte-for-byte identical to the export still open in the debrief, use [the download check](#reading-a-result) instead. It runs entirely in the browser.
+
+Select a second file to switch to **Compare grades** or choose **Clear files** to remove the selection. Neither action changes the original files or practice progress. For a report larger than 256 KiB, run the CLI below from the project folder. Replace `report.json` with the actual path.
+
+| If you have this file | How to get a grade |
+| --- | --- |
+| A temporary download such as `report.json.crdownload` | Wait for the browser to finish and choose the completed file. |
+| An interrupted-work backup | Reopen the same attempt, review the pending answers and run the check. A backup can lack the information that identifies the shift. |
+| An IAM policy | Open **Export and print** in the IAM-001 debrief and choose **Report**. |
+| A TRAIL selector draft or JSON Lines log | Run **Check coverage** and choose **Download report**. An exported log contains only delivered events. |
+| An AWS result | Review the original snapshot. Only a fresh check in the training environment can confirm the current state. |
+
+Both commands below require a completed local report for grade comparison. If the input cannot be reviewed, the CLI returns code 2 and no score.
 
 ```console
 python lab.py review report.json --compare

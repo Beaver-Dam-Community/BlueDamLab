@@ -21,19 +21,23 @@ import { Debrief, Remedy, download } from './Remedy'
 import { IncidentMenu, useIncidentMenu } from './IncidentMenu'
 import { stepLabel } from './GradeReview'
 import { useGradeWatch } from './GradeWatch'
-import { request, running, WorkspaceConflict } from './model'
-import { checkpoint, confirmed, discardPending, Interrupted, writeError } from './Interrupted'
+import { request, running } from './model'
+import { checkpoint, confirmed, ReloadWorkspace, Interrupted, WorkspaceUnavailable, writeError } from './Interrupted'
 import type { Data, Attempt, Draft, ConsoleAction } from './model'
 import './style.css'
 import './investigation.css'
 import './desk.css'
 import './workflow.css'
 import { Recovery } from './Recovery'
-import { DeskContext, useVisit, SideDesk, CaseTools, BriefStatus, Guidance } from './Workbench'
+import { DeskContext, useVisit, SideDesk, CaseTools, BriefStatus } from './Workbench'
+import { IamGuide } from './IamGuide'
 import { Hints } from './Investigation'
 import { isDemo } from './visitStorage'
+import { ReopenedReport } from './ReopenedReport'
+import { RestartChoice, restartNotice } from './RestartChoice'
 import { Trail } from './Trail'
 import { Dashboard } from './Dashboard'
+import { Handout, type Examples } from './Handout'
 
 const screens = [
   { title: 'Briefing', icon: FileText, component: Brief },
@@ -52,12 +56,12 @@ function App({ data }: { data: Data }) {
   const [pending, setPending] = useState(0)
   const [locked, lock] = useState(false)
   const [error, setError] = useState('')
-  const [help, setHelp] = useState(false)
+  const guide = useRef<HTMLDialogElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
+  const [repeat, chooseRepeat] = useState(false)
   const current = useRef(data.state)
   const queue = useRef(Promise.resolve())
   const failed = useRef(false)
-  const conflict = useRef(false)
   const reloading = useRef(false)
   const { draft } = state
   const [awsError, setAwsError] = useState('')
@@ -165,8 +169,10 @@ function App({ data }: { data: Data }) {
       .then(async () => {
         if (failed.current) return
         const { attempt, revision } = current.current
-        const writing = action === 'validate' ? checkpoint('iam-001', current.current, { action: 'grade' }) : backup
-        const response = await request<Attempt>(action, { attempt, revision, draft: next })
+        const writing = action === 'validate' ? checkpoint('iam-001', current.current, { action: 'grade', draft: next }) : backup
+        const response = await request<Attempt>(action, {
+          attempt, revision, draft: next, sameShift: action === 'restart' && repeat || undefined,
+        })
         confirmed(writing, response)
         current.current = response
         if (action === 'save') setState(prev => ({ ...prev, revision: response.revision, previous: response.previous }))
@@ -184,7 +190,6 @@ function App({ data }: { data: Data }) {
       })
       .catch((e) => {
         failed.current = true
-        conflict.current = e instanceof WorkspaceConflict
         setError(writeError(e))
       })
       .finally(() => {
@@ -192,8 +197,8 @@ function App({ data }: { data: Data }) {
         if (action !== 'save') lock(false)
       })
   }
-  function popup(info: boolean) {
-    setHelp(info)
+  function openRestart() {
+    chooseRepeat(false)
     menu.showDialog(dialog.current)
   }
   const Screen = screens[page].component
@@ -231,14 +236,14 @@ function App({ data }: { data: Data }) {
             ))}
           </nav>
           <div className="aside-base">
-            <a className="case-switch" href={pending || locked ? undefined : '/s3-003'}>
+            <a className="case-switch" tabIndex={pending || locked ? -1 : 0} href={pending || locked ? undefined : '/s3-003'}>
               S3-003 · Register recovery <ChevronRight />
             </a>
-            <button onClick={() => popup(true)}>
+            <button {...menu.dialogButton(() => menu.showDialog(guide.current))}>
               <CircleHelp />
               Practice guide
             </button>
-            <button onClick={() => popup(false)} disabled={locked || frozen || activeConsole || !!error || grade.blocked}>
+            <button {...menu.dialogButton(openRestart)} disabled={locked || frozen || activeConsole || !!error || grade.blocked}>
               <RotateCcw />
               Restart lab
             </button>
@@ -281,7 +286,10 @@ function App({ data }: { data: Data }) {
           >
             <div className="work-column">
               {grade.notice}
-              <Interrupted key={'backup-' + state.attempt} scenario="iam-001" state={state} viewGrade={() => go(4)} />
+              {page === 4 && !grade.blocked && <ReopenedReport scenario="iam-001" state={state} />}
+              <Interrupted key={'backup-' + state.attempt} scenario="iam-001" state={state} file={file}
+                reviewWork={page === 3 || env ? undefined : () => go(3)}
+                blocked={!!pending || locked || !!error || grade.blocked} viewGrade={() => go(4)} />
               <div className="compact-status" hidden={grade.blocked}>
                 <BriefStatus file={file} state={state} />
               </div>
@@ -301,16 +309,7 @@ function App({ data }: { data: Data }) {
                       Download draft
                     </button>{' '}
                     ·{' '}
-                    <button
-                      className="link"
-                      onClick={() => {
-                        reloading.current = true
-                        if (conflict.current) discardPending()
-                        location.reload()
-                      }}
-                    >
-                      Reload
-                    </button>
+                    <ReloadWorkspace path="incident" beforeReload={() => { reloading.current = true }} />
                   </div>
                 </div>
               )}
@@ -355,57 +354,29 @@ function App({ data }: { data: Data }) {
             {page !== 0 && !grade.blocked && <SideDesk file={file} state={state} />}
           </main>
         </div>
+        <IamGuide dialog={guide} page={page} mode={env ? 'console' : data.awsRegion ? 'verify' : 'local'} />
         <dialog ref={dialog} aria-labelledby="dialog-title">
           <div className="row">
-            <h2 id="dialog-title">{help ? 'Practice guide' : 'Restart this lab?'}</h2>
+            <h2 id="dialog-title">Restart this lab?</h2>
             <button onClick={() => dialog.current?.close()} aria-label="Close dialog">
               <X />
             </button>
           </div>
-          {help ? (
-            <>
-              <Guidance />
-              <p>
-                Read the handover and compare the shift events with the duty roster. Select one request, every
-                policy that allowed it and the supporting IAM records. Edit the permissions and test your
-                changes.
-              </p>
-              <p>
-                Diagnosis counts for 20 points, containment 35, service continuity 25, policy hygiene 10 and
-                prevention 10. Resolve the case by earning all 100.
-              </p>
-              <p>
-                {isDemo ? 'Stopping the demo discards your draft.' : 'Your draft saves locally.'}{' '}
-                {env
-                  ? 'Start the lab in Remediation. Edit only the supplied IAM policies in AWS. Check your changes, then end the lab to remove resources. Closing this window leaves the stack running.'
-                  : data.awsRegion
-                    ? 'Only a confirmed AWS check deploys real, billable resources.'
-                    : 'Offline practice makes no AWS calls.'}
-              </p>
-            </>
-          ) : (
-            <p>
-              {isDemo
-                ? 'Download your report before restarting. Stopping the demo removes all demo attempts.'
-                : 'Your previous attempt stays in the local database.'}{' '}
-              A new attempt opens a fresh shift with blank findings.
-            </p>
+          <p>{restartNotice()}</p>
+          {!env && !data.awsRegion && (
+            <RestartChoice incident="iam" repeat={repeat} choose={chooseRepeat} />
           )}
           <div className="group">
-            <button className="secondary" onClick={() => dialog.current?.close()}>
-              {help ? 'Close' : 'Cancel'}
+            <button className="secondary" onClick={() => dialog.current?.close()}>Cancel</button>
+            <button
+              className="primary"
+              onClick={() => {
+                dialog.current?.close()
+                update('restart', draft)
+              }}
+            >
+              Start new attempt
             </button>
-            {!help && (
-              <button
-                className="primary"
-                onClick={() => {
-                  dialog.current?.close()
-                  update('restart', draft)
-                }}
-              >
-                Start new attempt
-              </button>
-            )}
           </div>
         </dialog>
       </div>
@@ -418,21 +389,16 @@ if (location.pathname === '/iam-001') {
   document.title = 'IAM-001 · BlueDamLab'
   request<Data>('incident')
     .then((data) => root.render(<App data={data} />))
-    .catch(() => {
-      root.render(
-        <main>
-          <h1>Workspace unavailable</h1>
-          <p>Check that the local lab server is running, then reload.</p>
-          <button className="secondary" onClick={() => location.reload()}>
-            Reload
-          </button>
-        </main>,
-      )
-    })
+    .catch(() => root.render(<WorkspaceUnavailable />))
 } else if (location.pathname === '/s3-003') {
   document.title = 'S3-003 · BlueDamLab'
   root.render(<Recovery />)
 } else if (location.pathname === '/trail-001') {
   document.title = 'TRAIL-001 · BlueDamLab'
   root.render(<Trail />)
+} else if (location.pathname === '/handout') {
+  document.title = 'Practice handout · BlueDamLab'
+  request<Examples>('handout')
+    .then(examples => root.render(<Handout examples={examples} />))
+    .catch(() => root.render(<WorkspaceUnavailable />))
 } else root.render(<Dashboard />)

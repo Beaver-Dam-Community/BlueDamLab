@@ -8,9 +8,9 @@
 
 **Tagline** — Practice the fix. Prove the service still works.
 
-**One sentence** — BlueDamLab is an open-source AWS defense lab where learners repair IAM permissions and S3 data, preserve evidence and check that legitimate operations still work.
+**One sentence** — BlueDamLab is an open-source AWS defense lab where you can practice repairing permissions, restoring files and closing audit gaps on your own.
 
-**Short description** — Which S3 version should dispatch trust after two conflicting saves? Can you remove an unintended permission while both desks keep working? BlueDamLab turns those questions into two solo investigations. Follow synthetic records, make a repair and inspect a score for each outcome. Run locally with Python or use dedicated roles in an AWS training account. Deterministic checks cover the repair, evidence and normal service behavior.
+**Short description** — Can dispatch trust the restored file? Can both desks still do their jobs? Can an auditor see the right activity without collecting unrelated records? In three solo investigations, follow fictional evidence, make a repair and see which checks pass. Compare two saved results to understand what changed, even when the score stays the same. All three run offline. IAM and S3 also support dedicated roles in a training account.
 
 ## Demo Labs positioning
 
@@ -20,7 +20,7 @@
 
 **Demo premise** — Ask a visitor which of two post-approval saves first changed the destination. Compare all three versions to the signed receipt. Restore the right file, then show which checks changed from 50 to 100 in a recorded AWS run. Ask what would happen if an original version were lost.
 
-**Offline option** — Run the same exercise locally with Python. Label simulated results and real AWS records separately. Use a redacted report when showing previous runs.
+**Offline option** — Use the [comparison worksheet](../demo.md#compare-two-repairs-with-the-same-score) to ask a visitor why two different repairs earn the same score. Show local simulations and recorded AWS outcomes separately. Keep account details out of shared reports.
 
 ## Visual assets
 

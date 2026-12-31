@@ -2,26 +2,75 @@
 
 ## Unreleased
 
-- Compare a saved local grade with an independent replay using `python lab.py review report.json --compare`. Identify changed decisions even when the total stays the same.
+This checkout includes three local incidents. The [published alpha](docs/releases/v0.1.0-alpha.md) includes IAM and S3. Follow the documentation that comes with your copy.
 
-- Detect stale local grades across tabs and browser history. Keep the last snapshot labeled during connection loss and check again without resubmitting.
-
-- Label each practice step for assistive technology. Jump from a partial score to the first missed check and navigate the remaining items by keyboard.
+### Start a case
 
 - Point the quick start to all three incidents on main. Check the extracted app on loopback and explain how to recover from an unavailable port or workspace.
-- Recover interrupted local edits, recheck saved grades and replay new S3 JSON reports offline. Verify completed report downloads in every incident.
-
+- Run `python lab.py list` for launch commands and `python lab.py status` for saved scores and the first check to revisit. Use `--incidents --html` for a printable summary. Classic JSON and HTML formats still work.
+- Open **Practice guide** for a hint at the current step. Try an IAM grant, an S3 copy or a TRAIL prefix without submitting an answer. After a local pass, practice [explaining the evidence](docs/grading.md#practice-a-handoff).
+- Label each practice step for assistive technology. Jump from a partial score to the first missed check and navigate the remaining items by keyboard.
 - Share keyboard navigation across all three mobile menus. Keep focus inside the open menu, restore it on dismissal and leave the workspace usable after a resize.
-- Keep UI files together for each running server. A rebuild on disk takes effect on the next launch.
+- Fit the dashboard and worksheet controls on short presentation screens. Preserve focus when leaving a guide, restart dialog or S3 action.
 
-- Check the bundled UI against a temporary build and exercise all three incidents in Chromium in GitHub Actions. Contributors can run `npm run check:bundle` in `web/` without replacing the running lab.
+### Investigate and repair
 
-- Add [TRAIL-001](docs/trail-001.md), an offline audit investigation with rotating shifts, before-and-after replay, eight checks, saved history and exportable verification logs. Recalculate an exported grade with `python lab.py review`. Use `web --classic trail-001` for the original worksheet.
-
+- **IAM-001.** Navigate events with arrow keys, Home and End. Trace each duty through the remaining grants in Easy mode. Jump to a policy or role assignment. Print the access decisions and written handoff. Hard mode keeps decision details hidden until a pass.
 - Keep the IAM workflow on the current step until a restart has finished loading the next shift. Detect concurrent edits during the changeover.
+- **S3-003.** Distinguish selecting a source, serving the wrong copy and losing an original. Compare receipt fields with the actual dispatch read. Print the full version timeline and evidence status.
+- Add [TRAIL-001](docs/trail-001.md), an offline audit investigation with rotating shifts, before-and-after replay, eight checks, saved history and exportable verification logs. Recalculate an exported grade with `python lab.py review`. Use `web --classic trail-001` for the original worksheet.
+- Explain CloudTrail event types in TRAIL-001, highlight path differences, keep selected evidence visible across filters and let learners isolate changes in the replay. Each check rotates the verification records and explains scope errors. Download the report beside the score and replay both new and earlier reports offline.
+- Separate missing activity from extra collection in TRAIL. Handle pasted formatting marks without silently trimming a real space or changing a prefix. Print all six requests, including any hidden by a filter.
 
+### Compare grades and recover reports
+
+- Use **Compare saved reports** to review one download or compare two verified local grades. Check submitted answers alongside points, IAM grants, S3 reads and TRAIL coverage. A pair of equal scores can describe different service outcomes.
+- Compare a saved local grade with an independent replay using `python lab.py review report.json --compare`. Identify changed decisions even when the total stays the same.
+- Compare two downloaded local grades from the same shift with `python lab.py review after.json --against before.json`. Replay both reports before showing point changes, S3 original version IDs and dispatch reads, IAM access changes or TRAIL verification batches.
+- Compare with the preceding check in a local debrief. Use **Explain grade** in **Workspace history** to inspect and print one verified check from a current or earlier attempt. Download a replay copy after editing a draft or restarting a case. Local report filenames identify the attempt and score.
+- Use [`python lab.py reports`](docs/grading.md#recover-without-opening-the-lab) to recover verified grades without starting a server. If a draft is damaged, read earlier checks where the attempt and revision can still be established.
+- Download a progress summary without answers or workspace paths. The browser rechecks the visible counters and grades before saving. Earlier AWS verification is labeled separately.
+
+### Run a workshop
+
+- Open **Presenter notes and answers** in the local kit for a three-minute walkthrough. Packaging checks all three links and prints a separate one-page presenter PDF with answers.
 - Run `python lab.py demo` for a repeatable offline S3 investigation with temporary progress. Follow the [five-minute demo](docs/demo.md) through a partial repair, a full recovery and a loss of evidence.
+- Start every offline demo with the same first IAM, S3 and TRAIL cases. Try the two new presenter walkthroughs and compare the downloaded grades after switching cases.
+- Run `python lab.py demo --check` to rehearse grading, comparisons, downloads, reopening and repeated shifts on disposable local servers. **Repeat this shift** starts a new attempt with the same evidence.
+- Use [the offline worksheet](docs/demo-comparisons.html) without a server or scripts. Select a prediction and open its explanation. Print blank questions or presenter notes without the selections.
+- Run `python lab.py demo --worksheet` to start with six graded repairs. Compare each original pair and improve B. After a pass, move to the next unfinished incident or jump to the download button after three passes. Print all three cases with or without explanations, even after making more repairs.
+- Save all verified checks from active demo attempts in one ZIP. Review it on the dashboard or with `python lab.py review FILE.zip`. Compare the first and latest grades and the last two repairs. The latest check determines each verdict.
+- Continue from a verified JSON report or ZIP with [`demo --from-report`](docs/demo.md#continue-from-a-saved-report). A new temporary demo starts with the latest graded answers for each included incident. The download stays intact.
 - Keep demo notes and navigation separate from regular local practice, including when reusing a browser address.
+
+### Resume interrupted practice
+
+- Find browser backups on the incident dashboard. Local practice shows the port to reuse after a disconnect. Temporary demos explain how to recover in the same tab.
+- Reopen interrupted work after pressing Escape or choosing Review later. The browser keeps the pending backup until you resolve it or it expires.
+- Review changed fields before restoring an IAM or TRAIL draft. Retry a save from the original tab if browser storage is unavailable. For S3, compare the requested source with the saved version before retrying a copy.
+- Preserve unsent edits when a different workspace appears at the same address. Keep separate IAM notes for each workspace and recover individual notebook fields. Disputed drafts remain available for download.
+- Handle a tab closing during a response without reporting a false workspace failure. A completed grade remains available when the learner returns.
+- Detect stale local grades across tabs and browser history. Keep the last snapshot labeled during connection loss and check again without resubmitting.
+- Check saved answers and grading details after a restore, including when the total and revision stay the same. Keep selected history comparisons in view when another tab submits a grade.
+- Recover interrupted local edits, recheck saved grades and replay new S3 JSON reports offline. Verify completed report downloads in every incident.
+- Prevent offline review from scoring an interrupted browser backup against the default IAM shift. Explain which local report to choose for unfinished downloads, AWS snapshots, policies and audit logs.
+
+### Protect grading history
+
+- Keep local drafts accessible when a grade record is incomplete. Recheck the saved answers without resetting the incident or deleting its history.
+- Replay prior submissions before using saved breakdowns. Exclude invalid timestamps, incomplete IAM decisions and inconsistent points while preserving the original records. Cache recent verified results only for the exact saved inputs.
+- Preserve known gaps in S3 and TRAIL history. Advance the next audit batch after a lost summary. Use a fresh check when the latest grade is uncertain. Leave the other incident cards available if one attempt cannot be read.
+
+### Test and package a checkout
+
+- Try [twelve contributor examples](docs/contributing-a-check.md) and [50,016 scoring combinations](docs/grading.md#check-the-scoring-rules-offline) across the three incidents. The guide lists the inputs and limits of each set.
+- Keep UI files together for each running server. A rebuild on disk takes effect on the next launch.
+- Check the bundled page, scripts and styles before opening practice files. Keep the old page available during a rebuild and retry startup if the bundle changes.
+- Check the bundled UI against a temporary build and exercise all three incidents in Chromium in GitHub Actions. Contributors can run `npm run check:bundle` in `web/` without replacing the running lab.
+- Build a separate rehearsal ZIP with `python tools/package_release.py --snapshot`. Its filename identifies the commit or staged tree and keeps versioned release files separate.
+- Use [`--presenter`](docs/releasing.md#build-an-offline-presenter-kit) for an offline kit with a start page, source, two handouts and six fictional reports. Run `npm run guide` in `web/` to capture five screenshots and verify the teaching files.
+- Reject local grade files, browser traces, infrastructure backups and SQLite sidecars in source snapshots. Check renamed JSON reports as well as filenames.
+- Preserve non-ASCII text when redirecting HTML reports from older Windows PowerShell versions.
 - Resolve temporary directory aliases in the Windows workspace and concurrent editing tests.
 
 ## v0.1.0-alpha (pre-release)

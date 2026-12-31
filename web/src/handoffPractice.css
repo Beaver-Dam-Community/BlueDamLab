@@ -1,0 +1,91 @@
+.handoff-practice {
+  margin-block: 16px;
+  overflow-wrap: anywhere;
+}
+.handoff-practice summary {
+  padding: 15px 20px;
+  color: var(--green);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.handoff-practice summary span {
+  margin-inline-start: 10px;
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 14px;
+}
+.handoff-practice [role="region"] {
+  padding: 0 20px 5px;
+  max-width: 78ch;
+}
+.handoff-practice [role="region"] > p {
+  color: var(--muted);
+  margin-block: 0 16px;
+  font-size: 15px;
+}
+.handoff-practice fieldset {
+  border: none;
+  padding: 0 0 14px;
+  margin-top: 14px;
+}
+.handoff-practice fieldset:not(:last-child) {
+  border-bottom: 1px solid var(--line);
+}
+.handoff-practice legend {
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--ink);
+  padding: 0;
+  max-width: 100%;
+}
+.handoff-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.handoff-options label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  min-height: 44px;
+  font-weight: 550;
+  font-size: 14px;
+  cursor: pointer;
+  color: var(--ink);
+  border: 1px solid #b6cbc7;
+  border-radius: 8px;
+}
+.handoff-options label:has(:checked) {
+  background: #e5f3f1;
+  border-color: var(--green);
+}
+.handoff-options input {
+  margin: 0;
+  width: 17px;
+  height: 17px;
+  accent-color: var(--green);
+}
+.handoff-practice [role="status"] p {
+  margin: 10px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+@media (max-width: 600px) {
+  .handoff-practice summary {
+    padding: 13px 14px;
+  }
+  .handoff-practice summary span {
+    display: block;
+    margin: 2px 0 0 20px;
+  }
+  .handoff-practice [role="region"] {
+    padding-inline: 14px;
+  }
+  .handoff-options {
+    display: grid;
+    gap: 6px;
+  }
+}

@@ -79,6 +79,10 @@ class SharePolicyTest(unittest.TestCase):
                     capture_output=True, encoding="utf-8", check=False,
                 )
 
+            self.assertIn("classic worksheets", run().stdout)
+            self.assertIn("iam-001", run("list").stdout)
+            self.assertEqual(run("status", "--incidents").returncode, 2)
+            self.assertFalse((checkout / ".lab").exists())
             self.assertEqual(run("start", "share-001").returncode, 0)
             initial = run("grade", "share-001", "--json")
             self.assertEqual(initial.returncode, 1, initial.stderr)

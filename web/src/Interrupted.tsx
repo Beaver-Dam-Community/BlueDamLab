@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
-import { request, workspaceId } from './model'
-import { scopedKey, visitStorage } from './visitStorage'
+import { downloadJson } from './downloadJson'
+import { request, readLocalAttempt, sameJson, WorkspaceConflict, workspaceId, type LocalPath } from './model'
+import { DraftChanges, type AnswerLabels } from './DraftChanges'
+import { isDemo, scopedKey, visitStorage } from './visitStorage'
 
 type Scenario = 'iam-001' | 'trail-001' | 's3-003'
 type Version = { attempt: number; revision: number }
-type Task = { action: 'save'; draft: object } | { action: 'grade' } |
+type Task = { action: 'save'; draft: object } | { action: 'grade'; draft?: object } |
   { action: 'copy' | 'cite' | 'choose'; value: string; copyNumber?: number }
 type Backup = Version & Task & { time: number }
 
-const prefix = (scenario: Scenario, attempt: number) =>
-  scopedKey(['pending', workspaceId, scenario, attempt, ''].join('/'))
+const prefix = (scenario: Scenario, attempt: number, workspace = workspaceId) =>
+  scopedKey(['pending', workspace, scenario, attempt, ''].join('/'))
 
 // One writer per document. A queued save may finish after a newer edit.
 // Only the latest acknowledgement may remove that writer's backup.
@@ -50,29 +52,147 @@ export function confirmed(entry: typeof pending, saved: Version) {
   }
 }
 
-export function discardPending() {
-  if (pending) forget(pending.key)
-  pending = undefined
+const choices = {
+  retry: 'Connected. Your saved version is unchanged. Retry to save the answers in this tab.',
+  changed: 'The saved work changed. Download your draft before reloading. This tab cannot overwrite the newer work.',
+  saved: 'The saved answers already match this tab. You can reopen them without submitting again.',
+}
+
+function backedUp() {
+  try {
+    return !!pending && visitStorage().getItem(pending.key) === JSON.stringify(pending.task)
+  } catch {
+    return false
+  }
+}
+
+// On first load there is no in-memory draft to protect.
+export function WorkspaceUnavailable() {
+  return (
+    <main className="workspace-unavailable">
+      <h1>Workspace unavailable</h1>
+      <p role="alert">
+        Check that the local server is running and reload. If the problem continues,{' '}
+        {isDemo ? 'keep this demo running' : 'keep the original workspace'} and check the other incidents.
+      </p>
+      <div className="group">
+        <button className="secondary" onClick={() => location.reload()}>Reload</button>
+        <a tabIndex={0} href="/">All incidents</a>
+      </div>
+    </main>
+  )
+}
+
+// Check the original workspace before leaving a tab that may be the only
+// remaining copy of a draft. This GET never repeats the failed action.
+export function ReloadWorkspace({ path, beforeReload, className = 'link' }: {
+  path: LocalPath
+  beforeReload?: () => void
+  className?: string
+}) {
+  const [checking, wait] = useState(false)
+  const [message, explain] = useState('')
+  const [choice, offer] = useState<keyof typeof choices>()
+  const active = useRef<AbortController | null>(null)
+  useEffect(() => () => active.current?.abort(), [])
+
+  async function reload(action: 'review' | 'retry' | 'leave' | 'open') {
+    if (active.current) return
+    if (workspaceId) {
+      const controller = new AbortController()
+      active.current = controller
+      wait(true)
+      explain('')
+      const timer = window.setTimeout(() => controller.abort(), 5000)
+      try {
+        const current = await readLocalAttempt(path, controller.signal)
+        if (controller.signal.aborted) return
+        const entry = pending
+        if (action !== 'leave' && entry?.task.action === 'save' &&
+            (current.attempt !== entry.task.attempt || !backedUp())) {
+          const { attempt, revision, draft } = entry.task
+          const unchanged = current.attempt === attempt && current.revision === revision
+          const saved = current.attempt === attempt && sameJson(current.draft, draft)
+          if (saved && action === 'open') {
+            confirmed(entry, current)
+          } else if (!saved && unchanged && action === 'retry') {
+            const next = await request<Version>(path === 'incident' ? 'save' : 'trail',
+              { attempt, revision, action: 'save', draft }, controller.signal)
+            confirmed(entry, next)
+          } else {
+            offer(saved ? 'saved' : unchanged ? 'retry' : 'changed')
+            return
+          }
+        }
+      } catch (e) {
+        offer(undefined)
+        explain(e instanceof WorkspaceConflict && action === 'retry'
+          ? 'The saved attempt changed. Download your draft and check the connection again.'
+          : e instanceof WorkspaceConflict
+          ? isDemo
+            ? 'This is a different demo. Save any unsent answers before opening a new demo.'
+            : 'Different workspace. Restart the original workspace at this address, then try Reload again.'
+          : 'Still disconnected. This tab is still open. Check the local server and try Reload again.')
+        return
+      } finally {
+        window.clearTimeout(timer)
+        active.current = null
+        wait(false)
+      }
+    }
+    beforeReload?.()
+    location.reload()
+  }
+  return (
+    <>
+      {choice ? (
+        <div className="resume-choice">
+          <p>{choices[choice]}</p>
+          <div className="group">
+            {choice === 'retry' && (
+              <button className="secondary" disabled={checking} onClick={() => reload('retry')}>
+                Retry saving draft
+              </button>
+            )}
+            <button className="link" disabled={checking} onClick={() => reload(choice === 'saved' ? 'open' : 'leave')}>
+              {choice === 'saved' ? 'Open saved answers' : 'Reload without saving'}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button className={className} disabled={checking} onClick={() => reload('review')}>
+          {checking ? 'Checking connection…' : 'Reload'}
+        </button>
+      )}
+      {message && <small>{message}</small>}
+    </>
+  )
 }
 
 export function writeError(error: unknown) {
   if (!(error instanceof TypeError)) return error instanceof Error ? error.message : 'Could not save your work.'
-  try {
-    if (pending && visitStorage().getItem(pending.key)) {
-      return 'Connection interrupted. A browser backup is available. Reconnect to the same local server and reload to check what was saved.'
-    }
-  } catch {
-    // No backup can be confirmed.
+  if (backedUp()) {
+    if (isDemo) return 'Connection interrupted. Keep this demo running and reload this tab to review the backup. Stopping the demo discards progress.'
+    return 'Connection interrupted. A browser backup is available. Reload here when connected. If the server stopped, reopen the same workspace and add --port ' +
+      (location.port || '80') + ' to the launch command. Use this browser profile.'
   }
+  if (pending?.task.action === 'save')
+    return 'The last save could not be confirmed. No browser backup. Keep this tab open or download a copy.'
   return 'Connection interrupted. Check the server. Save a copy of any unsent answers before reloading.'
 }
 
-function backups(scenario: Scenario, attempt: number) {
-  if (!workspaceId) return []
+export function hasBackup(scenario: Scenario, attempt: number, workspace: string) {
+  // A dashboard refresh may point at another workspace on the same port.
+  // Inspect only the scope returned alongside these attempts, without deleting anything.
+  return backups(scenario, attempt, workspace, false).length > 0
+}
+
+function backups(scenario: Scenario, attempt: number, workspace = workspaceId, prune = true) {
+  if (!workspace) return []
   const found: NonNullable<typeof pending>[] = []
   try {
     const storage = visitStorage()
-    const start = prefix(scenario, attempt)
+    const start = prefix(scenario, attempt, workspace)
     for (const key of Object.keys(storage).filter(k => k.startsWith(start))) {
       // A rerender during this document's active write is not a recovery.
       if (key === pending?.key) continue
@@ -80,7 +200,7 @@ function backups(scenario: Scenario, attempt: number) {
         const task = JSON.parse(storage.getItem(key) || 'null')
         if (task?.attempt !== attempt || !Number.isSafeInteger(task.revision) || task.revision < 0 ||
             !Number.isSafeInteger(task.time) || Date.now() - task.time > 7 * 86400000) {
-          forget(key)
+          if (prune) forget(key)
           continue
         }
         if (task.action === 'grade' || (scenario === 's3-003'
@@ -89,7 +209,7 @@ function backups(scenario: Scenario, attempt: number) {
           found.push({ key, task })
         }
       } catch {
-        forget(key)
+        if (prune) forget(key)
       }
     }
   } catch {
@@ -98,33 +218,82 @@ function backups(scenario: Scenario, attempt: number) {
   return found.sort((a, b) => b.task.time - a.task.time)
 }
 
-type Props = {
+type Props = AnswerLabels & {
   scenario: Scenario
-  state: Version & { draft?: object; report: unknown; needsReview?: boolean; replay?: { copies: number[] } }
+  state: Version & {
+    draft?: object
+    report: unknown
+    needsReview?: boolean
+    replay?: { copies: number[]; event: string; choice: string }
+    observation?: { timeline: { id: string; matches: string | null }[] }
+  }
+  blocked: boolean
   viewGrade: () => void
+  reviewWork?: () => void
 }
 
-export function Interrupted({ scenario, state, viewGrade }: Props) {
+export function Interrupted({ scenario, state, blocked, viewGrade, reviewWork, file, causes }: Props) {
   const [entries, setEntries] = useState(() => backups(scenario, state.attempt))
   const [error, fail] = useState('')
   const [busy, lock] = useState(false)
+  const [deferred, defer] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
+  const later = useRef<HTMLButtonElement>(null)
+  const reopen = useRef<HTMLButtonElement>(null)
   const entry = entries[0]
   useEffect(() => {
-    if (entry) dialog.current?.showModal()
-  }, [entry])
+    if (!entry) return
+    if (deferred) reopen.current?.focus()
+    else {
+      dialog.current?.showModal()
+      later.current?.focus()
+    }
+  }, [entry, deferred])
   if (!entry) return state.needsReview ? (
-    <div role="alert" className="notice">
-      The saved grade could not be reproduced. Your work is still available. Run the check again for a current score.
+    <div role="alert" className="notice pending-review">
+      <span>The saved grade could not be reproduced. Review your saved work and check again for a current score.</span>
+      {reviewWork && (
+        <button className="secondary" disabled={blocked} onClick={reviewWork}>
+          {scenario === 'iam-001' ? 'Review saved policy' : scenario === 's3-003'
+            ? 'Review saved register' : 'Review saved selector'}
+        </button>
+      )}
     </div>
   ) : null
   const { task, key } = entry
   const same = state.revision === task.revision
-  const copied = task.action === 'copy' && task.copyNumber !== undefined &&
+  // Another tab can create exactly the expected number of copies. Compare
+  // the simulated bytes via the inventory rather than attributing the save.
+  const timeline = state.observation?.timeline
+  const found = task.action === 'copy' && task.copyNumber !== undefined &&
     state.revision === task.revision + 1 && state.replay?.copies.length === task.copyNumber
-  const graded = task.action === 'grade' && state.report != null && state.revision === task.revision + 1
-  const saved = task.action === 'save' && JSON.stringify(state.draft) === JSON.stringify(task.draft)
-  const retry = same && !saved && task.action !== 'grade'
+    ? timeline?.find(row => row.id === 'local-copy-' + task.copyNumber)
+    : undefined
+  const source = task.action === 'copy' ? timeline?.find(row => row.id === task.value) : undefined
+  const different = found?.matches && source?.matches && found.matches !== source.matches
+  const selected = (task.action === 'cite' && state.replay?.event === task.value) ||
+    (task.action === 'choose' && state.replay?.choice === task.value)
+  // IAM and TRAIL include answers in a grade request. A different writer can
+  // win the same revision, even with the same total score. S3 grades server state.
+  const draft = 'draft' in task && task.draft && typeof task.draft === 'object' ? task.draft : undefined
+  const unsaved = draft && !sameJson(state.draft, draft)
+  const differentGrade = task.action === 'grade' && unsaved && state.report != null && !same
+  const graded = task.action === 'grade' && !unsaved && state.report != null && state.revision === task.revision + 1
+  const saved = task.action === 'save' && !unsaved
+  const retry = !blocked && same && !saved && !selected && task.action !== 'grade'
+  if (deferred) return (
+    <div className="notice pending-review">
+      <span>{entries.length === 1 ? 'One backup is waiting for review.' : entries.length + ' backups are waiting for review.'}</span>
+      <button ref={reopen} className="secondary" disabled={blocked} onClick={() => defer(false)}>
+        Review interrupted work
+      </button>
+    </div>
+  )
+  function postpone() {
+    if (busy) return
+    dialog.current?.close()
+    defer(true)
+  }
   function dismiss() {
     forget(key)
     fail('')
@@ -150,42 +319,44 @@ export function Interrupted({ scenario, state, viewGrade }: Props) {
     }
   }
   function download() {
-    const link = document.createElement('a')
-    link.href = URL.createObjectURL(new Blob([JSON.stringify({ scenario, ...task }, null, 2)], { type: 'application/json' }))
-    link.download = scenario + '-interrupted-a' + task.attempt + '.json'
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(link.href), 10000)
+    downloadJson({ scenario, ...task }, scenario + '-interrupted-a' + task.attempt + '.json')
   }
   return (
-    <dialog ref={dialog} aria-labelledby="resume-title" onCancel={e => {
+    <dialog key={key} ref={dialog} aria-labelledby="resume-title" onCancel={e => {
       e.preventDefault()
-      if (!busy) dialog.current?.close()
+      postpone()
     }}>
-      <h2 id="resume-title">{graded ? 'Grade saved' : saved ? 'Draft saved' : copied ? 'New version found' : 'Interrupted work'}</h2>
+      <h2 id="resume-title">
+        {differentGrade ? 'Different answers graded' : graded ? 'Grade saved' : saved ? 'Draft saved' : selected ? 'Selection saved'
+          : different ? 'Different version found' : found ? 'New version found' : 'Interrupted work'}
+      </h2>
       <small>{scenario.toUpperCase()} · Attempt {task.attempt} · {new Date(task.time).toLocaleString()}</small>
       <p>
-        {graded ? 'The server recorded a grade. Review it without grading twice.'
-          : copied ? 'A new version is already present. Check the current register before making another copy.'
+        {differentGrade ? 'The saved grade belongs to different answers. Compare them with this browser backup before continuing.'
+          : graded ? 'The server recorded a grade. Review it without grading twice.'
+          : selected ? 'The saved selection already matches your request. No retry is needed.'
+          : different ? <>The new version <code>{found.id}</code> matches <code>local-{found.matches}</code>.
+            Its contents differ from your requested source. Review the current register before copying again.</>
+          : found ? <>A new version <code>{found.id}</code> is already present. {source?.matches && found.matches === source.matches &&
+            'Its contents match the requested source. '}Check the current register before making another copy.</>
           : saved ? 'Your saved answers already match the browser backup.'
           : !same ? 'The saved version changed. Check the current state before repeating any action. This backup cannot overwrite it.'
           : task.action === 'grade' ? 'No new grade was recorded. Review your answers and run the check again.'
           : task.action === 'save' ? 'The browser kept an unsaved draft. Restoring it replaces the saved answers and requires a new check.'
           : 'The server did not record this action. Retry it once or keep the saved version.'}
       </p>
-      {task.action === 'save' && !saved && (
-        <details>
-          <summary>Preview unsaved answers</summary>
-          <pre>{JSON.stringify(task.draft, null, 2)}</pre>
-        </details>
+      {unsaved && (
+        <DraftChanges saved={state.draft} backup={draft} file={file} causes={causes} />
       )}
       {'value' in task && <p>Requested action · {task.action} <code>{task.value}</code></p>}
-      {task.action === 'save' && !saved && <small>Keep saved version discards this browser backup.</small>}
+      {unsaved && <small>Keep saved version discards this browser backup.</small>}
       {error && <p role="alert">{error}</p>}
       <div className="group">
+        <button ref={later} className="secondary" disabled={busy} onClick={postpone}>Review later</button>
         <button className={graded ? 'primary' : 'secondary'} disabled={busy} onClick={dismiss}>
           {graded ? 'View saved grade' : 'Keep saved version'}
         </button>
-        {task.action === 'save' && !saved && <button className="secondary" onClick={download}>Download backup</button>}
+        {unsaved && <button className="secondary" onClick={download}>Download backup</button>}
         {retry && <button className="primary" disabled={busy} onClick={restore}>
           {task.action === 'save' ? 'Restore draft' : task.action === 'copy' ? 'Retry copy' : 'Retry selection'}
         </button>}

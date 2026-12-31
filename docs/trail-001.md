@@ -12,27 +12,31 @@ The dashboard also links to **TRAIL-001**. Use `python lab.py demo` to rehearse 
 
 ## Work the case
 
-1. **Briefing.** Read the audit lead's scope. The trail must capture configuration changes. For S3, only the approved production folder belongs in this review.
-2. **Evidence.** Inspect the delivered events, then filter the receipts by **Skipped**. Read the object path and time before selecting the first missing required record. Pick the cause that explains every gap. Original evidence stays fixed while you edit.
-3. **Selectors.** Review the management and object switches. Compare the literal ARN prefix with the approved folder. Replay updates automatically. The left side of each arrow shows original delivery. The right side shows what your draft would record. **Restore settings** restores the original selector and preserves your diagnosis.
-4. **Debrief.** Choose **Check coverage**. Python generates a separate verification batch with a different file and a new subfolder. Compare expected and observed delivery for each operation. Use **Review evidence** or **Review selectors** and repeat. The [eight checks](grading.md#trail-001) explain points gained or lost.
+Open **Practice guide** for a hint about the current step and a breakdown of the 100 points. In **Selectors**, expand **Try a sample prefix**. Predict how many files match `ready`, `ready/` and `ready/east/`, then compare the highlighted characters. These fictional files stay separate from your answers and score.
 
-![Local selector editor showing the effect of a draft on the original receipts](screenshots/trail-replay.png)
+1. **Briefing.** Read the audit lead's scope. In this exercise, a management event records a trail configuration change. A data event records an object read or write. Only the approved production folder belongs in the S3 review.
+2. **Evidence.** Inspect the delivered events, then filter by **Skipped**. Highlighted text marks the matching folder or the part of the name that differs. Read the path and time before selecting the first missing required record. If a filter hides your choice, **Show selected record** restores the full list and focuses that receipt. Pick the cause that explains every gap.
+3. **Selectors.** Predict which receipts will change before editing. Each arrow compares the original delivery with the draft. Choose **Changes only** to inspect newly included and newly excluded events. An extra record can belong to another team. **Restore settings** preserves your diagnosis. If pasted text contains hidden formatting such as a zero-width space, the editor removes it and shows a notice. Check the visible prefix. Ordinary spaces, letter case, asterisks and slashes still count literally.
+4. **Debrief.** Choose **Check coverage**. Every check uses six operations with fresh IDs and filenames. The review subfolder and operation order rotate while the original receipts stay fixed. Compare **Required activity** with **Outside scope**. A complete set of required events can still include an unrelated record. Choose **Mismatches only** to isolate missed or extra events. Printing includes all six records. Use **Review evidence** or **Review selectors** to retry. The [eight checks](grading.md#trail-001) explain points gained or lost.
+
+![Selector replay showing the archivist’s read recorded because the draft prefix lacks a trailing slash](screenshots/trail-replay.png)
 
 ## Review the handoff
 
-**Download report** saves your findings, selector, original receipts, preview, verification results and score history as JSON. **Verify a downloaded report** compares the exact download with the current grade in your browser. **Export log** saves only delivered verification events as JSON Lines. An empty log is possible. **Print report** opens the browser print dialog.
+Choose **Download report** next to the score to save your findings, selector, original receipts, preview, verification results and score history as JSON. **Verify a downloaded report** compares the exact download with the current grade in your browser. **Export log** saves only delivered verification events as JSON Lines. An empty log is possible. **Print report** includes all six verification requests, even with **Mismatches only** selected. The lab knows which requests it generated. In an investigation, a log alone cannot establish which requests were never recorded.
+
+To compare two checks, match each actor and operation across the two batches. For example, the Archivist and Reviewer both use `GetObject`. One reads an excluded archive and the other reads a required production key. Their order, event IDs and object names can change.
 
 To recalculate a JSON report, replace the example path with your filename.
 
 ```console
-python lab.py review trail-001-local-report-a1-g1.json
-python lab.py review trail-001-local-report-a1-g1.json --json
+python lab.py review trail-001-local-report-a1-g1-score70.json
+python lab.py review trail-001-local-report-a1-g1-score70.json --compare
 ```
 
-The CLI reconstructs the shift from its seed and grades the draft again. It ignores stored points. Exit codes are 0 for a pass, 1 for a partial repair and 2 for invalid input. This is a reproducibility check. It cannot authenticate the file's origin or establish what happened in a real account.
+The CLI reconstructs the shift from its seed and the verification batch number. It calculates the grade independently of the saved points. Earlier reports without a batch number use the original records and explanations. With `--compare`, exit codes are 0 for a matching pass, 1 for a matching partial repair, 2 for invalid input and 3 for a mismatch. This check cannot authenticate the file's origin or establish what happened in a real account.
 
-**Restart lab** opens a new attempt with a different fault. Export first. Earlier attempts stay in the regular database. If another tab saves first, download the unsaved draft before reloading the current one. Returning to the same browser address restores the last step when storage is available.
+**Restart lab** opens a new attempt. Choose **New shift** for a different fault or **Repeat this shift** to practice with the same receipts, initial selectors and first verification batch. Export first. Earlier attempts stay in the regular database. If another tab saves first, download the unsaved draft before reloading the current one. Returning to the same browser address restores the last step when storage is available.
 
 <details>
 <summary>Facilitator walkthrough · repeatable demo shift</summary>

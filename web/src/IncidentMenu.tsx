@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { Menu } from 'lucide-react'
 import { Brand } from './Brand'
 
@@ -53,7 +53,12 @@ export function useIncidentMenu() {
   function showDialog(dialog: HTMLDialogElement | null) {
     // Give the modal a visible return target when its original button is about to disappear.
     if (open) dismiss()
-    requestAnimationFrame(() => dialog?.showModal())
+    requestAnimationFrame(() => {
+      dialog?.showModal()
+      // A dialog's toggle event may be delayed or absent on reopen. Reset
+      // the scrollable guide after layout so the current tip is in view.
+      dialog?.querySelector('[data-scroll-start]')?.scrollTo({ top: 0, behavior: 'instant' })
+    })
   }
 
   const button = (
@@ -70,7 +75,19 @@ export function useIncidentMenu() {
     </button>
   )
 
-  return { open, panel, button, dismiss, goToStep, showDialog }
+  function dialogButton(launch: () => void) {
+    return {
+      'aria-haspopup': 'dialog' as const,
+      onClick(event: MouseEvent<HTMLButtonElement>) {
+        // WebKit may leave focus on the page after a pointer click. A
+        // desktop dialog should return to its opener. Mobile uses dismiss().
+        if (!open) event.currentTarget.focus({ preventScroll: true })
+        launch()
+      },
+    }
+  }
+
+  return { open, panel, button, dismiss, goToStep, showDialog, dialogButton }
 }
 
 export function IncidentMenu({
@@ -101,7 +118,8 @@ export function IncidentMenu({
 
   return (
     <>
-      <a className="skip" href="#main" inert={menu.open}>
+      {/* Include this shortcut even when the browser skips links during Tab navigation. */}
+      <a className="skip" href="#main" tabIndex={0} inert={menu.open}>
         Skip to case
       </a>
       {menu.open && <div className="backdrop" aria-hidden="true" onClick={menu.dismiss} />}

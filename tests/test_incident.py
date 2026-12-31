@@ -6,7 +6,7 @@ import sqlite3
 import tempfile
 import threading
 import unittest
-from contextlib import redirect_stdout
+from contextlib import closing, redirect_stdout
 from http.client import HTTPConnection
 from pathlib import Path
 from unittest.mock import patch
@@ -179,6 +179,36 @@ class IncidentWorkspace(unittest.TestCase):
         del iam["console"]
         self.assertEqual(dashboard(iam, s3, True)["iam"]["mode"], "verify")
 
+    def test_incomplete_bundle_is_reported_before_opening_practice(self):
+        static = self.root / "incomplete"
+        static.mkdir()
+        assets = static / "assets"
+        assets.mkdir()
+        files = {
+            static / "index.html": b'<link href="/assets/ui.css"><script src="/assets/ui.js"></script>',
+            assets / "ui.css": b'body{margin:0}',
+            assets / "ui.js": b'console.log("demo")',
+        }
+        for path, data in files.items():
+            path.write_bytes(data)
+        workspace = self.root / "unused"
+        with patch("incident.server.STATIC", static):
+            for path, data in files.items():
+                for missing in (True, False):
+                    with self.subTest(path=path.name, missing=missing):
+                        if missing:
+                            path.unlink()
+                        else:
+                            path.write_bytes(b"")
+                        try:
+                            with self.assertRaisesRegex(ValueError, "Extract a complete") as error:
+                                with make_server(workspace):
+                                    self.fail("An incomplete interface should not launch")
+                            self.assertIn(path.name, str(error.exception))
+                            self.assertFalse(workspace.exists())
+                        finally:
+                            path.write_bytes(data)
+
     def test_browser_rebuild_keeps_the_running_servers_bundle_together(self):
         static = self.root / "static"
         static.mkdir()
@@ -239,7 +269,7 @@ class IncidentWorkspace(unittest.TestCase):
         request("/api/dashboard", 403, Host="example.invalid")
         before = json.loads(request("/api/dashboard", 200))
         self.assertFalse(before["iam"]["edited"])
-        self.assertEqual(before["s3"], dict(mode="local", phase="local", attempt=1, edited=False,
+        self.assertEqual(before["s3"], dict(mode="local", phase="local", attempt=1, revision=0, edited=False,
                                             recheck=False, score=None))
         request("/api/incident", 403, Host="example.invalid")
         state = json.loads(request("/api/incident", 200))["state"]
@@ -252,3 +282,38 @@ class IncidentWorkspace(unittest.TestCase):
         self.assertEqual(after["iam"]["score"], 25)
         self.assertEqual(after["s3"], before["s3"])
         request("/api/save", 409, state)
+
+        # The comparison endpoint is stateless, even for two large reports.
+        download = dict(scenario="iam-001", seed=state["seed"], draft=state["draft"], report=report)
+        raw = json.dumps(download)
+        with closing(HTTPConnection(host, timeout=5)) as client:
+            client.request("GET", "/api/dashboard")
+            reply = client.getresponse()
+            scope = {"X-Lab-Workspace": reply.getheader("X-Lab-Workspace")}
+            reply.read()
+        single = {"report": raw}
+        request("/api/review", 403, single)
+        request("/api/review", 403, single, Origin="https://example.invalid", **scope)
+        request("/api/review", 409, single, **{"X-Lab-Workspace": "other"})
+        for invalid in ([], {}, dict(single, extra=1), {"report": " " * 262145}, {"report": download},
+                        {"report": "文" * 100000}, {"report": '{"seed":0,' + raw[1:]},
+                        {"report": json.dumps(dict(download, mode="aws"))}):
+            request("/api/review", 400, invalid, **scope)
+        single = json.loads(request("/api/review", 200, {"report": raw + " " * 40000}, **scope))
+        self.assertEqual(single["score"], 25)
+        self.assertTrue(single["comparison"]["matches"])
+        self.assertNotIn("draft", single)
+        pair = dict(baseline=raw, current=raw + " " * 33000)
+        request("/api/compare", 403, pair, Origin="https://example.invalid")
+        request("/api/compare", 409, pair, **{"X-Lab-Workspace": "different"})
+        result = json.loads(request("/api/compare", 200, pair))
+        self.assertEqual(result["changes"], [])
+        self.assertEqual(result["after"], 25)
+        altered = json.dumps(dict(download, report=dict(report, score=100)))
+        mismatch = json.loads(request("/api/compare", 200, dict(pair, baseline=altered)))
+        self.assertEqual(mismatch, {"status": "mismatch", "differences": {"baseline": ["score"]}})
+        for invalid in ([], {}, dict(pair, current=download), dict(pair, current=" " * 262145),
+                        dict(pair, current=json.dumps(dict(download, mode="aws"))),
+                        dict(pair, current='{"seed":0,' + raw[1:])):
+            request("/api/compare", 400, invalid)
+        self.assertEqual(json.loads(request("/api/dashboard", 200)), after)

@@ -5,8 +5,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc --noEmit && vite build",
-    "check:bundle": "tsc --noEmit && node check-bundle.mjs",
+    "build": "tsc --noEmit && node check-bundle.mjs --write",
+    "check:bundle": "tsc --noEmit && node --test bundle.test.mjs && node check-bundle.mjs",
+    "guide": "npm run check:bundle && node capture-guide.mjs",
     "test": "playwright test"
   },
   "dependencies": {

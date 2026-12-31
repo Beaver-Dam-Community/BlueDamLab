@@ -5,7 +5,7 @@
   "date": "2026-11-18",
   "reported": "08:54 UTC",
   "team": "Release operations",
-  "brief": "At 08:54, the access team flagged a second save to the register. The 09:00 release is on hold. Reconstruct the shift, identify any work outside the approved handover and restore the two desks without stopping publication.",
+  "brief": "A second save to the register put the 09:00 release on hold. Trace the change and restore each desk’s approved duties so publication can resume.",
   "handover": {
     "id": "CHG-718",
     "window": "07:30 – 08:30 UTC",

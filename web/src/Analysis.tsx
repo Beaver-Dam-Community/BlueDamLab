@@ -111,7 +111,7 @@ export function Analysis({ file, report, state }: { file: CaseFile; report: Repo
         {scope}
       </p>
       <div className="handoff">
-        <label>
+        <label className="no-print">
           Handoff to the release lead
           <textarea
             value={visit.handoff}
@@ -120,13 +120,25 @@ export function Analysis({ file, report, state }: { file: CaseFile; report: Repo
             placeholder="What can resume? What should the next shift verify?"
           />
         </label>
-        <small>Included in the Markdown download. Nothing is sent automatically.</small>
+        <small className="no-print">Included in the Markdown download and printout. Nothing is sent automatically.</small>
+        {visit.handoff.trim() && (
+          <div className="paper-only">
+            <h3>Handoff to the release lead</h3>
+            <p className="paper-note">{visit.handoff.trim()}</p>
+          </div>
+        )}
         <h3>Response retrospective</h3>
         <p>
-          {route} · {state.history.length} checks
+          {route} · {state.history.length} {state.history.length === 1 ? 'check' : 'checks'}
         </p>
         <p>{retrospective}</p>
-        <label>
+        {visit.reflection.trim() && (
+          <div className="paper-only">
+            <h3>What to check earlier next time</h3>
+            <p className="paper-note">{visit.reflection.trim()}</p>
+          </div>
+        )}
+        <label className="no-print">
           What would you check earlier next time?
           <textarea
             value={visit.reflection}

@@ -1,21 +1,44 @@
 # Development plan
 
-BlueDamLab is a personal project for people who operate cloud services. Each exercise starts with a request from someone who depends on the service. The learner edits a configuration and checks whether the unwanted access is blocked and the requested work still succeeds.
+BlueDamLab is a solo practice tool for cloud defenders. Each incident starts with someone who needs a service to keep working. The learner has to explain both the problem and the evidence that a repair preserved normal work.
 
 ## Current milestone
 
-Support three independent investigations in [IAM-001](iam-001.md), [S3-003](s3-003.md) and [TRAIL-001](trail-001.md). The local workspace connects the original duty evaluator to a five-step investigation. See the [architecture and verification commands](architecture.md).
+A learner should be able to investigate, repair and check all three incidents offline, then explain the result to someone else. Start with [local practice](../README.md#quick-start). For a repeatable review, use [the same-score worksheet](demo.md#compare-two-repairs-with-the-same-score).
 
-| Acceptance check | Evidence |
-|---|---|
-| Learners can remediate through the AWS console | On an isolated training stack, load policy links, edit the shared policy in IAM, detach a desk on Entities attached, regrade each change, verify four required operations and two denials, and check cleanup. |
-| A first-time learner can work offline | A clean checkout opens the bundled interface with Python. |
-| The report explains partial repairs | A shared-policy edit can leave a second grant. A blanket removal interrupts real work. Both receive partial credit. |
-| Findings and remediation stay independent | Changing the policy leaves the original event and grant sources intact. |
-| A learner can resume safely | Reload, concurrent tabs, restart and export are covered by browser tests. |
-| The result is reproducible | The CLI recalculates a browser report using the same Python grader. |
+| Incident | Question to ask before grading | What to look for after grading |
+| --- | --- | --- |
+| [S3-003](s3-003.md) | If both copies earn 60, which field still disagrees with the signed receipt in each one? | Match the new current version to the receipt, verify every original ID and confirm the dispatch reader gets the approved file. |
+| [IAM-001](iam-001.md) | If both repairs earn 80, which policy still gives the release operator an extra write? | Trace each remaining grant to a desk and check both blocked writes and all four legitimate duties. |
+| [TRAIL-001](trail-001.md) | If both selectors earn 50, which writer is missing from each batch? | Match receipts by actor and operation, check the production boundary and account for future keys. |
 
-Next, observe a solo learner completing the case without the walkthrough. Check whether they can explain which permission survived the partial repair, why two writes target different objects and why the shift log alone is insufficient. Use that feedback before adding another core incident.
+### How to review a change
+
+Choose the smallest relevant rehearsal, then run the [full local checks](../CONTRIBUTING.md#run-the-checks) before distributing a build. The examples below use fictional evidence.
+
+| Change | Rehearsal | Expected result |
+| --- | --- | --- |
+| First launch or packaging | Run `python lab.py demo --check` in a fresh [snapshot](releasing.md#rehearse-locally). | The bundled pages load and all three local graders agree with their saved reports. The rehearsal leaves no practice folder. |
+| Grading logic | Run the [contributor examples](contributing-a-check.md) and [scoring matrices](grading.md#check-the-scoring-rules-offline). | A legitimate repair passes, a partial fix loses the appropriate points and a broken service stays visible in the result. |
+| Explanation or comparison | Run `python lab.py demo --worksheet`. Predict an outcome, compare A with B and improve B. | The new check can reach 100. **Original A and B** still explains the equal scores. The prediction never changes the grade. |
+| Recovery or storage | Use a disposable workspace. [Interrupt a save](../README.md#resume-interrupted-local-practice), then reopen the same address. | Review the pending edit before applying it. A different workspace at that address cannot take over the pending edit. |
+| Report format | [Compare two downloads](grading.md#compare-downloaded-files), then [reopen one](demo.md#continue-from-a-saved-report) in a fresh demo. | Current scoring rules reproduce the evidence and totals, or explain a mismatch. The original download remains untouched. |
+| Demo save and resume | [Reopen a worksheet ZIP](demo.md#continue-from-a-demo-zip) after closing the original demo. | Each case starts with one check for B. A new repair compares against B. Replaying the original ZIP still gives the original six grades. |
+| Keyboard or mobile navigation | From `web/`, run `npm test -- tests/keyboard.spec.ts` after the [frontend setup](architecture.md#rebuild-and-test). | A learner using the keyboard can finish each case on a narrow screen and download a report that replays successfully. |
+
+### Next learner review
+
+Ask a first-time visitor to work without the walkthrough. Watch where they stop, which piece of evidence they cite and how they verify the service still works. Ask them to explain two equal grades in their own words, then recover a missed download from [workspace history](grading.md#recover-a-missed-download). Record the confusing step and the expected outcome using fictional labels only.
+
+### Candidate incidents
+
+These are proposals for future local practice. The current dashboard contains the three incidents above. Before adding another case, [describe a distinct decision](../CONTRIBUTING.md#propose-a-new-incident) and show how an offline check can distinguish a partial repair from a working one.
+
+| Topic | Possible decision | Service outcome to preserve |
+| --- | --- | --- |
+| KMS | Narrow which workload can use a training key. | The approved recovery job can still read a synthetic backup. |
+| VPC | Restrict a service's network access to the intended callers. | Required application traffic and health checks still succeed. |
+| GuardDuty | Decide which fictional finding needs follow-up and what evidence would justify closing it. | An unrelated routine job continues and a recurring finding remains visible for review. |
 
 ## S3-003 · Register recovery
 

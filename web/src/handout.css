@@ -1,0 +1,180 @@
+.dashboard-context:has(.handout-link) {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+.handout-link {
+  color: var(--pine);
+  text-underline-offset: 3px;
+  padding-block: 8px;
+}
+.handout-footer {
+  border-top: 1px solid var(--line);
+  margin-top: 22px;
+  padding-top: 12px;
+  font-size: 14px;
+}
+.handout-footer a {
+  color: var(--pine);
+  text-underline-offset: 2px;
+}
+.handout main {
+  max-width: 850px;
+}
+.handout-controls,
+.handout-controls label,
+.handout-id {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.handout-controls label {
+  cursor: pointer;
+  min-height: 44px;
+}
+.handout-controls input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--pine);
+}
+.handout article {
+  margin-top: 22px;
+  padding: clamp(14px, 4vw, 36px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+  overflow-wrap: anywhere;
+}
+.handout-id {
+  padding-bottom: 10px;
+  border-bottom: 2px solid var(--pine);
+  color: var(--pine);
+  font-size: 14px;
+}
+.handout h2 {
+  margin-block: 14px 6px;
+  font-size: 26px;
+}
+.handout h3 {
+  margin-block: 20px 6px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.handout .worksheet-question,
+.handout .worksheet-paper {
+  display: block;
+  margin-top: 18px;
+}
+.handout .worksheet-paper td span,
+.handout .worksheet-paper caption span {
+  display: none;
+}
+.handout .worksheet-paper caption {
+  text-align: left;
+  font-weight: 650;
+  padding-bottom: 6px;
+}
+.handout .worksheet-paper td {
+  white-space: pre-line;
+}
+.handout .worksheet-paper p {
+  font-weight: 650;
+  margin-block: 10px 6px;
+}
+.handout ol {
+  padding-left: 24px;
+}
+.handout li {
+  padding: 3px;
+}
+.handout-lines {
+  border-block: 1px solid var(--line);
+  margin-top: 38px;
+  height: 68px;
+}
+.handout-lines::before {
+  display: block;
+  content: '';
+  border-bottom: 1px solid var(--line);
+  height: 50%;
+}
+@media screen and (max-width: 550px) {
+  .handout .worksheet-wide td span {
+    display: block;
+  }
+  .handout .all-incidents {
+    font-size: 13px;
+    padding-inline: 0;
+    gap: 5px;
+  }
+  .handout .all-incidents svg {
+    width: 15px;
+  }
+  .handout h2 {
+    font-size: 22px;
+  }
+}
+@media print {
+  .dashboard.handout,
+  .dashboard.handout main,
+  .dashboard.handout .pair-result {
+    background: white;
+    width: 100%;
+    max-width: none;
+    padding: 0;
+    margin: 0;
+    min-height: 0;
+    font-size: 10.5pt;
+    line-height: 1.35;
+  }
+  .handout article {
+    padding: 9mm 11mm;
+    margin: 0;
+    border: none;
+    border-radius: 0;
+  }
+  .handout article + article {
+    break-before: page;
+  }
+  .handout-footer {
+    margin-top: 14pt;
+    padding-top: 8pt;
+    font-size: 9.5pt;
+    line-height: 1.5;
+    break-inside: avoid;
+  }
+  .handout h2 {
+    font-size: 18pt;
+    margin: 10pt 0 4pt;
+  }
+  .handout h3 {
+    font-size: 11pt;
+    margin: 12pt 0 4pt;
+  }
+  .handout .worksheet-paper {
+    margin-block: 6pt;
+  }
+  .handout .pair-verdict {
+    display: none;
+  }
+  .handout .pair-title {
+    margin-top: 6pt;
+  }
+  .handout .pair-edits {
+    margin-block: 8pt;
+  }
+  .handout .pair-grant,
+  .handout .pair-result > small {
+    margin-top: 6pt;
+    padding-top: 4pt;
+  }
+  .handout-lines {
+    margin-top: 12mm;
+    height: 24mm;
+    border-color: #93a6a4;
+  }
+  .handout-lines::before {
+    border-color: #93a6a4;
+  }
+}

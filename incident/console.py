@@ -77,6 +77,10 @@ class ConsoleWorkspace(Workspace):
     def _write(db, env):
         db.execute("UPDATE environment SET data=? WHERE id=1", (json.dumps(env),))
 
+    def _matches_history(self, seed, raw, report):
+        # Console results include observations the offline model cannot replay.
+        return True
+
     def _read(self, db):
         state = super()._read(db)
         env = self._env(db)

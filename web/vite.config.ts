@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite'
 
 export default defineConfig({
-  build: { outDir: '../incident/static', emptyOutDir: true },
+  // Only npm run build publishes to the shared lab. Plain Vite builds stay in web/dist.
+  build: { outDir: 'dist' },
 })

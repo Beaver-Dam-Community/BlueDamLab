@@ -1,8 +1,9 @@
 import { test, expect } from '@playwright/test'
+import { guideImage } from './guide'
 import { readFileSync } from 'node:fs'
 import type { Session } from '../src/Recovery'
 
-test('Investigate, recover, retain the evidence, export and start a new register', async ({ page }) => {
+test('Investigate, recover, retain the evidence, export and start a new register', { tag: '@guide' }, async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   const b = (name: string) => page.getByRole('button', { name, exact: true })
@@ -29,16 +30,36 @@ test('Investigate, recover, retain the evidence, export and start a new register
   )!
   const event = incident.events.find((e) => e[3] === 'register.json' && e[1].slice(0, 5) > incident.signed)!
   await expect(page.locator('.rr-receipt')).toContainText(incident.signed)
-  await page.getByRole('button', { name: new RegExp(event[0]) }).click()
-  await page.getByRole('button', { name: new RegExp('^' + source.ref) }).click()
+  const evidence = page.getByRole('button', { name: new RegExp(event[0]) })
+  const revision = page.getByRole('button', { name: new RegExp('^' + source.ref) })
+  for (const button of [evidence, revision]) {
+    await button.press('Enter')
+    await expect(button).toHaveAttribute('aria-pressed', 'true')
+    await expect(button).toBeFocused()
+  }
   await widths('evidence')
   await b('Open recovery').click()
   await widths('bucket')
   await b('Check recovery').click()
   await expect(page.locator('.rr-result')).toContainText('50 / 100')
+  await expect(page.locator('.rr-lessons')).toContainText('Make a new current version')
   const main = page.getByRole('main', { name: 'S3-003 · Debrief' })
   await expect(main).toBeFocused()
   await expect(main).toHaveAccessibleDescription('Local score 50 out of 100. 3 checks need review.')
+  const graded: Session = await (await page.request.get('/api/recovery')).json()
+  const checks = graded.report!.checks
+  expect(checks).toHaveLength(7)
+  const max = Object.fromEntries(checks.map(check => [check.name, check.max]))
+  await b('Practice guide').click()
+  const help = page.getByRole('dialog', { name: 'S3 recovery guide' })
+  await expect(help.locator('dt')).toHaveText(['Findings', 'Recovery', 'Preservation', 'Service'])
+  await expect(help.locator('dt + dd')).toHaveText([
+    max['Incident evidence'] + max['Recovery source'] + ' points',
+    max['Approved contents'] + max['New current version'] + ' points',
+    max['Evidence intact'] + ' points',
+    max['Neighboring object'] + max['Dispatch reader'] + ' points',
+  ])
+  await b('Back to case').click()
   await b('Review 3 checks').press('Enter')
   await expect(page.getByRole('group', { name: 'Approved contents, 0 of 30 points' })).toBeFocused()
   await page.keyboard.press('Tab')
@@ -50,9 +71,17 @@ test('Investigate, recover, retain the evidence, export and start a new register
   await b('Copy ' + original.version + ' as current').click()
   await b('Check recovery').click()
   await expect(page.locator('.rr-result')).toContainText('60 / 100')
+  await expect(page.locator('.rr-lessons')).toContainText('Check the contents of the copy')
   await b('Review recovery').click()
-  await b('Copy ' + source.version + ' as current').click()
+  await b('Remove local-copy-1').click()
+  await expect(page.getByRole('dialog')).toContainText('simulated copy')
+  await expect(page.getByRole('dialog')).toContainText('current version')
+  await b('Cancel').click()
+  const copy = b('Copy ' + source.version + ' as current')
+  await copy.press('Enter')
   await expect(page.getByText('local-copy-2', { exact: true })).toBeVisible()
+  await expect(page.locator('.rr-copy-notice')).toContainText('Copied ' + source.version + ' to local-copy-2')
+  await expect(copy).toBeFocused()
   await page.reload()
   await expect(page.locator('.rr-summary')).toContainText(source.ref)
   await b('Check recovery').click()
@@ -72,7 +101,23 @@ test('Investigate, recover, retain the evidence, export and start a new register
   if (changes.length === 2) await expect(page.locator('.rr-lessons')).toContainText('It kept the incorrect')
   await expect(page.getByText('What happened and how to prevent it')).toBeVisible()
   await expect(b('Refresh AWS state')).toHaveCount(0)
+  const print = b('Print report')
+  await page.evaluate(() => { window.print = () => { document.body.dataset.printed = 'yes' } })
+  await print.press('Enter')
+  await expect(page.locator('body')).toHaveAttribute('data-printed', 'yes')
+  await page.emulateMedia({ media: 'print' })
+  await expect(page.locator('.paper-id')).toContainText('S3-003')
+  await expect(page.locator('.paper-id')).toContainText('Check 3')
+  await expect(page.locator('.rr-change')).toBeVisible()
+  await expect(page.locator('.rr-track')).toHaveCSS('max-height', 'none')
+  await expect(page.locator('.rr-track')).toHaveCSS('overflow', 'visible')
+  await expect(page.locator('.rr-history')).toContainText('50 → 60 → 100')
+  await expect(print).toBeHidden()
+  if (process.env.CDL_SCREENSHOTS) await page.pdf({ path: '../dist/s3-debrief.pdf', format: 'A4' })
+  await page.emulateMedia({ media: 'screen' })
+  await expect(print).toBeVisible()
   await widths('score')
+  await guideImage(page, 's3-debrief', { height: 1200, include: page.locator('.rr-decisions > div') })
   if (process.env.CDL_SCREENSHOTS) {
     await page.setViewportSize({ width: 1440, height: 1080 })
     await page.evaluate(() => window.scrollTo(0, 0))
@@ -84,6 +129,7 @@ test('Investigate, recover, retain the evidence, export and start a new register
   expect(JSON.parse(readFileSync(await (await download).path(), 'utf8')).report.score).toBe(100)
   await b('Review recovery').click()
   await b('Remove ' + original.version).click()
+  await expect(page.getByRole('dialog')).toContainText('is an original')
   await b('Cancel').click()
   await expect(b('Remove ' + original.version)).toBeVisible()
   await b('Remove ' + original.version).click()
@@ -92,6 +138,9 @@ test('Investigate, recover, retain the evidence, export and start a new register
   await expect(page.locator('.rr-result')).toContainText('80 / 100')
   await expect(page.locator('.rr-loss')).toContainText('Evidence intact')
   await expect(page.locator('.rr-loss .rr-points')).toHaveText('20 → 0 pts')
+  await expect(page.locator('.rr-lessons')).toContainText('Dispatch can read the approved register')
+  await expect(page.locator('.rr-lessons')).toContainText(original.version)
+  await expect(page.locator('.rr-lessons')).toContainText('Compare saved reports')
   await b('Restart lab').click()
   await b('Start new attempt').click()
   await expect(page.getByRole('heading', { name: 'The Last Approved Register' })).toBeVisible()
@@ -115,6 +164,13 @@ test('Live recovery routes edits to the bucket and shows cleanup separately', as
   })
   await page.goto('/s3-003')
   await page.getByRole('button', { name: 'Recovery', exact: true }).click()
+  await page.getByRole('button', { name: 'Practice guide' }).click()
+  const help = page.getByRole('dialog', { name: 'S3 recovery guide' })
+  await expect(help).toContainText('training bucket')
+  await expect(help).toContainText('End lab')
+  await expect(help).not.toContainText('Copy as current')
+  await expect(help).not.toContainText('Try a sample copy')
+  await page.keyboard.press('Escape')
   const bucketLink = page.getByRole('link', { name: 'Open S3 versions', exact: true })
   await expect(bucketLink).toHaveAttribute(
     'href',

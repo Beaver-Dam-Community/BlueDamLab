@@ -1,6 +1,8 @@
-import { isDemo, scopedKey, visitStorage } from './visitStorage'
-import { useEffect, useRef, useState } from 'react'
-import { checkpoint, confirmed, Interrupted, writeError } from './Interrupted'
+import { initialStep, isDemo, workspaceKey, visitStorage } from './visitStorage'
+import { ReopenedReport } from './ReopenedReport'
+import { RestartChoice, restartNotice } from './RestartChoice'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { checkpoint, confirmed, Interrupted, ReloadWorkspace, WorkspaceUnavailable, writeError } from './Interrupted'
 import {
   ArrowRight,
   BookOpen,
@@ -15,6 +17,7 @@ import {
   RotateCcw,
   CheckCircle2,
   CircleAlert,
+  CircleHelp,
   ReceiptText,
   History,
   LockKeyhole,
@@ -22,14 +25,18 @@ import {
   Copy,
 } from 'lucide-react'
 import { IncidentMenu, useIncidentMenu } from './IncidentMenu'
+import { CheckChanges } from './CheckChanges'
+import { HandoffPractice } from './HandoffPractice'
 import { GradeReview, reviewItem, stepLabel } from './GradeReview'
 import { useGradeWatch } from './GradeWatch'
 import { request } from './model'
 import { changedSinceGrade, RecoveryReview, RecoveryLessons, type Inventory } from './RecoveryReview'
 import { ConsoleRecovery, SetupTimer, EndLab, ResumeGuide, useSetupSeconds } from './RecoveryConsole'
+import { RecoveryGuide } from './RecoveryGuide'
 import { IncidentTimeline, fields as cols } from './IncidentTimeline'
 import { ReportDownload, ExportStatus, useReportExport, type Export } from './RecoveryExport'
 import type { Format } from './recoveryReport'
+import { historyWarning, lastCheck, scoreLine, type ScoreRecord } from './scoreHistory'
 import './recovery.css'
 
 type Fields = { release: string; dock: string; crates: number; seal: string }
@@ -70,13 +77,16 @@ export type Session = {
     cleanup?: { versions: number; markers: number }
   }
   report: Result | null
-  history: { checked: string; score: number; points?: Record<string, number> }[]
+  needsReview?: boolean
+  partialHistory?: boolean
+  history: (ScoreRecord & { points?: Record<string, number> })[]
 }
 const steps = ['Briefing', 'Evidence', 'Recovery', 'Debrief']
-export const recoveryKey = (mode: string, attempt: number) => scopedKey('s3-003/' + mode + '/' + attempt)
+export const recoveryKey = (mode: string, attempt: number, workspace?: string) =>
+  workspaceKey('s3-003/' + mode + '/' + attempt, workspace)
 const icons = [Files, FileSearch, Layers, ClipboardCheck]
 const stamp = (x: string) => x.slice(0, 19).replace('T', ' ') + ' UTC'
-export type Act = (action: string, value?: string, target?: number) => Promise<void>
+export type Act = (action: string, value?: string, target?: number, source?: HTMLButtonElement) => Promise<void>
 export type Confirm = (action: string, value?: string) => void
 function Receipt({ receipt, signed }: Pick<Session, 'receipt' | 'signed'>) {
   return (
@@ -187,7 +197,7 @@ function Evidence({ s, act }: { s: Session; act: Act }) {
               className="rr-version"
               disabled={s.env.phase === 'deleted'}
               aria-pressed={s.choice === v.ref}
-              onClick={() => act('choose', v.ref)}
+              onClick={e => act('choose', v.ref, undefined, e.currentTarget)}
             >
               <b>{v.ref}</b>
               <span>
@@ -242,7 +252,7 @@ function LocalRecovery({ s, ask, act }: { s: Session; ask: Confirm; act: Act }) 
               <button
                 className="secondary"
                 aria-label={'Copy ' + v.version + ' as current'}
-                onClick={() => act('copy', v.version)}
+                onClick={e => act('copy', v.version, undefined, e.currentTarget)}
               >
                 <Copy />
                 Copy as current
@@ -266,20 +276,56 @@ function LocalRecovery({ s, ask, act }: { s: Session; ask: Confirm; act: Act }) 
     </section>
   )
 }
+function RegisterHandoff({ s }: { s: Session }) {
+  const inventory = s.report?.inventory
+  const original = s.versions.find(version => version.ref === s.choice)
+  const save = s.events.find(([id]) => id === s.event)
+  if (!inventory || !original || !save) return null
+  return (
+    <HandoffPractice claims={[
+      {
+        statement: 'Dispatch must request version ' + original.version + ' by ID to get the approved register.',
+        verdict: 'Contradicted',
+        evidence: 'A read without a version ID returns ' + inventory.current +
+          '. Its contents match the ' + s.signed + ' UTC receipt.',
+      },
+      {
+        statement: 'The first conflicting save is still available for investigation.',
+        verdict: 'Supported',
+        evidence: save[0] + ' wrote ' + save[4] + '. The final inventory still contains all ' +
+          inventory.intact.length + ' originals with their original contents.',
+      },
+      {
+        statement: 'The writer knew the register was incorrect when they saved ' + save[4] + '.',
+        verdict: 'Unknown',
+        evidence: 'The save at ' + save[1] + ' UTC identifies the writer and the version. Intent needs separate evidence.',
+      },
+    ]} />
+  )
+}
+
 function Debrief({ s, act, ask, start }: { s: Session; act: Act; ask: Confirm; start: Export }) {
   const r = s.report
   const previous = s.history.at(-2)
+  const number = lastCheck(s.history)
   const delta = r && previous ? r.score - previous.score : 0
   const stale = !!changedSinceGrade(s)
   const finished = s.mode === 'aws' && r?.passed && !stale
   return (
     <>
-      <div className="heading">
+      <div className="heading rr-debrief">
+        {r && (
+          <div className="paper-only paper-id">
+            BlueDamLab · S3-003 · Attempt {s.attempt} · {number === null ? 'Revision ' + s.revision : 'Check ' + number}
+          </div>
+        )}
         <h1>Recovery debrief</h1>
         <p>
           {r
             ? (s.mode === 'aws' ? 'AWS snapshot' : 'Local snapshot') + ' · ' + stamp(r.checked)
-            : 'Check the current register to see a result. Earlier checks remain in the history.'}
+            : s.needsReview
+              ? 'Review the current version and choose Check recovery to record a fresh result.'
+              : 'Check the current register to see a result.'}
         </p>
       </div>
       {r && (
@@ -298,7 +344,7 @@ function Debrief({ s, act, ask, start }: { s: Session; act: Act; ask: Confirm; s
               </h2>
               {previous && (
                 <small className="rr-score-change">
-                  Previous check · {previous.score} → {r.score} ({delta > 0 ? '+' : ''}
+                  {s.partialHistory ? 'Last available check' : 'Previous check'} · {previous.score} → {r.score} ({delta > 0 ? '+' : ''}
                   {delta})
                 </small>
               )}
@@ -312,6 +358,10 @@ function Debrief({ s, act, ask, start }: { s: Session; act: Act; ask: Confirm; s
             </div>
           </div>
           <EndLab s={s} ask={ask} />
+          {s.mode === 'local' && (
+            <CheckChanges scenario="s3-003" state={s} previous={previous} partial={s.partialHistory} />
+          )}
+          {s.mode === 'local' && r.passed && !stale && <RegisterHandoff key={s.revision} s={s} />}
           <section className="card pad rr-decisions">
             {previous && !previous.points && (
               <small className="rr-legacy">Only the total was saved for the previous check.</small>
@@ -350,17 +400,18 @@ function Debrief({ s, act, ask, start }: { s: Session; act: Act; ask: Confirm; s
       {!r && <EndLab s={s} ask={ask} />}
       <RecoveryReview s={s} act={act} debrief />
       {r && s.mode === 'local' && (
-        <p>
+        <p className="no-print">
           Recheck a downloaded JSON report with <code>python lab.py review report.json</code>.
           Use your file name. Replay rebuilds the versions and scores all seven checks offline.
         </p>
       )}
+      {s.partialHistory && <p>{historyWarning}</p>}
       {s.history.length > 0 && (
-        <details className="card pad">
-          <summary>Check history · {s.history.map((h) => h.score).join(' → ')}</summary>
+        <details className="card pad rr-history">
+          <summary>Check history · {scoreLine(s.history)}</summary>
           {s.history.map((h, i) => (
             <small key={i}>
-              {stamp(h.checked)} · {h.score}/100
+              {h.number ? 'Check ' + h.number + ' · ' : ''}{stamp(h.checked)} · {h.score}/100
             </small>
           ))}
         </details>
@@ -374,6 +425,18 @@ export function Recovery() {
   const menu = useIncidentMenu()
   const [error, fail] = useState('')
   const [busy, wait] = useState(false)
+  const [copyNotice, announceCopy] = useState('')
+  const returnFocus = useRef<HTMLButtonElement | null>(null)
+  useLayoutEffect(() => {
+    // Disabling the fieldset during an in-place save can blur the button.
+    // Never take focus back from someone who has already moved elsewhere.
+    if (busy) return
+    const button = returnFocus.current
+    returnFocus.current = null
+    if (button?.isConnected && !error && document.activeElement === document.body) {
+      button.focus()
+    }
+  }, [busy, error, s?.revision])
   const seconds = useSetupSeconds(s?.env.phase === 'warming' ? s.env.readyAt : undefined)
   const [pending, prepare] = useState({ action: '', value: '' })
   const [exportOnEnd, setExportOnEnd] = useState(false)
@@ -381,16 +444,15 @@ export function Recovery() {
   const { start, current } = useReportExport(s)
   const [resuming, resume] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
+  const guide = useRef<HTMLDialogElement>(null)
+  const [repeat, chooseRepeat] = useState(false)
   const key = (x: Session) => recoveryKey(x.mode, x.attempt)
   useEffect(() => {
     request<Session>('recovery')
       .then((data) => {
         set(data)
         resume(data.mode === 'aws' && ['ready', 'warming'].includes(data.env.phase))
-        try {
-          const p = Number(visitStorage().getItem(key(data)))
-          if ([1, 2, 3].includes(p)) change(p)
-        } catch {}
+        change(initialStep(key(data), 's3-003', data))
       })
       .catch(() => fail('Could not open the recovery workspace.'))
   }, [])
@@ -414,8 +476,13 @@ export function Recovery() {
       if (next) visitStorage().setItem(key(next), String(n))
     } catch {}
   }
-  const act: Act = async (action, value = '', target) => {
+  const act: Act = async (action, value = '', target, source) => {
     if (!s || busy) return
+    // Enter may activate a focused button without matching :focus-visible in Firefox.
+    if (s.mode === 'local' && source && source === document.activeElement) {
+      returnFocus.current = source
+    }
+    announceCopy('')
     wait(true)
     fail('')
     const backup = s.mode !== 'local' ? undefined : action === 'grade'
@@ -426,10 +493,14 @@ export function Recovery() {
       const next = await request<Session>('recovery', {
         action,
         value,
+        sameShift: action === 'restart' && repeat || undefined,
         attempt: s.attempt,
         revision: s.revision,
       })
       confirmed(backup, next)
+      if (action === 'copy' && next.mode === 'local' && next.observation?.current) {
+        announceCopy('Copied ' + value + ' to ' + next.observation.current + '. Check recovery to verify the result.')
+      }
       if (next.env.phase === 'idle' && s.verifiedAccount && (action === 'choose' || action === 'cite')) {
         next.verifiedAccount = s.verifiedAccount
       }
@@ -462,33 +533,39 @@ export function Recovery() {
     setFormat('json')
     setExportOnEnd(action === 'end' && !!s?.report && !changedSinceGrade(s))
     prepare({ action, value })
+    chooseRepeat(false)
     menu.showDialog(dialog.current)
   }
   const issue = error && (
     <div className="notice" role="alert">
       {error}{' '}
-      <button className="link" onClick={() => location.reload()}>
-        Reload
-      </button>
+      <ReloadWorkspace path="recovery" />
     </div>
   )
   const grade = useGradeWatch(
     'recovery',
     page === 3 && s?.mode === 'local' && !busy && !error ? s : undefined,
   )
-  if (!s) return <main>{issue || 'Opening recovery workspace…'}</main>
+  if (!s) return error ? <WorkspaceUnavailable /> : <main role="status">Opening recovery workspace…</main>
   const live = s.mode === 'aws',
     active = live && !['idle', 'deleted'].includes(s.env.phase)
   const finished = page === 3 && live && s.report?.passed && !changedSinceGrade(s)
+  const removingOriginal = s.versions.some(v => v.version === pending.value)
+  const removingCurrent = s.observation?.current === pending.value
   const confirm: Record<string, string[]> = {
     remove: [
       'Remove this local version?',
-      pending.value + ' will be removed from this simulation. Losing an original prevents full recovery.',
+      pending.value + (removingOriginal
+        ? ' is an original. Removing it prevents a full score in this attempt, even if you copy the same contents again.'
+        : ' is a simulated copy. Removing it leaves the original version IDs unchanged.') +
+        (removingCurrent ? ' This is the current version. The next read will use the previous available version, if any.' : ''),
       'Remove version',
     ],
     restart: [
-      'Start another incident?',
-      'A new receipt and blank findings will open. Download your current report first.',
+      'Restart this lab?',
+      s.mode === 'local'
+        ? restartNotice()
+        : 'A new receipt and blank findings will open. Download your current report first.',
       'Start new attempt',
     ],
     deploy: [
@@ -547,10 +624,14 @@ export function Recovery() {
           })}
         </nav>
         <div className="aside-base">
-          <a className="case-switch" href={busy ? undefined : '/iam-001'}>
+          <a className="case-switch" tabIndex={busy ? -1 : 0} href={busy ? undefined : '/iam-001'}>
             IAM-001 · Permissions <ChevronRight />
           </a>
-          <button disabled={active || busy || grade.blocked} onClick={() => ask('restart')}>
+          <button disabled={busy || grade.blocked} {...menu.dialogButton(() => menu.showDialog(guide.current))}>
+            <CircleHelp />
+            Practice guide
+          </button>
+          <button disabled={active || busy || grade.blocked} {...menu.dialogButton(() => ask('restart'))}>
             <RotateCcw />
             Restart lab
           </button>
@@ -595,9 +676,12 @@ export function Recovery() {
         </header>
         <main id="main" tabIndex={-1} {...stepLabel('S3-003', steps[page], page === 3 && !!s.report && !grade.blocked)}>
           {grade.notice}
+          {page === 3 && !grade.blocked && <ReopenedReport scenario="s3-003" state={s} />}
           {issue}
           {s.mode === 'local' && (
-            <Interrupted key={'backup-' + s.attempt} scenario="s3-003" state={s} viewGrade={() => go(3)} />
+            <Interrupted key={'backup-' + s.attempt} scenario="s3-003" state={s}
+              reviewWork={page === 2 ? undefined : () => go(2)}
+              blocked={busy || !!error || grade.blocked} viewGrade={() => go(3)} />
           )}
           <fieldset hidden={grade.blocked} className="screen" disabled={busy || (s.mode === 'local' && !!error)}>
             {current && (
@@ -645,6 +729,7 @@ export function Recovery() {
                   <div>
                     <b>Incident · {s.event || 'Not selected'}</b>
                     <small>Recovery source · {s.choice || 'Not selected'}</small>
+                    {!live && <small role="status" className="rr-copy-notice">{copyNotice}</small>}
                   </div>
                   <button className="link" onClick={() => go(1)}>
                     Review evidence
@@ -704,11 +789,15 @@ export function Recovery() {
           </fieldset>
         </main>
       </div>
+      <RecoveryGuide dialog={guide} page={page} live={live} />
       <dialog ref={dialog} aria-labelledby="rr-confirm">
         {prompts && (
           <>
             <h2 id="rr-confirm">{prompts[0]}</h2>
             <p>{prompts[1]}</p>
+            {pending.action === 'restart' && s.mode === 'local' && (
+              <RestartChoice incident="s3" repeat={repeat} choose={chooseRepeat} />
+            )}
             {pending.action === 'end' && (
               <label className="rr-export-option">
                 <input

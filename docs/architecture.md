@@ -4,15 +4,27 @@
 
 The browser loads the bundled UI and submits a draft or action. Python grades a snapshot and stores the result in SQLite. In local practice the server uses simulated object versions, permissions and audit events. In AWS console practice the learner edits resources through a separate console session. Python checks the resulting state through a named operator profile. [Mode selection and cleanup](aws-practice.md) · [Scoring](grading.md)
 
-The default web command opens the incident picker at `/`. It reads `GET /api/dashboard` from the loopback server. Each summary includes the mode, environment phase, attempt number, edit and recheck flags, and current grade. The IAM and TRAIL shift seeds let the browser find the matching step on this device. Account numbers, resource names, evidence and notes stay out of this response. Opening the picker makes no AWS requests. A saved grade describes the last check and cannot detect later console edits.
+[Incident status](../REFERENCE.md#browser-incident-commands) uses the same local attempt readers as the dashboard. It opens existing SQLite files in read-only mode, skips setup and migrations and checks saved grades against the current grader. It never starts a server. A missing database means no recorded attempt. An unreadable one affects only that incident. The summary excludes draft content, evidence, workspace paths and AWS identifiers.
+
+The default web command opens the incident picker at `/`. It reads `GET /api/dashboard` from the loopback server. Each summary includes the mode, environment phase, attempt number, edit and recheck flags, and current grade. In local practice, the dashboard and all three incidents use the same workspace identifier from the response header to look up the last visited step. IAM and TRAIL also include the shift seed. Changing the workspace while reusing a port keeps the new attempt separate. Old IAM notes without a workspace label remain available for manual review when the attempt and seed match. A demo keeps its own tab and server identity. The client compares the demo ID in the page with the response header before using the first incident or dashboard result. An open dashboard remembers its first workspace across refreshes. A different workspace hides the previous cards until the learner explicitly opens the new lab or reconnects to the original one. Account numbers, resource names, evidence and notes stay out of this response. Opening the picker makes no AWS requests. A saved grade describes the last check and cannot detect later console edits.
+
+In saved practice, `GET /api/progress` returns a printable summary and a separate set of counters and grades for the three incidents. The browser checks both against the current dashboard before saving. If an attempt was restored with a different score or now needs a recheck, the page refreshes the cards first. A previous IAM verification in AWS has a separate label and no local score. This comparison does not establish that two sets of answers with identical scores are the same.
+
+On the offline dashboard, **Compare saved reports** sends the text of one JSON report to `POST /api/review` or two to `POST /api/compare` on the same loopback server. Both ends limit each JSON file to 256 KiB. The server bounds the JSON envelope separately from incident drafts. It uses the CLI decoder to reject duplicate keys and replays the local answers without writing to SQLite or contacting AWS.
+
+A single ZIP from **Download demo reports** uses the same review endpoint with `Content-Type: application/zip` and the current workspace header. The browser and server limit this request to 8 MiB. The reader checks the flat list of uncompressed JSON files against the guide, replays every grade in memory and groups revisions by incident. Within each incident it expects one attempt and one shift. The dashboard shows the latest check's observations and points even for a single submission. It compares the earliest and latest check when both are present. For three or more checks it also compares the last two. Only the first and final two submissions per incident need to stay in memory for those comparisons. A disputed grade anywhere in the ZIP suppresses completion, detailed explanations and all pair comparisons. This check establishes consistency with the supplied evidence. It cannot detect a replacement of both the evidence and grade with another consistent set.
+
+A one-file review shows recalculated points and service observations, even when the recorded grade differs. It names the mismatching fields and omits the original draft. A comparison requires two matching replays before showing any differences between repairs. The separate download check in the debrief still compares bytes in the browser alone.
+
+When one local draft cannot be read, its dashboard entry is `null`. Other entries remain available. The dashboard keeps any selected comparison files during a retry. A server configured for AWS checks instead returns a dashboard error if a status cannot be read, since the missing status could include unfinished cleanup. This recovery path assumes the databases could open at startup.
 
 The three independent workspaces are available at `/iam-001`, `/s3-003` and `/trail-001`. See [register recovery](s3-003.md) for S3 storage, grading and cleanup. The classic worksheets use a separate server.
 
-Local debriefs check the workspace, attempt, revision and score when opened, focused or restored from browser history. Where supported, a browser channel scoped to the workspace sends only the incident route after a successful write. A matching tab reads its own endpoint again. A change hides the outdated result until the learner reloads. The read never submits a grade or replaces a working draft. The server still enforces revision checks on writes when browser messaging is unavailable.
+Local debriefs check the workspace, attempt, revision, submitted inputs and full grade when opened, focused or restored from browser history. A restored copy can reuse the same counters and score. The browser compares the draft or version replay record, the shift and batch where present, and the grade including check details. It ignores JSON object key order and transient preview times. Where supported, a browser channel scoped to the workspace sends only the incident route after a successful write. A matching tab reads its own endpoint again. A change hides the outdated result until the learner reloads. The read never submits a grade or replaces a working draft. The server still enforces revision checks on writes when browser messaging is unavailable.
 
 ## TRAIL-001
 
-[Audit practice](trail-001.md) uses a separate SQLite database. `GET /api/trail` returns the original receipts, delivered records and latest draft preview. `POST /api/trail` accepts a revision-checked save, grade or restart. Python derives both batches from the saved seed. Grading compares the simulated JSON Lines delivery against the desk requirement. Editing clears the displayed grade and keeps its history. This route has no AWS transport.
+[Audit practice](trail-001.md) uses a separate SQLite database. `GET /api/trail` returns the original receipts, delivered records and latest draft preview. `POST /api/trail` accepts a revision-checked save, grade or restart. The shift seed fixes the original receipts. Each committed grade gets a one-based batch number inside the same transaction. The seed and batch reproduce the verification records in a v2 report. Unnumbered v1 exports retain the original verification records and hint text. Grading compares the simulated JSON Lines delivery against the desk requirement. Editing clears the displayed grade and keeps its history. This route has no AWS transport.
 
 ## IAM-001
 
@@ -56,6 +68,40 @@ The unit of work is one solo incident attempt. The browser presents evidence, re
 
 Writes include the attempt ID and revision. The browser queues changes in order. SQLite checks the pair under a write lock. A stale tab receives HTTP 409 and offers a draft download. The service accepts writes only from the printed local origin. This is a single-user desktop tool. Keep it on loopback.
 
+### Reopened demos
+
+`demo --from-report FILE` replays the JSON and compares the grade before seeding an empty temporary folder. Only the selected exercise receives inputs. A new grade there must match again before the server opens. IAM uses the original shift and submitted draft. S3 rebuilds versions from the fixture and the recorded copies and removals. TRAIL tracks an offset for the first verification batch, so importing batch 5 creates one history entry and the next check uses batch 6. A fresh attempt drops that offset.
+
+A demo ZIP goes through the same archive reader as `review`. The reader verifies every file in memory before returning one latest record per incident. The inputs stay internal to the CLI and never enter the ZIP review response. All imported cases must also pass the individual reopen checks before the server starts. The normal JSON entry route opens one debrief. A ZIP opens the dashboard with the included incident IDs, even if only one incident has a saved grade.
+
+The server gives the page the reopened scenario IDs for the first visit. The browser opens that debrief, then respects navigation saved in this demo tab. No report path or imported notebook enters the UI. Neither the upload of a report to an existing workspace nor an AWS operation is part of this flow.
+
+### Local IAM history
+
+Each local validation stores its submitted draft and score breakdown. Before using an earlier validation as a comparison, the workspace replays its draft for the original shift. The full result must match, including grant sources, decisions and category points. A damaged entry stays in SQLite and is omitted from the visible history. The next comparison uses the most recent earlier grade that can be reproduced. The current grade is checked independently against the active draft.
+
+The server reuses the IAM grading code and up to 256 replay results for earlier drafts while the workspace is open. Restart the server after changing the rubric. Console observations cannot be reconstructed by this local replay.
+
+### Comparing checks in an active attempt
+
+Local S3 and TRAIL grades insert a replay record into `local_reports` in the same SQLite transaction as the grade. Each record contains the check inputs, the result, the attempt and the revision. It excludes the running history, so later checks do not duplicate the earlier ones. IAM uses the existing validation table. Older S3 and TRAIL totals have no replay record.
+
+If a check summary disappears, the local reader compares the remaining revision links with the archive for that attempt. It can reserve an empty position for a known gap without supplying a score. Edits between checks have their own revisions and never count as grades. The next TRAIL replay advances from the last numbered batch, including when the first batch came from a downloaded report. When an older format has a usable counter but no reliable way to place the missing check, the reader keeps the original list together and hides its uncertain comparisons. Reading alone leaves both tables unchanged.
+
+The `reports` command opens an existing local database in read-only mode. Each listing or export uses a single read transaction. It checks attempts independently, so a damaged active attempt cannot block a verified older one. If an S3 or TRAIL draft is unreadable, its row ID, attempt, seed and revision must still establish a boundary. Only earlier checks qualify in this case. IAM stores the draft and counters separately. The command uses the same submitted-input, timestamp and grade checks as the web replay copy and publishes a new JSON file only after verification.
+
+The debrief and the history picker share up to 128 prior replay results per S3 or TRAIL store. Each read still loads the saved data. Reuse requires the same attempt, shift, revision and exact record. Older entries outside that window and records over 65,536 characters replay without entering the cache. Each view also checks the current submission separately. Selecting a comparison or downloading a replay copy runs the checks again.
+
+The local dashboard can request a list or a comparison via `POST /api/history`. The server requires the current workspace header, opens the incident database read-only and checks the attempt ID. The normal list contains reproduced scores, revisions and check times. It also returns the current revision from the same read transaction. If the dashboard observes a later revision, the picker lets the learner load a new list while keeping the selected checks visible until then. A pair request selects two revisions in order and replays them in a single database snapshot. The dashboard includes the two rows the learner selected. The server refuses the comparison if the revisions, scores or check times have changed since the list opened. An `explain` request for one revision runs the same checks as a downloaded report. It returns the observations, points, attempt, revision and check time without the submitted draft. The browser checks those identifiers and the score against its selection. A single revision download rechecks the saved grade and returns only the local report inputs, grade, identity and a `replayCopy` marker. A changed attempt, a missing revision, a live verification or an unreproducible score cannot produce a copy. Editing a draft does not change earlier checks. A restart invalidates the open selection. Console and AWS verification servers disable this endpoint.
+
+In saved local practice the default response can also list earlier attempt numbers that have local check records. The server does not load those answers or report scores until an earlier attempt is chosen. An explicit historical request includes both the selected `attempt` and the expected `activeAttempt`. The server checks both in the same read transaction, then replays only checks belonging to the selected attempt. A stale request for the former current attempt still fails. A temporary demo never lists earlier attempts and rejects requests for them. Its records disappear on normal shutdown.
+
+`python lab.py demo --worksheet` creates two checks per incident by submitting ordinary local actions to an empty temporary workspace. [The example builder](../incident/worksheet.py) verifies each pair and derives an evidence table from its replay copies. Only this mode adds a `worksheet` field to the history list, and only while the original checks are available in the first attempt. Each incident page in this mode identifies B by the original revision in `data-worksheet-revision`. A shorter list after a skipped check cannot turn a later repair into B. Optional predictions stay in memory in the browser. Comparing the pair or opening an example does not add a check. The next repair uses the regular grader.
+
+Only worksheet mode serves `/handout` and `/api/handout`. The response comes from the three verified comparisons prepared at startup. It never reads a later attempt. Screen and print use the same evidence tables as the interactive questions and the same comparison component as local reports.
+
+The [worksheet browser test](../web/tests/worksheet.spec.ts) compares each question, choice and table cell with the [offline worksheet](demo-comparisons.html) at two widths and finishes all three repairs. `python lab.py demo --check` requests the handout from an isolated worksheet server, verifies the six grades and checks the service observations without launching a browser.
+
 ## Console mode
 
 The [console lab](iam-console.md) runs in its own SQLite workspace. Only a server launched with `--aws-console`, a profile and a region accepts `POST /api/console`. This endpoint takes an action (create, grade or delete), attempt, revision and confirmation. The server derives all resource identifiers from the stored deployment and CloudFormation. The client can update evidence and prevention answers but cannot submit IAM changes. The normal temporary live endpoint and local grading endpoint are disabled in this mode.
@@ -94,4 +140,32 @@ npx playwright install chromium
 npm test
 ```
 
-The production build replaces `incident/static/`. Commit the source, lockfile and matching generated assets together. Include [dependency notices](../web/THIRD_PARTY_NOTICES.txt) with distributions. Browser tests start an independent Python process and use a temporary workspace. To change the primary exercise, update the case, grade tests and browser journey together.
+Use `npm run build` to publish the interface locally. A direct Vite build stays in `web/dist/`. The project build prepares the new page in a temporary directory beside `incident/static/` and checks the referenced scripts, styles and fonts. It installs the assets before replacing the HTML entry point. Only then does it retire obsolete generated assets linked from the previous page. Any unexpected files remain in place and appear in the bundle comparison.
+
+Each server keeps a copy of its starting interface in memory. If a new build appears during startup and the first read is incomplete, the server retries once before opening the workspace. Restart the server to see a new build. Run `npm run check:bundle` to test the installation sequence and compare the shipped files with an isolated build without publishing anything.
+
+Commit the source, lockfile and matching generated assets together. Include [dependency notices](../web/THIRD_PARTY_NOTICES.txt) with distributions. Browser tests start independent Python processes in temporary workspaces. To change the primary exercise, update the case, grade tests and browser journey together.
+
+From `web/`, run `npm test -- tests/keyboard.spec.ts` to rehearse the three briefs with a narrow viewport. These tests start at each incident URL and use only keyboard input through report download. Each downloaded file is then regraded by `lab.py review --compare`. The browser suite uses loopback ports 18772 through 18777.
+
+To check focus, dialog scrolling and projector layouts in additional engines, install the matching Playwright browsers once with `npx playwright install firefox webkit` (requires a connection). In `web/`, run the two checks in sequence against the local bundle.
+
+```sh
+npm test -- --browser=firefox --workers=2 tests/keyboard.spec.ts tests/menu.spec.ts tests/worksheet.spec.ts
+npm test -- --browser=webkit --workers=2 tests/keyboard.spec.ts tests/menu.spec.ts tests/worksheet.spec.ts
+```
+
+### Regenerate documentation and handouts
+
+After the frontend setup above, run the following in `web/` with the production build up to date.
+
+```console
+npm run guide
+```
+
+This checks the bundled files, then runs the seven browser journeys tagged `@guide`. Each run creates a new `dist/BlueDamLab-guide-…` folder in the repository root. After all seven journeys pass, `tools.check_materials` checks the page count and title of each handout and compares all six saved answers and grades with an independent worksheet. Wait for the final folder path before distributing the files.
+
+- Review the five PNG files against the current controls and captions. Only copy the images you intend to update into `docs/screenshots/`. The capture command leaves the tracked copies untouched.
+- Open `BlueDamLab-questions.pdf` and `BlueDamLab-answers.pdf`. Each contains three A4 pages. Confirm that the questions have room to write and the explanations identify the observed service outcomes.
+- Review `BlueDamLab-demo-reports.zip` on the dashboard. The six original worksheet examples reproduce their scores and each latest check still needs a repair.
+- The sessions use fictional local records. A timestamp or shift can vary between captures. Review the outputs visually instead of expecting byte-identical images.

@@ -1,85 +1,54 @@
-import { isDemo, scopedKey, visitStorage } from './visitStorage'
-import { createContext, useContext, useEffect, useState, useRef } from 'react'
+import { isBaseline, isDemo, workspaceKey, visitStorage } from './visitStorage'
+import { createContext, useContext, useEffect, useMemo, useState, useRef } from 'react'
 import { Clock3, NotebookPen, Users, X, Radio, ChevronDown } from 'lucide-react'
 import type { Attempt, CaseFile, Data } from './model'
 import type { ConsoleVisit } from './ConsoleDesk'
 import { Duties } from './Brief'
+import { empty, restoreVisit, type Visit } from './iamVisit'
 
-export type SearchState = {
-  query: string
-  service: string
-  late: boolean
-  denied: boolean
-  id: string
-  linked: string
-  desk: string
-}
-export const cleanSearch: SearchState = {
-  query: '',
-  service: 'All',
-  late: false,
-  denied: false,
-  id: '',
-  linked: '',
-  desk: 'Change ticket',
-}
-export type Support = 'Easy' | 'Medium' | 'Hard'
-export type Visit = {
-  page: number
-  opened: boolean
-  started: number
-  finished: number
-  support: Support
-  hints: number
-  note: string
-  handoff: string
-  reflection: string
-  search: SearchState
-  previous?: SearchState
-  view: string
-}
-const empty = (): Visit => ({
-  page: 0,
-  opened: false,
-  started: Date.now(),
-  finished: 0,
-  support: 'Easy',
-  hints: 0,
-  note: '',
-  handoff: '',
-  reflection: '',
-  search: cleanSearch,
-  view: 'Overview',
-})
-export const visitKey = (console: boolean, attempt: number, seed: number) =>
-  scopedKey(['iam001', 'v1', console ? 'console' : 'local', attempt, seed].join('/'))
+export const visitKey = (console: boolean, attempt: number, seed: number, workspace?: string) =>
+  workspaceKey(['iam001', 'v1', console ? 'console' : 'local', attempt, seed].join('/'), workspace)
 const keyFor = (file: CaseFile, state: Attempt) => visitKey(!!state.console, state.attempt, file.seed)
 export function useVisit(data: Data, file: CaseFile, state: Attempt) {
   const [visit, set] = useState<Visit>(() => {
     try {
       const raw = visitStorage().getItem(keyFor(data.case, data.state))
-      if (raw) {
-        const v = JSON.parse(raw)
-        if (
-          Number.isInteger(v.page) &&
-          v.page >= 0 &&
-          v.page <= 4 &&
-          typeof v.search?.query === 'string' &&
-          ['Easy', 'Medium', 'Hard'].includes(v.support)
-        )
-          return { ...empty(), ...v }
-      }
+      if (raw !== null) return restoreVisit(raw)
     } catch {
       /* Browser storage can be disabled. */
     }
-    return empty()
+    return isBaseline('iam-001', data.state) ? { ...empty(), page: 4, opened: true } : empty()
   })
+  const last = useRef(visit)
   const [persistent, persist] = useState(true)
   const patch = (update: Partial<Visit>) => set((v) => ({ ...v, ...update }))
   const reset = () => set(empty())
   useEffect(() => {
     try {
-      visitStorage().setItem(keyFor(file, state), JSON.stringify(visit))
+      const storage = visitStorage()
+      const key = keyFor(file, state)
+      const current = storage.getItem(key)
+      const outgoing = { ...visit }
+      if (current !== null) {
+        try {
+          const saved = restoreVisit(current)
+          // A tab changing a filter or a step must not put its older copy of
+          // another tab's writing back into storage. Empty strings count too.
+          for (const field of ['note', 'handoff', 'reflection'] as const) {
+            if (visit[field] === last.current[field]) outgoing[field] = saved[field]
+          }
+        } catch {
+          // If even the structure is unreadable, preserve the original text
+          // before replacing the entry. A full store fails before that write.
+          storage.setItem(key + '/unreadable/' + crypto.randomUUID(), current)
+        }
+      }
+      storage.setItem(key, JSON.stringify(outgoing))
+      last.current = outgoing
+      if (visit.note !== outgoing.note || visit.handoff !== outgoing.handoff || visit.reflection !== outgoing.reflection) {
+        set(v => v === visit ? outgoing : v)
+      }
+      persist(true)
     } catch {
       persist(false)
     }
@@ -221,6 +190,33 @@ export function BriefStatus({ file, state }: { file: CaseFile; state: Attempt })
   )
 }
 
+function EarlierNotes({ attempt, seed }: { attempt: number; seed: number }) {
+  const legacy = useMemo(() => {
+    const old = visitKey(false, attempt, seed, '')
+    if (old === visitKey(false, attempt, seed)) return
+    try {
+      const saved = JSON.parse(visitStorage().getItem(old) || 'null')
+      const fields = { Notes: saved?.note, Handoff: saved?.handoff, Reflection: saved?.reflection }
+      return Object.entries(fields).filter(([, value]) => typeof value === 'string' && value.trim())
+    } catch {
+      return
+    }
+  }, [attempt, seed])
+  if (!legacy?.length) return null
+  return (
+    <details className="earlier-notes no-print">
+      <summary>Earlier browser notes</summary>
+      <small>These notes predate workspace labels and may belong to another folder. Copy only what you need.</small>
+      {legacy.map(([name, text]) => (
+        <div key={name} className="clip">
+          <b>{name}</b>
+          <p>{text}</p>
+        </div>
+      ))}
+    </details>
+  )
+}
+
 function Notes({ file, state }: { file: CaseFile; state: Attempt }) {
   const { visit, patch, persistent } = useDesk()
   const selected = file.trail.filter(
@@ -256,6 +252,7 @@ function Notes({ file, state }: { file: CaseFile; state: Attempt }) {
             : 'Saved in this browser. Excluded from reports.'
           : 'Browser storage unavailable. Notes last until reload.'}
       </small>
+      {!isDemo && !state.console && <EarlierNotes attempt={state.attempt} seed={file.seed} />}
     </div>
   )
 }
